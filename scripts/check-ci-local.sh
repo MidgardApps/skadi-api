@@ -2,7 +2,7 @@
 # Local parity for the API, its image, and the Compose stack (CI-008). It uses the same paths,
 # excludes, and pinned scripts as CI. A job that cannot run here prints `skipped: <job> (reason)`,
 # and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish compose-smoke tenant-outsider required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests mutation gate
+# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish compose-smoke tenant-outsider backup required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests mutation gate rescan-api eol-python eol-postgres deviation-reminder
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -13,8 +13,8 @@ REPORTS="$ROOT/.cache/reports"
 TOOL="$ROOT/.cache/commondevops/scripts"
 CONTAINER="$ROOT/.cache/containerdevops"
 PYDEVOPS="$ROOT/.cache/pydevops"
-PYDEVOPS_PIN=499468c52870020bba598a0d1a389c2bc720f45e  # pydevops 4.0.3, as ci.yml pins it
-CONTAINER_PIN=3c61eb4aecb95e65638d79f125a109e4bfba20b9 # containerdevops 6.26.0, as images.yml pins it
+PYDEVOPS_PIN=c062711dfefb96233b34f7ed4cd115f080213a96  # pydevops 4.1.0, as ci.yml pins it
+CONTAINER_PIN=ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # containerdevops 6.27.0, as images.yml pins it
 IMAGE_MB="$(python3 scripts/read-threshold.py docs/guardrails/docker/profile.thresholds.yml image_max_size_mb)"
 MAX_BYTES=$((IMAGE_MB * 1024 * 1024))
 CC_MAX="$(python3 scripts/read-threshold.py docs/guardrails/python/profile.thresholds.yml max_cyclomatic_complexity)"
@@ -22,6 +22,8 @@ COV_LINES="$(python3 scripts/read-threshold.py docs/guardrails/python/profile.th
 COV_BRANCHES="$(python3 scripts/read-threshold.py docs/guardrails/python/profile.thresholds.yml branch_coverage)"
 COMPOSE="docker compose -p skadi-gate --env-file .env.example -f docker-compose.yml -f docker-compose.smoke.yml"
 export CC_MAX COV_LINES COV_BRANCHES
+# The stacks of this gate have their own ports and subnet, so a local stack can stay up.
+export API_PORT=18010 MAILPIT_PORT=18011 SUBNET=172.29.59.0/24 WEB_ADDRESS=172.29.59.10
 
 RAN=""
 SKIPPED=""
@@ -33,9 +35,31 @@ skipped() {
 	SKIPPED="${SKIPPED} $1"
 }
 
+# Parts that share no file, port, or database run together. Each writes its own log, and
+# finish_parts prints every log in order and fails when one part failed.
+PARTS=""
+start_part() {
+	"$1" >"$REPORTS/$1.log" 2>&1 &
+	PARTS="${PARTS} $1:$!"
+}
+finish_parts() {
+	broken=""
+	for part in $PARTS; do
+		wait "${part##*:}" || broken="${broken} ${part%%:*}"
+		echo "==> ${part%%:*}"
+		cat "$REPORTS/${part%%:*}.log"
+	done
+	PARTS=""
+	if [ -n "$broken" ]; then
+		echo "failed:${broken}" >&2
+		exit 1
+	fi
+}
+
 cleanup() {
 	$COMPOSE down -v --remove-orphans >/dev/null 2>&1 || true
 	docker compose -p skadi-tenant --env-file .env.example -f docker-compose.yml -f docker-compose.smoke.yml down -v --remove-orphans >/dev/null 2>&1 || true
+	sh scripts/restore-check.sh cleanup >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -102,23 +126,6 @@ echo "==> suppressions"
 python3 scripts/check_suppressions.py --base origin/main
 ran suppressions
 
-echo "==> ops.yml and release.yml: the jobs of commondevops that run here"
-# The pinned run-ops-local runs docs, policy, migration, tenant-outsider (the stack of
-# scripts/tenant-start.sh, project skadi-tenant), pins, scaffold-verify, threshold-drift, and
-# suppressions of ops.yml, and the version check of release.yml. It names the others.
-sh scripts/run-ops-local.sh .github/workflows/ops.yml
-ran docs policy migration tenant-outsider pins scaffold-verify threshold-drift
-# The job leaves its stack up. The compose step below needs the same ports.
-cleanup
-sh scripts/run-ops-local.sh .github/workflows/release.yml
-ran version-preflight
-skipped version "a one-line output of the tag, which only a tag push has"
-skipped supply-chain "needs the SBOM and code scanning upload of a tag run"
-skipped release "needs contents: write on a tag"
-skipped release-digests "needs the published image and contents: write"
-skipped images "the same jobs run below as api-lint, api-build, api-scan, and compose-smoke"
-skipped required "an aggregate of GitHub job results"
-
 echo "==> openapi breaking changes"
 # openapi.yml runs the pinned script, and so does this.
 base="$(git merge-base origin/main HEAD)"
@@ -131,14 +138,18 @@ else
 fi
 ran openapi-diff
 
-echo "==> api gates"
-mkdir -p "$REPORTS"
-(
+# The pinned run-ops-local runs docs, policy, migration, backup, tenant-outsider (the stack of
+# scripts/tenant-start.sh, project skadi-tenant), pins, scaffold-verify, threshold-drift, and
+# suppressions of ops.yml, and the version check of release.yml. It names the others.
+ops_and_release() {
+	sh scripts/run-ops-local.sh .github/workflows/ops.yml
+	sh scripts/run-ops-local.sh .github/workflows/release.yml
+}
+static_gates() {
 	cd api
-	uv sync --frozen
 	uv run ruff check .
 	uv run ruff format --check .
-	# Same tree CI typechecks. pydevops 4.0.3 High mypy_any_per_kloc_lt is 1.0, with strict mypy.
+	# Same tree CI typechecks. pydevops 4.1.0 High mypy_any_per_kloc_lt is 1.0, with strict mypy.
 	uv run mypy . --exclude '(\.devops|\.venv|docs/guardrails)' --any-exprs-report "$REPORTS/mypy"
 	uv run pylint ./src ./alembic ./scripts
 	# CI replaces the configured ignore-paths, so its issue density also counts tests. As
@@ -152,14 +163,17 @@ mkdir -p "$REPORTS"
 	uv run radon cc . -s -j -e '.venv/*,.devops/*,docs/*' >"$REPORTS/cc.json"
 	uv run radon mi . -s -j -e '.venv/*,.devops/*,docs/*' >"$REPORTS/mi.json"
 	python3 ../scripts/check-quality-density.py "$REPORTS"
-	# vulture_deptry_gate (PY-QUAL-003): the command and the exclude of pydevops 4.0.3.
+	# vulture_deptry_gate (PY-QUAL-003): the command and the exclude of pydevops 4.1.0.
 	uv run vulture . --exclude ".devops,.venv,.github,build,dist"
 	uv run deptry .
 	# hypothesis_profile: ci (PY-TEST-004) has to be registered with derandomize=True.
 	PYTHONPATH=. uv run python "$PYDEVOPS/scripts/hypothesis_profile_check.py" ci tests
 	uv run python scripts/export_openapi.py --check
+}
+test_gates() {
+	cd api
 	# Measured as pydevops does (cov_source=src), with the line and the branch floor apart.
-	uv run pytest -q --hypothesis-profile ci --cov-report="json:$REPORTS/coverage.json"
+	uv run pytest -q -n 4 --hypothesis-profile ci --cov-report="json:$REPORTS/coverage.json"
 	python3 - "$REPORTS/coverage.json" <<'PY'
 import json
 import os
@@ -175,22 +189,43 @@ for name, (value, floor) in found.items():
 if any(value < floor for value, floor in found.values()):
     sys.exit("coverage is below a floor")
 PY
-	# PY-API-004: the models and the migrations agree. The tests leave the test database at head.
-	DATABASE_URL=postgresql+psycopg://skadi:skadi@127.0.0.1:54331/skadi uv run alembic check
-)
+	# PY-API-004: the models and the migrations agree. Each test process has a database of its own.
+	export DATABASE_URL=postgresql+psycopg://skadi:skadi@127.0.0.1:54331/skadi
+	uv run alembic upgrade head
+	uv run alembic check
+}
+# hadolint, base age, size, dive, dockle, trivy, syft, and grype as the build and scan jobs run them
+image_gates() {
+	docker build -q -t "$IMAGE" api
+	# By its tag: dockle cannot read a bare image id.
+	bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/api/Dockerfile" --context "$ROOT/api" --size-class application --image "$IMAGE"
+	size="$(docker image inspect "$IMAGE" --format '{{.Size}}')"
+	echo "$IMAGE $size bytes (limit $MAX_BYTES)"
+	test "$size" -le "$MAX_BYTES"
+}
+
+echo "==> ops, static checks, tests, and the image, at the same time"
+mkdir -p "$REPORTS"
+(cd api && uv sync --frozen)
+start_part ops_and_release
+start_part static_gates
+start_part test_gates
+start_part image_gates
+finish_parts
+ran docs policy migration backup tenant-outsider pins scaffold-verify threshold-drift
+ran version-preflight
+skipped version "a one-line output of the tag, which only a tag push has"
+skipped supply-chain "needs the SBOM and code scanning upload of a tag run"
+skipped release "needs contents: write on a tag"
+skipped release-digests "needs the published image and contents: write"
+skipped images "the same jobs run below as api-lint, api-build, api-scan, and compose-smoke"
+skipped required "an aggregate of GitHub job results"
 ran python-quality
+ran api-lint api-build api-scan
 echo "note: python-quality runs the tools of api/uv.lock here and the ci-python image in CI, so a tool release can differ"
 
-echo "==> image: hadolint, base age, size, dive, trivy, syft, and grype as the build and scan jobs run them"
-bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/api/Dockerfile" --context "$ROOT/api" --size-class application --image "$(docker build -q -t "$IMAGE" api)"
-size="$(docker image inspect "$IMAGE" --format '{{.Size}}')"
-echo "$IMAGE $size bytes (limit $MAX_BYTES)"
-test "$size" -le "$MAX_BYTES"
-# dockle with no exemption, as api-build runs it.
-sh "$CONTAINER/scripts/dockle-image.sh" "$IMAGE"
-ran api-lint api-build api-scan
-
 echo "==> compose"
+# The tenant job leaves its stack up, on the ports of this one.
 cleanup
 $COMPOSE up --wait --build --quiet-pull
 curl -fsS "http://127.0.0.1:${API_PORT:-8010}/api/v1/health"
@@ -220,20 +255,6 @@ until curl -fsS "http://127.0.0.1:${MAILPIT_PORT:-8025}/api/v1/messages" | grep 
 	sleep 1
 done
 
-echo "==> backup and restore of every store (INFRA-DR-005, INFRA-DR-008)"
-sh scripts/check-backup-restore.sh
-BACKUPS="$(mktemp -d)"
-export COMPOSE ENV_FILE=.env.example
-sh scripts/backup.sh "$BACKUPS"
-RESTORE_DB=restored sh scripts/restore.sh "$BACKUPS"
-# The restored scratch database has the rows of the running one.
-count() {
-	$COMPOSE exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d $1 -Atc 'select count(*) from users'"
-}
-test "$(count restored)" = "$(count skadi)"
-test "$(count restored)" -ge 1
-rm -rf "$BACKUPS"
-
 echo "==> jobs that only GitHub or a schedule can run"
 skipped image-guard "runs only on a Dependabot pull request"
 skipped api-publish "pushes and signs the image, which needs the registry and a tag"
@@ -242,6 +263,10 @@ skipped codeql "needs the code scanning upload"
 skipped scorecard "needs the GitHub API and runs on the default branch"
 skipped mutation "weekly, about 5,500 mutants. The gate script and its tests run in pytest above. Run one package by hand: cd api && uv run mutmut run 'skadi.tokens.*'"
 skipped gate "adds the counts of the mutation jobs, which did not run"
+skipped rescan-api "weekly: scans the released image, which needs the registry and the code scanning upload"
+skipped eol-python "weekly: reads endoflife.date and writes issues"
+skipped eol-postgres "weekly: reads endoflife.date and writes issues"
+skipped deviation-reminder "weekly: reads the review dates and writes issues"
 
 echo "==> every job of the workflows is run or named above"
 .cache/scaffold-venv/bin/python - "$RAN" "$SKIPPED" <<'PY'

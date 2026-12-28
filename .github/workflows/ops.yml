@@ -1,5 +1,5 @@
 # Opt-in bootstrap from .github/scaffold/templates/ci-ops.yml, moved to scaffold 1.23.0 and commondevops
-# v6.31.0. scripts_ref must equal the uses: SHA (CI-034).
+# v6.33.0. scripts_ref must equal the uses: SHA (CI-034).
 # Named ops so it does not share the ci workflow name or concurrency group.
 # Guardrails is PRIVATE; the token is required.
 # Secrets and supply-chain stay on python-quality. Do not add those callers here.
@@ -23,61 +23,61 @@ jobs:
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   policy:
     permissions:
       contents: read
       actions: read
-    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       pin_script: scripts/check-pins.sh
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   scaffold-verify:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   threshold-drift:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       drift_script: scripts/check-threshold-drift.sh
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   # Upgrades a database that holds rows from the last release tag, then replays the new
   # migrations down and up (APP-SQL-001). Every step is scripts/migration-step.sh.
   migration:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-migration.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-migration.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       setup_command: CURRENT_TREE="${PWD}" bash scripts/migration-step.sh setup
       upgrade_command: bash "${CURRENT_TREE}/scripts/migration-step.sh" upgrade
@@ -86,17 +86,33 @@ jobs:
       counts_command: bash "${CURRENT_TREE}/scripts/migration-step.sh" counts
       revision_command: bash "${CURRENT_TREE}/scripts/migration-step.sh" revision
 
+  # Restores a fresh backup of a stack with rows, and compares every table (INFRA-DR-005, INFRA-DR-008).
+  backup:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-restore-check.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      stores: scripts/restore-stores.json
+      backup_list_command: sh scripts/restore-check.sh backup-list
+      restore_list_command: sh scripts/restore-check.sh restore-list
+      source_command: sh scripts/restore-check.sh source
+      backup_command: sh scripts/restore-check.sh backup
+      scratch_command: sh scripts/restore-check.sh scratch
+      restore_command: sh scripts/restore-check.sh restore
+      counts_command: sh scripts/restore-check.sh counts
+      cleanup_command: sh scripts/restore-check.sh cleanup
+
   # Every route of the published document as a member of one team and as an admin of another
   # (APP-TENANT-002). The own-team path with the id of another team, and an athlete on an admin
   # route, need two identities in one request, so tests/test_isolation.py covers them.
   tenant-outsider:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-tenant-outsider.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-tenant-outsider.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       spec: api/openapi.json
       start_command: bash scripts/tenant-start.sh
-      base_url: http://127.0.0.1:8010
+      base_url: http://127.0.0.1:18010
       seeds: .cache/tenant-seeds.json
       open_routes: |
         GET /api/v1/health: public
@@ -157,8 +173,8 @@ jobs:
 
   required:
     if: always()
-    needs: [docs, policy, migration, tenant-outsider, pins, scaffold-verify, threshold-drift, suppressions]
+    needs: [docs, policy, migration, backup, tenant-outsider, pins, scaffold-verify, threshold-drift, suppressions]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       results: ${{ toJSON(needs) }}

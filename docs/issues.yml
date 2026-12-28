@@ -528,7 +528,7 @@ milestones:
               files: [api/src/skadi/catalog/sync.py, api/src/skadi/catalog/source.py]
             verification: [The catalog sync tests for a resumed read and a refused cursor pass]
           - id: SKA-014-T2
-            status: open
+            status: done
             title: Let the gate stacks use their own subnet
             instructions:
               files: [docker-compose.yml, scripts/check-ci-local.sh]
@@ -537,7 +537,7 @@ milestones:
               - TRUSTED_PROXY_NETWORKS still names only the web address of the stack's own network
 
       - id: SKA-015
-        status: open
+        status: done
         title: Let Dependabot clone the private submodules
         overview:
           problem: >-
@@ -558,10 +558,83 @@ milestones:
         guardrail_refs: [SC-DEP-005]
         tasks:
           - id: SKA-015-T1
-            status: open
+            status: done
             title: Define the git registry and attach it to every updates entry
             instructions:
               files: [.github/dependabot.yml]
             verification:
               - The Dependabot run log after the merge has no "Cloning of submodule failed"
               - sh scripts/check-ci-local.sh
+      - id: SKA-016
+        status: open
+        title: Copy every file the tests read into the mutmut sandbox
+        decision: >-
+          In the context of the weekly mutation-python job, where mutmut runs the tests from a copy of
+          the project in api/mutants/, facing tests that read files next to them (openapi.json, then the
+          Dockerfile) that the copy left out, so all 12 shards failed before mutating anything, we
+          decided to list each such file in `[tool.mutmut] also_copy`, to achieve a job that measures the
+          score, accepting one more line to keep in step when a test starts reading a new file.
+        overview:
+          problem: >-
+            The first dispatch on main failed on `api/mutants/openapi.json` (fixed in #58). The next one
+            failed in every shard on `api/mutants/Dockerfile`, read by tests/test_unhandled.py. The fix is
+            on the branch `feature-mutmut-dockerfile`, which stays open without a pull request: its local
+            gate cannot pass on this machine yet. Docker Desktop's window process crashes and takes the
+            engine down, and on the host Docker engine the Trivy container of the pinned containerdevops
+            script cannot download its database through the home router. containerdevops#384 asks for a
+            Trivy cache volume and caller-set docker run options.
+          goal: >-
+            The branch merges after a green local gate, and one dispatch of `mutation-python.yml` passes
+            every shard and the gate job.
+        acceptance_criteria:
+          - "`also_copy` lists every file the tests read from api/ (alembic, alembic.ini, Dockerfile, openapi.json) and ../protocol"
+          - One dispatch of `mutation-python.yml` on main passes all shards and the gate (PY-TEST-005)
+          - The local gate passes before the push that opens the pull request (CI-008)
+        guardrail_refs: [PY-TEST-005, CI-008]
+        tasks:
+          - id: SKA-016-T1
+            status: open
+            title: Pass the local gate on feature-mutmut-dockerfile, then open, merge, and dispatch
+            instructions:
+              files:
+                - api/pyproject.toml
+            verification:
+              - sh scripts/check-ci-local.sh ends with check-ci-local passed, on Docker Desktop or on the host engine once it reaches the Trivy mirror
+              - The dispatched mutation-python run passes every shard and the gate
+          - id: SKA-016-T2
+            status: done
+            title: Move to the containerdevops release that caches the Trivy database
+            instructions:
+              files:
+                - scripts/check-ci-local.sh
+                - docs/pins.yml
+            verification:
+              - The local gate passes on the host Docker engine with the caller-set docker run options
+
+      - id: SKA-017
+        status: done
+        title: Move to the current shared workflows, and watch the released image
+        overview:
+          problem: >-
+            The repository is behind the shared workflow releases. A finding published after a release is
+            seen only when the next change builds the image. The backup copies the files of a running
+            database with tar, which can be inconsistent, and no check restores that copy.
+          goal: The pins are current, a weekly run reports news about the released image, and every store of the backup is proven to restore.
+        decision: >-
+          In the context of a released image and a Compose backup, facing findings that arrive without a
+          code change and a volume copy that nothing restores, we decided to call the shared rescan,
+          end-of-life, reminder, and restore workflows and to take the volume with pg_basebackup, to
+          achieve early warnings and a proven restore, accepting one more scheduled workflow and a new
+          archive format.
+        acceptance_criteria:
+          - Every uses pin and local pin is commondevops v6.33.0, containerdevops 6.27.0, or pydevops 4.1.0
+          - The backup job restores the dump, the volume, and the settings file, and compares every table
+          - Each long-running service declares pids_limit and a memory limit
+        guardrail_refs: [CI-047, DOCKER-SEC-001, DOCKER-COMPOSE-007, INFRA-DR-005, INFRA-DR-008]
+        tasks:
+          - id: SKA-017-T1
+            status: done
+            title: Move the pins, add the weekly run and the restore job, and limit every service
+            instructions:
+              files: [.github/workflows/, docker-compose.yml, scripts/backup.sh, scripts/restore.sh, scripts/restore-check.sh]
+            verification: [sh scripts/check-ci-local.sh]

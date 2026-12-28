@@ -28,7 +28,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 `sh scripts/check-ci-local.sh` runs every gate. Only its last line, `check-ci-local passed`, means
 success. The test database is on port 54331 (`api/docker-compose.test.yml`).
 
-Pinned reusable workflows: `commondevops` v6.31.0, `containerdevops` 6.26.0, `pydevops` 4.0.3.
+Pinned reusable workflows: `commondevops` v6.33.0, `containerdevops` 6.27.0, `pydevops` 4.1.0.
 
 Jobs and where they run:
 
@@ -47,10 +47,11 @@ Jobs and where they run:
 - `ops.yml` also calls `common-tenant-outsider` (APP-TENANT-002). `scripts/tenant-start.sh` starts the
   stack and `api/scripts/tenant_seed.py` writes `.cache/tenant-seeds.json` through the public routes.
   Open and unproven routes, each with a reason, are the inputs of the job in `ops.yml`; the local gate
-  runs the job through `scripts/run-ops-local.sh` and then frees ports 8010 and 8025. A new route needs a seed or a reason. Cases that need two identities in one
+  runs the job through `scripts/run-ops-local.sh` on ports 18010 and 18011 and its own subnet. A new route needs a seed or a reason. Cases that need two identities in one
   request are in `tests/test_isolation.py`.
 - Backup: `scripts/backup.sh DIR` and `scripts/restore.sh DIR` (`RESTORE_DB=name` restores into a scratch
-  database). `scripts/check-backup-restore.sh` fails when a store of Compose is not in them.
+  database). `scripts/check-backup-restore.sh` fails when a store of Compose is not in them, and the
+  `backup` job (`scripts/restore-check.sh`) restores all three stores and compares the rows.
 
 The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, and prints
 `skipped: <job> (reason)` for each job that only GitHub can run.
@@ -99,6 +100,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - The mutation run has about 5,500 mutants, and a survivor runs every test that reaches it
   (about 50 s). Run one package by hand: `cd api && uv run mutmut run 'skadi.tokens.*'`. A first
   hosted run shows whether 240 minutes per package is enough.
+- mutmut runs the tests from a copy in `api/mutants/`. A test that reads a file next to it needs that file in `[tool.mutmut] also_copy`, or every shard fails at the first run (openapi.json, then the Dockerfile, on 2026-12-23; SKA-016). A local run leaves `api/mutants/`, which mypy then reads as a duplicate module: delete it before the gate.
+- Docker on the development machine (2026-12-23): Docker Desktop for Linux stops the engine whenever its window process crashes, which happened six times in one day. The host engine (`DOCKER_CONTEXT=default`) is stable, but its containers resolve names through the home router and the Trivy container of the pinned containerdevops script cannot download its database. Until containerdevops#384 lands (SKA-016-T2), set `"dns"` in `/etc/docker/daemon.json` or use Docker Desktop.
 - The local gate runs the tools of `api/uv.lock`; CI runs the ci-python image, whose versions can differ.
 
 - The smoke file puts `web` behind a profile, so the gate no longer calls the web app.
@@ -121,4 +124,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   outsider job) and published protocol 1.1. Released as 1.1.0. The tag push publishes the image.
 - Wave close: `SKA-014` (resume cursor) and `SKA-015` (Dependabot git registry) added to the backlog.
 
-*Last updated: 2026-12-23 — wave 2 close: SKA-014 and SKA-015 in the backlog.*
+*Last updated: 2026-12-23 — SKA-016: the Dockerfile copy for mutmut waits on a local gate that Docker on this machine cannot finish yet.*

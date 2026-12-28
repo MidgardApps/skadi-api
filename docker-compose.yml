@@ -1,5 +1,17 @@
 # The whole product on one host. Values come from the environment or `.env`.
+
+# No service can starve the host or fill its disk (DOCKER-COMPOSE-007).
+x-limits: &limits
+  init: true
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
 x-api: &api
+  <<: *limits
   image: ${SKADI_API_IMAGE:-skadi-api:local}
   build: ./api
   environment: &environment
@@ -11,7 +23,7 @@ x-api: &api
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:?set SCRAPER_API_BASE_URL}
     CATALOG_SYNC: ${CATALOG_SYNC:-true}
     # The web app, at the fixed address below. Add the network of an HTTPS proxy in front of it.
-    TRUSTED_PROXY_NETWORKS: ${TRUSTED_PROXY_NETWORKS:-172.29.58.10/32}
+    TRUSTED_PROXY_NETWORKS: ${TRUSTED_PROXY_NETWORKS:-${WEB_ADDRESS:-172.29.58.10}/32}
     REGISTRATION_OPEN: ${REGISTRATION_OPEN:-true}
     SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
     SMTP_PORT: ${SMTP_PORT:-587}
@@ -27,7 +39,8 @@ x-api: &api
 
 services:
   postgres:
-    image: postgres:18.6-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    <<: *limits
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-skadi}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
@@ -39,7 +52,15 @@ services:
       retries: 20
     volumes:
       - skadi_pg:/var/lib/postgresql
+    # Starting as this user needs no capability. The volume takes the owner from the image.
+    user: "70:70"
+    read_only: true
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70,mode=0775"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128m
     mem_limit: 512m
+    stop_grace_period: 60s
     restart: unless-stopped
 
   migrate:
@@ -79,10 +100,11 @@ services:
 
   # Serves the app and passes /api/ to the API. Put an HTTPS proxy in front of this port.
   web:
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.0.0}
+    <<: *limits
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.1.0@sha256:e4d166a7401ecfff2c3ce2f7e655e9eeffaedc9ccfa7d0be74d6e224c88f0d37}
     networks:
       default:
-        ipv4_address: 172.29.58.10
+        ipv4_address: ${WEB_ADDRESS:-172.29.58.10}
     ports:
       - "127.0.0.1:${WEB_PORT:-5183}:8080"
     depends_on:
@@ -103,6 +125,7 @@ services:
 
   # Catches every mail of a local stack: http://127.0.0.1:8025. Not for real use.
   mailpit:
+    <<: *limits
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     profiles: [test-mail]
     ports:
@@ -116,11 +139,12 @@ services:
     restart: unless-stopped
 
 networks:
-  # A fixed subnet, so the API can name the one address that may write X-Forwarded-For.
+  # A fixed subnet, so the API can name the one address that may write X-Forwarded-For. SUBNET and
+  # WEB_ADDRESS move together when another stack already uses it.
   default:
     ipam:
       config:
-        - subnet: 172.29.58.0/24
+        - subnet: ${SUBNET:-172.29.58.0/24}
 
 volumes:
   skadi_pg:

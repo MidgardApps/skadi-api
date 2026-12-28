@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The image no longer contains SQLite, which has two new High advisories without a fix (CVE-2026-154739 and
+  CVE-2026-154740). The service never used it.
+
+### Added
+
+- `rescan.yml`: every week it scans the released image, checks its signature, and reads the end-of-life
+  dates of Python and Postgres and the review dates of the deviations.
+- The `backup` job restores a fresh backup of a stack with rows and compares every table, from the dump
+  and from the volume (INFRA-DR-005, INFRA-DR-008).
+- `SUBNET` and `WEB_ADDRESS` move the network of the stack when another one already uses it.
+
+### Changed
+
+- The backup of the volume is a `pg_basebackup`, which is consistent while the database runs. Before, it
+  was a `tar` of the files. `restore.sh` reads only the new format.
+- Every service has a process limit, a log limit, and an init process. Postgres starts as its own user,
+  with a read-only root and no capability (DOCKER-COMPOSE-005, DOCKER-COMPOSE-007).
+- Postgres 18.7. Reusable workflows moved to commondevops v6.33.0, containerdevops 6.27.0, and pydevops
+  4.1.0.
+
+### Fixed
+
+- Dependabot can clone the private submodules, so security updates open pull requests again.
+- The mutation job copies the `Dockerfile` that a test reads.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added
