@@ -98,6 +98,7 @@ def create_app(settings: Settings, context: Context | None = None) -> FastAPI:
         openapi_url="/api/v1/openapi.json",
         docs_url=None,
         redoc_url=None,
+        redirect_slashes=False,
     )
     shared = context or make_context(settings)
     hash_pool.POOL.configure(settings)

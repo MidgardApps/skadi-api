@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run docker-compose.prod.yml with the image of this checkout, with a stand-in for the tunnel and a
-# test mail server, and check what the README promises: every image has a digest (DOCKER-COMPOSE-001),
-# no port is published, the limits count the visitor and not a proxy (APP-HTTP-007), an account needs
+# test mail server, and check what docs/production.md promises: every image has a digest
+# (DOCKER-COMPOSE-001), no port is published, the tunnel waits for its profile, the limits count the visitor and not a proxy (APP-HTTP-007), an account needs
 # an invitation, and an off-site backup can be opened and restored (INFRA-DR-003).
 #   IMAGE=skadi-api:local sh scripts/check-production.sh
 set -eu
@@ -54,7 +54,7 @@ services:
     mem_limit: 128m
 YML
 
-pinned="$(docker compose -f docker-compose.prod.yml config --images)"
+pinned="$(docker compose --profile internet -f docker-compose.prod.yml config --images)"
 if echo "$pinned" | grep -v '@sha256:[0-9a-f]\{64\}$'; then
 	echo "an image of docker-compose.prod.yml has no digest" >&2
 	exit 1
@@ -64,7 +64,7 @@ COMPOSE="docker compose -f docker-compose.prod.yml -f $WORK/override.yml"
 export COMPOSE
 helper=""
 cleanup() {
-	$COMPOSE down -v --remove-orphans >/dev/null 2>&1 || true
+	$COMPOSE --profile internet down -v --remove-orphans >/dev/null 2>&1 || true
 	docker rm -f skadi-prod-check-s3 >/dev/null 2>&1 || true
 	docker network rm "$CATALOG_NETWORK" >/dev/null 2>&1 || true
 	test -z "$helper" || kill "$helper" 2>/dev/null || true
@@ -73,7 +73,14 @@ trap cleanup EXIT
 cleanup
 docker network create --internal "$CATALOG_NETWORK" >/dev/null
 
-echo "==> start"
+echo "==> start without the tunnel"
+$COMPOSE up --wait --quiet-pull
+if $COMPOSE ps --all --services | grep -x cloudflared; then
+	echo "the tunnel started without its profile" >&2
+	exit 1
+fi
+echo "==> open the address"
+export COMPOSE_PROFILES=internet
 $COMPOSE up --wait --quiet-pull
 published="$($COMPOSE ps --format '{{.Ports}}' | grep -e '->' || true)"
 if [ -n "$published" ]; then
@@ -104,6 +111,8 @@ def login(forwarded, number):
 
 
 assert ask("/", "198.51.100.7") == 200
+# A redirect would name http, because the HTTPS of the visitor ends at Cloudflare.
+assert ask("/api/v1/health/", "198.51.100.7") == 404
 person = {"email": "a@example.org", "password": "three plain words here", "alias": "A"}
 assert ask("/api/v1/auth/register", "198.51.100.7", person) == 403
 found = [login("198.51.100.7", number) for number in range(31)]
@@ -125,7 +134,7 @@ except urllib.error.HTTPError as error:
 PY
 
 echo "==> an invited account gets its mail"
-$COMPOSE exec -T api python -m skadi.auth.console invite check@example.org Check
+$COMPOSE exec -T api python -m skadi.auth.console invite check@example.org
 tries=0
 until $COMPOSE exec -T mailpit wget -qO- http://127.0.0.1:8025/api/v1/messages | grep -q check@example.org; do
 	tries=$((tries + 1))

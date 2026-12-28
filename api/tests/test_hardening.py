@@ -72,3 +72,9 @@ def test_a_length_that_is_no_number_is_not_read() -> None:
     scope: Scope = {"type": "http", "path": "/", "headers": [(b"content-length", b"\xb2")]}
     asyncio.run(BodyLimit(app)(scope, receive, send))
     assert seen == ["/"]
+
+
+def test_a_slash_too_many_is_an_unknown_page(town: Town) -> None:
+    """A redirect would name http, because the visitor's HTTPS ends before the proxy."""
+    reply = town.visitor().http.get("/api/v1/health/", follow_redirects=False)
+    assert reply.status_code == 404

@@ -7,8 +7,16 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 > Convidamos-te a experimentar a Skadi, a aplicação da equipa para escolher provas e tratar das inscrições. É um
 > teste: pode falhar, e os dados podem ser apagados. Avisamos antes.
 >
-> **O que guardamos:** o teu e-mail, o nome que escolheres, as equipas, as provas em que te inscreves, os teus
-> resultados, votos e boleias. O administrador do servidor consegue ver estes dados.
+> **O que guardamos:** o teu e-mail, as equipas, as provas em que te inscreves, os teus resultados, votos e
+> boleias. Cada conta tem um número interno, e tudo o que fazes fica ligado a esse número.
+>
+> **O que é opcional:** o nome. Sem nome, a equipa vê "Atleta" e cinco algarismos. Também podes mostrar um nome
+> completo e uma fotografia à equipa, o teu e-mail aos administradores da equipa, e uma ligação para o teu
+> resultado. Nada disto aparece sem o escolheres, e podes voltar atrás em qualquer altura.
+>
+> **Quem consegue juntar as peças:** precisamos do e-mail para entrares, para mudares a palavra-passe e para os
+> avisos. Por isso o administrador do servidor consegue saber que e-mail pertence a que atleta, mesmo que não o
+> mostres à equipa.
 >
 > **Se entrares na liga da equipa** (é opcional): o ficheiro da corrida é lido no teu dispositivo e não sai de lá.
 > De um treino guardamos só o dia, o piso, a distância, a subida e os tempos. De uma prova guardamos também o
