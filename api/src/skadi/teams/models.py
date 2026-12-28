@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from skadi.models import Base, Email, Key, TeamRef
@@ -26,6 +26,9 @@ class Team(Base):
     home_lat: Mapped[float]
     home_lon: Mapped[float]
     created_at: Mapped[datetime]
+    # One of the admins. Empty means the oldest one, as in a team that release 1.3.0 made.
+    # No cascade: the team goes to another admin before the account goes.
+    owner_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
 
 
 class Membership(Base):
@@ -58,3 +61,65 @@ class Invitation(Base):
     email: Mapped[Email]
     role: Mapped[str]
     expires_at: Mapped[datetime]
+
+
+class Section(Base):
+    """A part of a team, such as its trail runners, with admins of its own."""
+
+    __tablename__ = "sections"
+    __table_args__ = (
+        CheckConstraint("kind in ('road', 'trail', 'other')", name="kind"),
+        UniqueConstraint("team_id", "name"),
+        # Lets the members of a section prove that they are in its team.
+        UniqueConstraint("id", "team_id"),
+    )
+
+    id: Mapped[Key]
+    team_id: Mapped[TeamRef]
+    name: Mapped[str]
+    kind: Mapped[str]
+    created_at: Mapped[datetime]
+
+
+class SectionMember(Base):
+    """A member of a team in one of its sections. Leaving the team ends it."""
+
+    __tablename__ = "section_members"
+    __table_args__ = (
+        CheckConstraint(_ROLE, name="role"),
+        ForeignKeyConstraint(
+            ["section_id", "team_id"], ["sections.id", "sections.team_id"], ondelete="CASCADE"
+        ),
+        ForeignKeyConstraint(
+            ["team_id", "user_id"],
+            ["memberships.team_id", "memberships.user_id"],
+            ondelete="CASCADE",
+        ),
+        Index(None, "team_id", "user_id"),
+    )
+
+    section_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    team_id: Mapped[UUID]
+    role: Mapped[str]
+
+
+class TeamProfile(Base):
+    """The name and the photo that a member chose to show to one team. Taking it back deletes it."""
+
+    __tablename__ = "team_profiles"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["team_id", "user_id"],
+            ["memberships.team_id", "memberships.user_id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    team_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    photo: Mapped[bytes | None]
+    # Which text the member accepted, and when.
+    consent_version: Mapped[int]
+    consented_at: Mapped[datetime]

@@ -23,7 +23,13 @@ from skadi.results import routes as results
 from skadi.scoring import routes as scoring
 from skadi.season import budget_routes, enrollment_routes, race_routes, signup_routes
 from skadi.social import rating_routes, trip_routes, vote_routes
-from skadi.teams import invitation_routes, member_routes
+from skadi.teams import (
+    invitation_routes,
+    member_routes,
+    owner_routes,
+    profile_routes,
+    section_routes,
+)
 from skadi.teams import routes as teams
 from skadi.vault import (
     audit_routes,
@@ -42,6 +48,9 @@ _ROUTERS = (
     teams.router,
     member_routes.router,
     invitation_routes.router,
+    owner_routes.router,
+    section_routes.router,
+    profile_routes.router,
     races.router,
     notices.router,
     settings_routes.router,

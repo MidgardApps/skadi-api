@@ -26,6 +26,8 @@ class TermsBody(Body):
     priority: Opinion = 0
     quality: Opinion = 0
     notes: Annotated[str, Field(max_length=2000)] = ""
+    # Leave it out to keep the section. Empty gives the race to the whole team.
+    section_id: UUID | None = None
 
 
 def check_terms(body: TermsBody, race: Race) -> None:
@@ -45,3 +47,5 @@ def apply_terms(body: TermsBody, entry: TeamRace) -> None:
     entry.distance_ids, entry.notes = body.distance_ids, body.notes
     entry.subsidy_kind, entry.subsidy_value = body.subsidy_kind, body.subsidy_value
     entry.priority, entry.quality = body.priority, body.quality
+    if "section_id" in body.model_fields_set:
+        entry.section_id = body.section_id

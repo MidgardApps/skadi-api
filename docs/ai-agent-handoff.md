@@ -23,6 +23,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-014` Feed resume cursor | Done. `watermarks.cursor`. Scraper 1.9.0 and older refuse the cursor alone, and the read then goes by time |
 | `SKA-015` Dependabot git registry | Done. `.github/dependabot.yml` |
 | `SKA-019` First test deployment | Stack, runbook, and off-site backup are done. The start on the test machine waits for the host name, the tunnel token, SMTP, and the bucket |
+| `SKA-020` Owner, sections, shown profile | Done. `teams/access.py` (`Lead`, `Owner`, `Access.require`), `teams/section_routes.py`, `teams/profile_routes.py`, `teams/photo.py` |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
@@ -62,6 +63,10 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 
 - One-line docstrings. Routes receive `Db` and `App` from `skadi/deps.py`.
 - Errors are `ApiError(status, code, title)`. Clients use the code, people read the Portuguese title.
+- A route that an admin of a section may use takes `Lead` and then calls `access.require(entry.section_id)`.
+  Personal data and the team key stay with `Admin`.
+- `teams.owner_id` can be empty until a later release: read it with `owner_of`. The next migration can make
+  it required, once no release before 1.4.0 runs (SQL-MIG-001).
 - Logs use an allow list in `skadi/logging.py`. Add a field only when it can never hold personal data.
 - A team route takes `Member` or `Admin` from `skadi/teams/access.py`. Outsiders get 404.
   `tests/test_isolation.py` reads the OpenAPI file and calls every team route as an outsider.
@@ -128,5 +133,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave close: `SKA-014` (resume cursor) and `SKA-015` (Dependabot git registry) added to the backlog.
 
 - Wave 10 (packages A and B, 1.2.0 on 2026-12-28): shared workflow pins, weekly rescan, proven restore, and the fixes of the 1.1.0 review (SKA-014 to SKA-018).
+- Wave 10, package F (1.4.0 on 2026-12-28): owner, sections, and the shown name and photo (SKA-020). A photo travels as base64url without padding, like every binary field.
 
 *Last updated: 2026-12-28 — SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
+### Added
+
+- A team has an owner, who is one of its admins. Only the owner ends another admin, passes the team on, or
+  deletes it. A team from before belongs to its oldest admin, and so does one whose owner leaves.
+- Sections, such as road and trail, with admins of their own. They run the races, enrollments, costs, and
+  results of their section. The key of the team, and with it the personal data, stays with the admins of
+  the team. A race without a section belongs to the whole team.
+- A member can show a name and a photo to one team, after reading what that means, and take both back at any
+  time. The server refuses a photo with metadata.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

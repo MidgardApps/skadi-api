@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
 from skadi.fields import Body, Latitude, Line, Longitude
-from skadi.teams.access import Admin, Member
+from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership, Team
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
@@ -32,17 +32,23 @@ class TeamView(BaseModel):
     home_lat: float
     home_lon: float
     role: str
+    owner: bool
+    # The sections that the caller leads.
+    leads: list[UUID]
 
 
-def _view(team: Team, role: str) -> TeamView:
-    """Describe a team."""
+def _view(access: Access) -> TeamView:
+    """Describe a team to one member."""
+    team = access.team
     return TeamView(
         id=team.id,
         name=team.name,
         home_label=team.home_label,
         home_lat=team.home_lat,
         home_lon=team.home_lon,
-        role=role,
+        role=access.role,
+        owner=access.owner,
+        leads=sorted(access.leads),
     )
 
 
@@ -56,18 +62,19 @@ def create_team(body: TeamBody, caller: Caller, app: App, db: Db) -> TeamView:
         home_lat=body.home_lat,
         home_lon=body.home_lon,
         created_at=now,
+        owner_id=caller.user.id,
     )
     db.add(team)
     db.flush()
     db.add(Membership(team_id=team.id, user_id=caller.user.id, role="admin", joined_at=now))
     db.commit()
-    return _view(team, "admin")
+    return _view(Access(team, caller.user, "admin", owner=True))
 
 
 @router.get("/teams/{team_id}")
 def get_team(access: Member) -> TeamView:
     """Return a team."""
-    return _view(access.team, access.role)
+    return _view(access)
 
 
 @router.put("/teams/{team_id}")
@@ -77,4 +84,4 @@ def change_team(body: TeamBody, access: Admin, db: Db) -> TeamView:
     team.name, team.home_label = body.name, body.home_label
     team.home_lat, team.home_lon = body.home_lat, body.home_lon
     db.commit()
-    return _view(team, access.role)
+    return _view(access)

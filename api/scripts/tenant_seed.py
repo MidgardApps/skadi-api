@@ -3,7 +3,8 @@
 APP-TENANT-002: the job calls every route as a member of one team and as somebody of another.
 It needs real identifiers, so this script makes them through the public routes, as a person does:
 three accounts verified with the mail that Mailpit catches, a team for each of two admins, an
-athlete in the first team, a race of that team, a sign-up, a trip, and a row of history.
+athlete in the first team, a race of that team, a sign-up, a trip, a row of history, a section, and
+a photo.
 
     python api/scripts/tenant_seed.py --api http://127.0.0.1:8010 --mail http://127.0.0.1:8025 \
         --out .cache/tenant-seeds.json
@@ -21,6 +22,8 @@ from pathlib import Path
 from uuid import uuid4
 
 PHRASE = "uma palavra comprida"
+# The smallest lossless WebP of 16 by 9 pixels.
+PHOTO = "UklGRh4AAABXRUJQVlA4TBEAAAAvDwACAAdQjyLXo_-BiOh_AAA"
 PAST = {"year": 2022, "name": "10 km da Aldeia", "athletes": 5}
 UNPROVEN = ("envelope_id", "question_id", "result_id", "token")
 TOKEN = re.compile(r"#(\S+)")
@@ -204,7 +207,15 @@ def teams(stack: Stack, ana: str, rui: tuple[str, str], ze: str) -> dict[str, st
     invitations = rows(stack.call("GET", f"/teams/{team}/invitations", None, ana))
     stack.call("POST", f"/teams/{team}/history", {"rows": [PAST]}, ana)
     past = rows(stack.call("GET", f"/teams/{team}/history", None, ana))
-    return {**ids, "invitation_id": key(invitations[0], "id"), "past_id": key(past[0], "id")}
+    section = key(stack.call("POST", f"/teams/{team}/sections", {"name": "Trail"}, ana), "id")
+    shown = {"name": "Rui Lobo", "photo": PHOTO, "consent_version": 1}
+    stack.call("PUT", f"/teams/{team}/profiles/me", shown, rui[1])
+    return {
+        **ids,
+        "invitation_id": key(invitations[0], "id"),
+        "past_id": key(past[0], "id"),
+        "section_id": section,
+    }
 
 
 def sign_up(stack: Stack, team: str, race: str, tokens: tuple[str, str]) -> dict[str, str]:

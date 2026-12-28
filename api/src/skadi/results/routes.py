@@ -16,7 +16,8 @@ from skadi.fields import Body
 from skadi.notices.notify import notify
 from skadi.results.entry import Entry, MatchedEntry, ResultView, check_entry, fill, result_view
 from skadi.results.models import Result
-from skadi.teams.access import Admin, Member
+from skadi.season.queries import section_of
+from skadi.teams.access import Lead, Member
 from skadi.teams.queries import lock_team, members_with
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}", tags=["results"])
@@ -55,6 +56,7 @@ def _save(app: App, db: Db, race: Race, team_id: UUID, user_id: UUID, entry: Ent
 def race_results(race_id: UUID, access: Member, db: Db) -> list[ResultView]:
     """List the results of a race, best first. Open matches are only for admins and the athlete."""
     race = get_race(db, access.team.id, race_id)
+    decides = access.manages(section_of(db, access.team.id, race_id))
     rows = db.execute(
         select(Result, User)
         .join(User, User.id == Result.user_id)
@@ -64,7 +66,7 @@ def race_results(race_id: UUID, access: Member, db: Db) -> list[ResultView]:
     return [
         result_view(row, user)
         for row, user in rows
-        if row.confirmed or access.role == "admin" or user.id == access.user.id
+        if row.confirmed or decides or user.id == access.user.id
     ]
 
 
@@ -80,9 +82,10 @@ def enter_own(race_id: UUID, body: Entry, access: Member, app: App, db: Db) -> R
 
 
 @router.post("/races/{race_id}/results", status_code=204)
-def enter_matches(race_id: UUID, body: Batch, access: Admin, app: App, db: Db) -> None:
+def enter_matches(race_id: UUID, body: Batch, access: Lead, app: App, db: Db) -> None:
     """Store the matched rows, and ask athletes about the unsure ones."""
     lock_team(db, access.team.id)
+    access.require(section_of(db, access.team.id, race_id))
     race = _finished_race(app, db, access.team.id, race_id)
     members = {row.user_id for row in members_with(db, access.team.id)}
     for entry in body.rows:
