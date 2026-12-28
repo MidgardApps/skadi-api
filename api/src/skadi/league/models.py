@@ -7,20 +7,14 @@ from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index,
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from skadi.models import Base, Key
+from skadi.models import Base, Key, of_member
 
 
 class LeagueMember(Base):
     """A member of a team who chose to take part. Leaving deletes every run."""
 
     __tablename__ = "league_members"
-    __table_args__ = (
-        ForeignKeyConstraint(
-            ["team_id", "user_id"],
-            ["memberships.team_id", "memberships.user_id"],
-            ondelete="CASCADE",
-        ),
-    )
+    __table_args__ = (of_member(),)
 
     team_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID] = mapped_column(primary_key=True)

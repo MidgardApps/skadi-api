@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from skadi.models import Base, Email, Key, TeamRef
+from skadi.models import Base, Email, Key, TeamRef, of_member
 
 _ROLE = "role in ('admin', 'athlete')"
 
@@ -90,11 +90,7 @@ class SectionMember(Base):
         ForeignKeyConstraint(
             ["section_id", "team_id"], ["sections.id", "sections.team_id"], ondelete="CASCADE"
         ),
-        ForeignKeyConstraint(
-            ["team_id", "user_id"],
-            ["memberships.team_id", "memberships.user_id"],
-            ondelete="CASCADE",
-        ),
+        of_member(),
         Index(None, "team_id", "user_id"),
     )
 
@@ -108,13 +104,7 @@ class TeamProfile(Base):
     """The name and the photo that a member chose to show to one team. Taking it back deletes it."""
 
     __tablename__ = "team_profiles"
-    __table_args__ = (
-        ForeignKeyConstraint(
-            ["team_id", "user_id"],
-            ["memberships.team_id", "memberships.user_id"],
-            ondelete="CASCADE",
-        ),
-    )
+    __table_args__ = (of_member(),)
 
     team_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID] = mapped_column(primary_key=True)
