@@ -23,7 +23,7 @@ from uuid import uuid4
 
 PHRASE = "uma palavra comprida"
 # The smallest lossless WebP of 16 by 9 pixels.
-PHOTO = "UklGRh4AAABXRUJQVlA4TBEAAAAvDwACAAdQjyLXo/+BiOh/AAA="
+PHOTO = "UklGRh4AAABXRUJQVlA4TBEAAAAvDwACAAdQjyLXo_-BiOh_AAA"
 PAST = {"year": 2022, "name": "10 km da Aldeia", "athletes": 5}
 UNPROVEN = ("envelope_id", "question_id", "result_id", "token")
 TOKEN = re.compile(r"#(\S+)")

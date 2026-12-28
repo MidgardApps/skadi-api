@@ -1,6 +1,6 @@
 [project]
 name = "skadi-api"
-version = "1.4.0"
+version = "1.5.0"
 description = "Race planning and enrollment API for running teams."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -151,8 +151,11 @@ paths = ["src", "tests", "alembic", "scripts"]
 ignore_decorators = ["@router.*", "@pytest.fixture"]
 # Fields of the response models are read when FastAPI writes the JSON, TABLE_MODULES keeps the
 # model imports that register every table, Alembic reads down_revision, and ExternalIdentity is the
-# table for OpenID Connect, which no route uses yet.
+# table for OpenID Connect, which no route uses yet. HTMLParser calls the handle_ methods.
 ignore_names = [
+  "handle_starttag",
+  "handle_endtag",
+  "handle_data",
   "model_config",
   "type_annotation_map",
   "TABLE_MODULES",
