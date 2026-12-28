@@ -119,7 +119,7 @@ services:
   # Serves the app and passes /api/ to the API.
   web:
     <<: *hardened
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.1.0@sha256:e4d166a7401ecfff2c3ce2f7e655e9eeffaedc9ccfa7d0be74d6e224c88f0d37}
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.2.0@sha256:f0950675b048563bc145b8f19a7f684373df99fc5991cb226188e54797dc4da4}
     networks:
       proxy:
         ipv4_address: ${WEB_ADDRESS:-10.213.78.10}

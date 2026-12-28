@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
 
 - A team has an owner, who is one of its admins. Only the owner ends another admin, passes the team on, or
@@ -18,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   time. The server refuses a photo with metadata.
 - `AUDIT_SECRET` can change. With the old value in `AUDIT_SECRET_PREVIOUS`, the service signs the new key
   with the old one, and `GET /me/audit` lists every change in `handovers` (protocol 1.1, 7.8).
-
 - `docker-compose.prod.yml` runs Skadi behind a Cloudflare tunnel without an open port, and
   [docs/production.md](docs/production.md) has the first start, the upgrade, the rollback, and the move to
   another server. Each release has a `release.env` with the digest of its image.
@@ -32,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sync reads the change feed of the calendar on from its cursor instead of from a time, so it neither
   repeats an hour nor depends on two clocks. It still reads by time on its first run, once a day, and when
   the calendar refuses the cursor, as sports-scraper 1.9.0 and older do.
+- The stacks start skadi-web 1.2.0.
 
 ## [1.2.0] - 2026-12-28
 
