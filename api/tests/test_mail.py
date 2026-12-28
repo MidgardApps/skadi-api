@@ -50,6 +50,12 @@ class _Server:
         self.said.append(str(message))
 
 
+@pytest.fixture(autouse=True)
+def _quiet() -> None:
+    """Forget the conversation of the test before, which can be this one: mutmut runs it twice."""
+    _Server.said.clear()
+
+
 def test_mail_goes_out_encrypted(monkeypatch: pytest.MonkeyPatch) -> None:
     """STARTTLS comes before the password."""
     monkeypatch.setattr("skadi.mail.smtplib.SMTP", _Server)
