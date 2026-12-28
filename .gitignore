@@ -1,6 +1,11 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
+!.env.backup.example
+secrets/
+release.env
+backups/
 __pycache__/
 *.py[cod]
 .venv/

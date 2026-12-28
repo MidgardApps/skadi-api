@@ -466,7 +466,7 @@ milestones:
             verification: [The four cases of test_catalog_sync.py for merges pass]
 
       - id: SKA-013
-        status: open
+        status: done
         title: Publish protocol 1.1, trust in keys
         overview:
           problem: >-
@@ -494,14 +494,14 @@ milestones:
               files: [protocol/README.md, protocol/vectors/v1.1.json, api/tests/vectors_1_1.py]
             verification: [test_protocol_1_1.py rebuilds the file and compares it]
           - id: SKA-013-T2
-            status: open
+            status: done
             title: Hand over the audit key
             instructions:
               files: [api/src/skadi/vault/]
             verification: [An additive field lists the handovers]
 
       - id: SKA-014
-        status: open
+        status: done
         title: Read the catalog change feed from its resume cursor
         overview:
           problem: >-
@@ -522,7 +522,7 @@ milestones:
         guardrail_refs: [APP-PAGE-001, APP-PAGE-002, APP-PIPE-002]
         tasks:
           - id: SKA-014-T1
-            status: open
+            status: done
             title: Store and use the resume cursor of the change feed
             instructions:
               files: [api/src/skadi/catalog/sync.py, api/src/skadi/catalog/source.py]
@@ -680,6 +680,43 @@ milestones:
             instructions:
               files: [api/src/skadi/auth/throttle.py, api/src/skadi/season/, api/src/skadi/paging.py]
             verification: [sh scripts/check-ci-local.sh]
+
+      - id: SKA-019
+        status: open
+        title: Run Skadi on a test machine for other people
+        overview:
+          problem: >-
+            The only Compose file is for a developer. It publishes ports, has a test mail server, and
+            leaves registration open. Backups stay on the machine that they protect.
+          goal: >-
+            Invited people use Skadi over HTTPS on a test machine, a lost machine costs at most one day of
+            data, and the service moves to another server without a change on any device.
+        decision: >-
+          In the context of a first deployment for testers, facing a machine that will be replaced, we
+          decided to publish through a Cloudflare tunnel under a permanent host name, to achieve HTTPS
+          without an open port and a move that only starts the tunnel somewhere else, accepting that
+          Cloudflare can read normal traffic, including the login password.
+        acceptance_criteria:
+          - No service publishes a port, and the limits count the visitor and not a proxy
+          - An account needs an invitation
+          - An encrypted backup leaves the machine every night, and a restore was tested and recorded
+        guardrail_refs: [DOCKER-COMPOSE-006, DOCKER-COMPOSE-010, APP-HTTP-007, INFRA-DR-002, INFRA-DR-004, INFRA-DR-007]
+        tasks:
+          - id: SKA-019-T1
+            status: done
+            title: Add the production stack, the runbook, and the off-site backup
+            instructions:
+              files: [docker-compose.prod.yml, docs/production.md, scripts/backup-offsite.sh, scripts/check-production.sh]
+            verification: [sh scripts/check-production.sh]
+          - id: SKA-019-T2
+            status: open
+            title: Start it on the test machine and test it from outside
+            instructions:
+              files: [docs/production.md]
+            verification:
+              - Only SSH answers from outside, and HTTPS, cookies, and headers are right
+              - A passkey, a push, and the installed app work on a phone
+              - The restore table of docs/production.md has its first row
 
       - id: PYDEVOPS-002
         status: open

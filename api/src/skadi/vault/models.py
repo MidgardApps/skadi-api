@@ -96,6 +96,21 @@ class Envelope(Base):
     opened_at: Mapped[datetime | None]
 
 
+class AuditHandover(Base):
+    """A new audit key for the log of an athlete, signed with the key before it."""
+
+    __tablename__ = "audit_handovers"
+
+    athlete_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(primary_key=True)
+    old_public_key: Mapped[str]
+    public_key: Mapped[str]
+    from_sequence: Mapped[int]
+    signature: Mapped[str]
+
+
 class AuditEntry(Base):
     """One signed line of the log of an athlete."""
 

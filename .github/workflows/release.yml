@@ -89,3 +89,32 @@ jobs:
     uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       images: ${{ format('ghcr.io/{0}/skadi-api:{1}', github.repository_owner, needs.version.outputs.number) }}
+
+  # docker-compose.prod.yml pins the image by digest (DOCKER-COMPOSE-001). This job writes the values of
+  # the release into release.env, so nobody copies a digest by hand and no commit follows the tag.
+  release-env:
+    needs: [version, release, images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/skadi-api:${{ needs.version.outputs.number }}
+      NUMBER: ${{ needs.version.outputs.number }}
+      TAG: ${{ github.ref_name }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Write release.env and attach it to the release
+        run: |
+          set -eu
+          printf '%s' "${GH_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          digest="$(docker buildx imagetools inspect "${IMAGE}" --format '{{.Manifest.Digest}}')"
+          {
+            echo "SKADI_API_VERSION=${NUMBER}"
+            echo "SKADI_API_DIGEST=${digest}"
+          } > release.env
+          grep -Ec '^SKADI_API_(VERSION=[0-9]|DIGEST=sha256:[0-9a-f]{64}$)' release.env | grep -qx 2
+          cat release.env
+          gh release upload "${TAG}" release.env --clobber --repo "${REPOSITORY}"

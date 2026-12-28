@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "skadi-api",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -4426,7 +4426,7 @@
           "vault"
         ],
         "summary": "Audit Log",
-        "description": "Return the next entries of the own log.",
+        "description": "Return the next entries of the own log, and every change of the signing key.",
         "operationId": "audit_log_api_v1_me_audit_get",
         "parameters": [
           {
@@ -4682,6 +4682,35 @@
         "title": "Attendance",
         "description": "How often and how many of the team went before."
       },
+      "AuditKeyChange": {
+        "properties": {
+          "old_public_key": {
+            "type": "string",
+            "title": "Old Public Key"
+          },
+          "public_key": {
+            "type": "string",
+            "title": "Public Key"
+          },
+          "from_sequence": {
+            "type": "integer",
+            "title": "From Sequence"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          }
+        },
+        "type": "object",
+        "required": [
+          "old_public_key",
+          "public_key",
+          "from_sequence",
+          "signature"
+        ],
+        "title": "AuditKeyChange",
+        "description": "A new signing key, signed with the key before it (protocol 1.1, 7.8)."
+      },
       "AuditLine": {
         "properties": {
           "entry": {
@@ -4722,6 +4751,13 @@
           "more": {
             "type": "boolean",
             "title": "More"
+          },
+          "handovers": {
+            "items": {
+              "$ref": "#/components/schemas/AuditKeyChange"
+            },
+            "type": "array",
+            "title": "Handovers"
           }
         },
         "type": "object",

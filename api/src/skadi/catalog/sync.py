@@ -20,6 +20,8 @@ from skadi.notices.news import tell_change
 _OVERLAP = timedelta(hours=1)
 # A merge that cannot run holds the change feed at its place, but not for ever.
 _HOLD = timedelta(days=7)
+# How far the daily review sets the change feed back.
+_REPEAT = timedelta(days=1)
 
 
 def refresh(app: Context, db: Session, _payload: dict[str, str]) -> None:
@@ -34,13 +36,13 @@ def refresh(app: Context, db: Session, _payload: dict[str, str]) -> None:
     # A merge that has to wait rolls back, and it must not take this with it.
     db.commit()
     # The first copy is not news.
-    news, waiting = _read_changes(app, db, _read_until(db, "changes") or started)
-    _mark(db, "changes", max(started - _HOLD, min([started, *waiting])))
+    news = _read_changes(app, db, started)
     log("catalog refreshed", count=count, kind=str(news))
 
 
 def review(app: Context, db: Session, _payload: dict[str, str]) -> None:
     """Compare the full list with the copy. It finds what an earlier read missed."""
+    _repeat_changes(db)
     _follow_stored_merges(app, db)
     listed = set(source.listed_ids(app.fetch, None))
     if not listed:
@@ -57,6 +59,17 @@ def review(app: Context, db: Session, _payload: dict[str, str]) -> None:
         log("catalog review skipped", count=gone, kind="most of the calendar is missing")
         return
     db.execute(update(Race).where(*stale).values(withdrawn=True, updated_at=app.now()))
+
+
+def _repeat_changes(db: Session) -> None:
+    """Let the next read of the change feed go by time, over the last day.
+
+    A calendar restored from a backup counts again from an older number. New entries would then
+    come before the stored cursor, and nobody would see them.
+    """
+    mark = db.get(Watermark, "changes")
+    if mark is not None:
+        mark.read_until, mark.cursor = mark.read_until - _REPEAT, ""
 
 
 def _follow_stored_merges(app: Context, db: Session) -> None:
@@ -108,15 +121,30 @@ def _read_until(db: Session, name: str) -> datetime | None:
     return mark.read_until - _OVERLAP if mark else None
 
 
-def _mark(db: Session, name: str, until: datetime) -> None:
+def _mark(db: Session, name: str, until: datetime, cursor: str = "") -> None:
     """Remember how far a feed was read."""
-    db.merge(Watermark(name=name, read_until=until))
+    db.merge(Watermark(name=name, read_until=until, cursor=cursor))
 
 
-def _read_changes(app: Context, db: Session, since: datetime) -> tuple[int, list[datetime]]:
-    """Keep the news about known races. Return how many were new, and the times of what waits."""
+def _read_changes(app: Context, db: Session, started: datetime) -> int:
+    """Keep the news since the last read, and remember the place. Return how many were new."""
+    mark = db.get(Watermark, "changes")
+    cursor = mark.cursor if mark else ""
+    since = _read_until(db, "changes") or started
     count, waiting = 0, list[datetime]()
-    for change in source.changes(app.fetch, since):
+    for page in source.changes(app.fetch, since, cursor):
+        count += _take(app, db, page.items, waiting)
+        # The next read starts at the page with the first merge that still has to wait.
+        if not any(at > started - _HOLD for at in waiting):
+            cursor = page.resume_cursor or ""
+    _mark(db, "changes", max(started - _HOLD, min([started, *waiting])), cursor)
+    return count
+
+
+def _take(app: Context, db: Session, items: list[source.Change], waiting: list[datetime]) -> int:
+    """Keep one page of news. Return how many were new, and add the times of what waits."""
+    count = 0
+    for change in items:
         if change.change_type != "merged":
             count += _keep(app, db, change)
             continue
@@ -125,7 +153,7 @@ def _read_changes(app: Context, db: Session, since: datetime) -> tuple[int, list
             waiting.append(change.detected_at)
         else:
             count += written
-    return count, waiting
+    return count
 
 
 def _try_merge(app: Context, db: Session, change: source.Change) -> bool | None:

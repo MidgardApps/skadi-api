@@ -3,14 +3,22 @@
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import ClassVar
 
 
 class Answers(BaseHTTPRequestHandler):
     """Answer by the last part of the path."""
 
+    # Tests read what the last request carried.
+    seen: ClassVar[dict[str, str]] = {}
+
     def do_GET(self) -> None:  # pylint: disable=invalid-name
         """Send a small, missing, broken, or endless reply."""
-        status = {"missing": 404, "broken": 500}.get(self.path.split("/")[-1].split("?")[0], 200)
+        self.seen.clear()
+        self.seen.update({name.lower(): value for name, value in self.headers.items()})
+        status = {"missing": 404, "broken": 500, "refused": 400}.get(
+            self.path.split("/")[-1].split("?")[0], 200
+        )
         body = self.path.encode() if "huge" not in self.path else b"x" * (9 * 1024 * 1024)
         self.send_response(status)
         self.send_header("content-length", str(len(body)))

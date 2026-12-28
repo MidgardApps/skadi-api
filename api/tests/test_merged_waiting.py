@@ -49,7 +49,8 @@ def test_a_merge_does_not_hold_the_feed_for_ever(scene: Scene) -> None:
     _merge_later(scene)
     town.pass_time(days=9)
     town.sync()
-    assert town.world.now - _mark(scene).read_until == timedelta(days=7)
+    # Seven days for the merge, and the day that the review of this run set the feed back.
+    assert town.world.now - _mark(scene).read_until == timedelta(days=8)
     town.sync()
     assert _mark(scene).read_until == town.world.now
 
@@ -84,3 +85,18 @@ def test_an_enrollment_follows_the_distance_that_the_calendar_names(scene: Scene
     town.sync()
     row = rows(scene.admin.person, scene.race)["Rui"]
     assert row.distance_name == "Trail da Lua"
+
+
+def test_the_cursor_stays_before_a_merge_that_waits(scene: Scene) -> None:
+    """News after the merge are read again until it runs, and then the place moves on."""
+    town = scene.town
+    event = source_of(town, id_of(scene.race))
+    town.world.calendar.report(event, "price_changed", town.world.now, "20", "18")
+    town.sync()
+    before = _mark(scene).cursor
+    keep = _merge_later(scene)
+    assert _mark(scene).cursor == before != ""
+    town.world.calendar.put(make_facts("Trail da Serra 2"), town.world.now, keep)
+    town.sync()
+    assert source_of(town, id_of(scene.race)) == keep
+    assert _mark(scene).cursor != before

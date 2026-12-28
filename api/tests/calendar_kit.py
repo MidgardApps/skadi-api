@@ -1,11 +1,12 @@
 """A sports-scraper API that exists only in memory."""
 
+import json
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from skadi.catalog.client import SourceDown, SourceMissing
+from skadi.catalog.client import SourceDown, SourceMissing, SourceRefused
 from skadi.catalog.distances import Distance, Window
 from skadi.catalog.facts import Facts
 from skadi.catalog.source import Change, Elevation
@@ -49,7 +50,11 @@ class Calendar:
     changed_at: dict[UUID, datetime] = field(default_factory=dict)
     news: list[Change] = field(default_factory=list)
     asked: list[str] = field(default_factory=list)
+    # What each read of the change feed asked for.
+    feed_reads: list[dict[str, str]] = field(default_factory=list)
     works: bool = True
+    # Before scraper 1.10.0 a cursor was only good together with the `since` it came from.
+    refuses_lone_cursor: bool = False
 
     def put(self, facts: Facts, now: datetime, ident: UUID | None = None) -> UUID:
         """Publish a race or a new version of it."""
@@ -80,18 +85,30 @@ class Calendar:
         self.asked.append(path)
         if not self.works:
             raise SourceDown("ConnectError")
-        lists = {"/events": self._known, "/events/changes": self._recent}
-        return _page(lists[path](params), params) if path in lists else self._one(path)
+        if path == "/events/changes":
+            return self._recent(params)
+        return _page(self._known(params), params) if path == "/events" else self._one(path)
 
     def _known(self, params: dict[str, str]) -> list[str]:
         """List the races that changed since a moment."""
         since = datetime.fromisoformat(params.get("updated_since", "2000-01-01T00:00:00+00:00"))
         return [f'{{"id": "{key}"}}' for key, at in self.changed_at.items() if at >= since]
 
-    def _recent(self, params: dict[str, str]) -> list[str]:
-        """List the news since a moment."""
-        since = datetime.fromisoformat(params["since"])
-        return [item.model_dump_json() for item in self.news if item.detected_at >= since]
+    def _recent(self, params: dict[str, str]) -> bytes:
+        """List the news in the order they were added, one entry per page."""
+        self.feed_reads.append(dict(params))
+        if self.refuses_lone_cursor and "since" not in params:
+            raise SourceRefused("400")
+        since = datetime.fromisoformat(params.get("since", "2000-01-01T00:00:00+00:00"))
+        after = int(params.get("cursor", "0"))
+        rest = [at for at in range(after, len(self.news)) if self.news[at].detected_at >= since]
+        resume = str(rest[0] + 1 if rest else max(after, len(self.news)))
+        page = {
+            "items": [self.news[at].model_dump(mode="json") for at in rest[:1]],
+            "next_cursor": resume if len(rest) > 1 else None,
+            "resume_cursor": resume,
+        }
+        return json.dumps(page).encode()
 
     def _one(self, path: str) -> bytes:
         """Return one race or one height profile."""

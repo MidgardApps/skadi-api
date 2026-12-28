@@ -18,9 +18,11 @@ x-api: &api
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-skadi}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skadi}
     SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
     AUDIT_SECRET: ${AUDIT_SECRET:?set AUDIT_SECRET}
+    AUDIT_SECRET_PREVIOUS: ${AUDIT_SECRET_PREVIOUS:-}
     PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:5183}
     COOKIE_SECURE: ${COOKIE_SECURE:-true}
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:?set SCRAPER_API_BASE_URL}
+    SCRAPER_API_TOKEN: ${SCRAPER_API_TOKEN:-}
     CATALOG_SYNC: ${CATALOG_SYNC:-true}
     # The web app, at the fixed address below. Add the network of an HTTPS proxy in front of it.
     TRUSTED_PROXY_NETWORKS: ${TRUSTED_PROXY_NETWORKS:-${WEB_ADDRESS:-172.29.58.10}/32}
@@ -101,7 +103,7 @@ services:
   # Serves the app and passes /api/ to the API. Put an HTTPS proxy in front of this port.
   web:
     <<: *limits
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.1.0@sha256:e4d166a7401ecfff2c3ce2f7e655e9eeffaedc9ccfa7d0be74d6e224c88f0d37}
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.2.0@sha256:f0950675b048563bc145b8f19a7f684373df99fc5991cb226188e54797dc4da4}
     networks:
       default:
         ipv4_address: ${WEB_ADDRESS:-172.29.58.10}
