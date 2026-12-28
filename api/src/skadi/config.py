@@ -31,8 +31,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://skadi:skadi@127.0.0.1:54331/skadi"
     # Keys the digests of session, refresh, and mail tokens.
     session_secret: SecretStr = SecretStr("")
-    # Derives the key that signs the audit logs. A new value breaks the check of old entries.
+    # Derives the key that signs the audit logs, and the key of the browser pushes.
     audit_secret: SecretStr = SecretStr("")
+    # The value before a change of `audit_secret`. It signs the new key once for every log.
+    audit_secret_previous: SecretStr = SecretStr("")
     # Address people open in a browser. Links in mail point at it.
     public_url: Annotated[str, AfterValidator(_bare)] = "http://127.0.0.1:5183"
     # Off only for a local stack without HTTPS.
@@ -79,6 +81,8 @@ def _check_options(settings: Settings) -> None:
 def validate_settings(settings: Settings) -> None:
     """Refuse a secret that is missing, short, or copied from the example file."""
     secrets = {"SESSION_SECRET": settings.session_secret, "AUDIT_SECRET": settings.audit_secret}
+    if settings.audit_secret_previous.get_secret_value():
+        secrets["AUDIT_SECRET_PREVIOUS"] = settings.audit_secret_previous
     for name, value in secrets.items():
         secret = value.get_secret_value()
         if len(secret) < _MIN_SECRET or secret.startswith(_PLACEHOLDER):

@@ -466,7 +466,7 @@ milestones:
             verification: [The four cases of test_catalog_sync.py for merges pass]
 
       - id: SKA-013
-        status: open
+        status: done
         title: Publish protocol 1.1, trust in keys
         overview:
           problem: >-
@@ -494,14 +494,14 @@ milestones:
               files: [protocol/README.md, protocol/vectors/v1.1.json, api/tests/vectors_1_1.py]
             verification: [test_protocol_1_1.py rebuilds the file and compares it]
           - id: SKA-013-T2
-            status: open
+            status: done
             title: Hand over the audit key
             instructions:
               files: [api/src/skadi/vault/]
             verification: [An additive field lists the handovers]
 
       - id: SKA-014
-        status: open
+        status: done
         title: Read the catalog change feed from its resume cursor
         overview:
           problem: >-
@@ -522,7 +522,7 @@ milestones:
         guardrail_refs: [APP-PAGE-001, APP-PAGE-002, APP-PIPE-002]
         tasks:
           - id: SKA-014-T1
-            status: open
+            status: done
             title: Store and use the resume cursor of the change feed
             instructions:
               files: [api/src/skadi/catalog/sync.py, api/src/skadi/catalog/source.py]

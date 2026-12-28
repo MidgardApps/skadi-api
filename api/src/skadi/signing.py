@@ -5,8 +5,7 @@ import base64
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-
-from skadi.config import Settings
+from pydantic import SecretStr
 
 # Order of P-256. 48 derived bytes make the remainder uniform enough (FIPS 186-5, A.2.1).
 _ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
@@ -17,10 +16,15 @@ def b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def derive(settings: Settings, label: str) -> ec.EllipticCurvePrivateKey:
+def unb64(text: str) -> bytes:
+    """Decode base64url without padding."""
+    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+
+def derive(secret: SecretStr, label: str) -> ec.EllipticCurvePrivateKey:
     """Derive the key for one use. Two labels give unrelated keys."""
-    secret = settings.audit_secret.get_secret_value().encode()
-    raw = HKDF(hashes.SHA256(), 48, b"", label.encode()).derive(secret)
+    seed = secret.get_secret_value().encode()
+    raw = HKDF(hashes.SHA256(), 48, b"", label.encode()).derive(seed)
     return ec.derive_private_key(int.from_bytes(raw) % (_ORDER - 1) + 1, ec.SECP256R1())
 
 

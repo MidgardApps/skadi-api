@@ -43,7 +43,7 @@ def is_push_service(address: str) -> bool:
 
 def push_key(settings: Settings) -> str:
     """Return the public key that a browser needs to subscribe."""
-    return b64(point(derive(settings, "skadi/push-key/1")))
+    return b64(point(derive(settings.audit_secret, "skadi/push-key/1")))
 
 
 def authorization(settings: Settings, address: str, now: datetime) -> str:
@@ -56,7 +56,7 @@ def authorization(settings: Settings, address: str, now: datetime) -> str:
     }
     texts = [json.dumps(item).encode() for item in ({"typ": "JWT", "alg": "ES256"}, claims)]
     signed = ".".join(b64(text) for text in texts)
-    key = derive(settings, "skadi/push-key/1")
+    key = derive(settings.audit_secret, "skadi/push-key/1")
     return f"vapid t={signed}.{b64(sign(key, signed.encode()))}, k={b64(point(key))}"
 
 

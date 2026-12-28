@@ -19,8 +19,8 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-010` Results | Done. `results/`: matched rows only, names to look for, statistics |
 | `SKA-011` Review fixes of 1.0.0 | Done in 1.1.0 |
 | `SKA-012` Merged races | Done in 1.1.0. `catalog/merge*.py` |
-| `SKA-013` Protocol 1.1 | T1 done in 1.1.0. T2 (the API publishes the audit-key handover) is open |
-| `SKA-014` Feed resume cursor | T2 (movable subnet) done. T1 waits for the scraper release that takes `since` out of its cursor |
+| `SKA-013` Protocol 1.1 | Done. T2: `vault/handover.py` signs a new audit key with the old one, and `GET /me/audit` lists `handovers` |
+| `SKA-014` Feed resume cursor | Done. `watermarks.cursor`. Scraper 1.9.0 and older refuse the cursor alone, and the read then goes by time |
 | `SKA-015` Dependabot git registry | Done. `.github/dependabot.yml` |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 

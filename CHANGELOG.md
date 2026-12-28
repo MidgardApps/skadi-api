@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `AUDIT_SECRET` can change. With the old value in `AUDIT_SECRET_PREVIOUS`, the service signs the new key
+  with the old one, and `GET /me/audit` lists every change in `handovers` (protocol 1.1, 7.8).
+
+### Changed
+
+- The sync reads the change feed of the calendar on from its cursor instead of from a time, so it neither
+  repeats an hour nor depends on two clocks. It still reads by time on its first run, once a day, and when
+  the calendar refuses the cursor, as sports-scraper 1.9.0 and older do.
+
 ## [1.2.0] - 2026-12-28
 
 ### Security

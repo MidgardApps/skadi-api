@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from skadi.auth.models import User
 from skadi.deps import Context
-from skadi.signing import b64, derive, sign
+from skadi.signing import b64, sign
+from skadi.vault.handover import current_key, hand_over
 from skadi.vault.models import AuditEntry
 
 type Action = Literal[
@@ -30,7 +31,6 @@ type Action = Literal[
 ]
 
 _FIRST = "0" * 64
-SIGNING_LABEL = "skadi/audit-key/1"
 
 
 @dataclass(frozen=True)
@@ -64,9 +64,20 @@ def lock_athletes(db: Session, user_ids: Iterable[UUID]) -> None:
         )
 
 
+def hand_over_all(app: Context, db: Session, _payload: dict[str, str]) -> None:
+    """Hand over every log, so that the old secret is needed only for a short time."""
+    if not app.settings.audit_secret_previous.get_secret_value():
+        return
+    for athlete_id in db.scalars(select(AuditEntry.athlete_id).distinct()).all():
+        lock_athlete(db, athlete_id)
+        hand_over(app, db, athlete_id)
+        db.commit()
+
+
 def record(app: Context, db: Session, event: Event) -> None:
     """Add an event. The lock keeps two requests from using the same number."""
     lock_athlete(db, event.athlete_id)
+    hand_over(app, db, event.athlete_id)
     last: AuditEntry | None = db.scalar(
         select(AuditEntry)
         .where(AuditEntry.athlete_id == event.athlete_id)
@@ -83,7 +94,7 @@ def record(app: Context, db: Session, event: Event) -> None:
             sequence=sequence,
             entry=entry,
             hash=digest.hex(),
-            signature=b64(sign(derive(app.settings, SIGNING_LABEL), digest)),
+            signature=b64(sign(current_key(app.settings), digest)),
         )
     )
     db.flush()

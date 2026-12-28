@@ -222,12 +222,16 @@ refuses it without trying. Vectors: `envelope_checks`.
 
 ### 7.8 Handover of the audit key (optional)
 
-The audit key of the server (section 6) may change. A document `handovers[]` can carry the new
-`public_key`, the `from_sequence` of the first entry it signs, and a `signature` of the old key: ECDSA
-P-256 with SHA-256 over the context `skadi/audit-key-change/1`, `from_sequence`, `public_key`, as `r ‖ s`.
-A client that holds the old key accepts the new one from that sequence. It is useless if the old key
-leaked, and the first key a client sees is trusted on first use. The service does not publish
-handovers yet. Vectors: `handover`.
+The audit key of the server (section 6) may change. The document of the log then has a list `handovers[]`,
+oldest first. Each one carries the `old_public_key`, the new `public_key`, the `from_sequence` of the first
+entry that the new key signs, and a `signature` of the old key: ECDSA P-256 with SHA-256 over the context
+`skadi/audit-key-change/1`, `from_sequence`, `public_key`, as `r ‖ s`. A client that holds the old key accepts
+the new one from that sequence. A client that holds no key starts with the `old_public_key` of the first
+handover, or with the `public_key` of the log when there is none. Two handovers may have the same
+`from_sequence`, when no entry came between them.
+
+It is useless if the old key leaked, and the first key a client sees is trusted on first use. A log without
+the list was always signed with one key. Vectors: `handover`.
 
 ### What this does not protect
 

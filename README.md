@@ -30,7 +30,8 @@ Behind a real address, put an HTTPS proxy in front of the web port, set `PUBLIC_
 |---|---|---|
 | `POSTGRES_PASSWORD` | Database password | required |
 | `SESSION_SECRET` | Keys the token digests. A new value signs everybody out | required |
-| `AUDIT_SECRET` | Derives the key that signs the audit logs. Keep it forever: with a new value, old entries no longer verify | required |
+| `AUDIT_SECRET` | Derives the key that signs the audit logs and the browser pushes. Change it only as described below | required |
+| `AUDIT_SECRET_PREVIOUS` | The old value, for one day after a change of `AUDIT_SECRET` | empty |
 | `SCRAPER_API_BASE_URL` | Address of sports-scraper, without `/api/v1` | required |
 | `PUBLIC_URL` | Address people open. Links in mail use it | `http://127.0.0.1:5183` |
 | `COOKIE_SECURE` | Send cookies only over HTTPS | `true` |
@@ -45,6 +46,16 @@ Behind a real address, put an HTTPS proxy in front of the web port, set `PUBLIC_
 | `REGISTRATION_OPEN` | With `false`, only an invited address can create an account | `true` |
 | `SKADI_API_IMAGE`, `SKADI_WEB_IMAGE` | Images to run | a local build, and the released web app |
 | `WEB_PORT`, `API_PORT`, `MAILPIT_PORT` | Local ports of the app, the API, and the test mail server | `5183`, `8010`, `8025` |
+
+### Change `AUDIT_SECRET`
+
+1. Put the old value in `AUDIT_SECRET_PREVIOUS` and a new one in `AUDIT_SECRET`, and start all services again.
+2. Within an hour the worker signs the new key with the old one for every log (protocol 7.8).
+3. After a day, remove `AUDIT_SECRET_PREVIOUS`.
+
+A web app that does not know this handover tells every athlete that the log was changed. Each browser has
+to turn on its notifications again, because the key of the pushes changes too. A handover proves nothing
+when somebody else has the old value.
 
 ## Work on it
 
