@@ -6,6 +6,7 @@ Safari cannot write WebP, so its photos are JPEG files.
 from collections.abc import Iterator
 
 from skadi.errors import ApiError
+from skadi.signing import unb64
 
 MAX_BYTES = 100_000
 MAX_SIDE = 512
@@ -18,6 +19,16 @@ _SEGMENTS = {0xE0, 0xDB, 0xC4, 0xDD, 0xC0, 0xC2}
 _FRAMES = {0xC0, 0xC2}
 _SCAN = 0xDA
 _JPEG = b"\xff\xd8"
+
+
+def read_photo(text: str) -> bytes:
+    """Decode a photo, and refuse a text that is not a file."""
+    try:
+        raw = unb64(text)
+    except ValueError as error:
+        raise _refused() from error
+    check_photo(raw)
+    return raw
 
 
 def check_photo(raw: bytes) -> None:

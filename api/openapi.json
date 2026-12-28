@@ -8277,8 +8277,7 @@
               {
                 "type": "string",
                 "maxLength": 200000,
-                "format": "base64",
-                "contentMediaType": "application/octet-stream"
+                "pattern": "^[A-Za-z0-9_-]+$"
               },
               {
                 "type": "null"

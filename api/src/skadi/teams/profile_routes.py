@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Response
-from pydantic import Base64Bytes, BaseModel, Field
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from skadi.deps import App, Db
@@ -14,18 +14,22 @@ from skadi.fields import Body, Line
 from skadi.teams import consent
 from skadi.teams.access import Member
 from skadi.teams.models import TeamProfile
-from skadi.teams.photo import MAX_BYTES, check_photo, media_type
+from skadi.teams.photo import MAX_BYTES, media_type, read_photo
 from skadi.teams.queries import lock_team
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/profiles", tags=["profiles"])
+
+
+_Encoded = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$", max_length=2 * MAX_BYTES)]
 
 
 class ProfileBody(Body):
     """What the member shows, and the text that they accepted."""
 
     name: Line
-    # A WebP or JPEG file as Base64. Leave it out to keep the photo, and send null to remove it.
-    photo: Annotated[Base64Bytes, Field(max_length=2 * MAX_BYTES)] | None = None
+    # A WebP or JPEG file as base64url without padding, as in the rest of this API. Leave it out to
+    # keep the photo, and send null to remove it.
+    photo: _Encoded | None = None
     consent_version: int
 
 
@@ -69,14 +73,13 @@ def show_me(body: ProfileBody, access: Member, app: App, db: Db) -> None:
     """Show the own name, and a photo, to the team."""
     if body.consent_version != consent.CURRENT:
         raise ApiError(409, "consent_changed", "O texto mudou. Lê-o outra vez antes de aceitares.")
-    if body.photo is not None:
-        check_photo(body.photo)
+    picture = None if body.photo is None else read_photo(body.photo)
     lock_team(db, access.team.id)
     row = db.get(TeamProfile, (access.team.id, access.user.id), populate_existing=True)
     row = row or TeamProfile(team_id=access.team.id, user_id=access.user.id)
     row.name, row.consent_version, row.consented_at = body.name, body.consent_version, app.now()
     if "photo" in body.model_fields_set:
-        row.photo = body.photo
+        row.photo = picture
     db.add(row)
     db.commit()
 

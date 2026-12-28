@@ -1,12 +1,11 @@
 """A name and a photo that a member shows to the team, and takes back."""
 
-import base64
-
 from pydantic import TypeAdapter
 
 from kit import Town
 from people import Json, Person
 from photos import CAMERA, LOSSY, jpeg
+from skadi.signing import b64
 from skadi.teams.consent import Consent
 from skadi.teams.profile_routes import ProfileView
 
@@ -21,7 +20,7 @@ def _shown(person: Person, team: str) -> list[ProfileView]:
 def _body(name: str, photo: bytes | None = None) -> Json:
     """Accept the text of today."""
     body: Json = {"name": name, "consent_version": 1}
-    return {**body, "photo": base64.b64encode(photo).decode()} if photo else body
+    return {**body, "photo": b64(photo)} if photo else body
 
 
 def test_nobody_is_shown_without_asking(town: Town) -> None:
@@ -59,4 +58,7 @@ def test_a_photo_with_a_camera_in_it_is_refused(town: Town) -> None:
     team = town.team(ana)
     body = _body("Ana Lobo", CAMERA)
     assert ana.refused("PUT", f"{team}/profiles/me", body, 422) == "invalid_photo"
+    # A text whose length no file has.
+    cut = {**body, "photo": "AAAAA"}
+    assert ana.refused("PUT", f"{team}/profiles/me", cut, 422) == "invalid_photo"
     assert _shown(ana, team) == []
