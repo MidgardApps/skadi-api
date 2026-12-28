@@ -755,9 +755,9 @@ milestones:
             verification: [tests/test_team_profiles.py and tests/test_photos.py pass]
           - id: SKA-020-T3
             status: open
-            title: Make teams.owner_id required
+            title: Make teams.owner_id required, after every deployment runs 1.4.0 or later
             instructions:
-              steps: [Add a migration after every deployment runs 1.4.0 or later, and drop owner_of]
+              files: [api/alembic/versions, api/src/skadi/teams/queries.py]
             verification: [Alembic check finds no difference]
 
       - id: PYDEVOPS-002
