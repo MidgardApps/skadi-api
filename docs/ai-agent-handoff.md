@@ -137,5 +137,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 10 (packages A and B, 1.2.0 on 2026-12-28): shared workflow pins, weekly rescan, proven restore, and the fixes of the 1.1.0 review (SKA-014 to SKA-018).
 - Wave 10, package F (1.4.0 on 2026-12-28): owner, sections, and the shown name and photo (SKA-020). A photo travels as base64url without padding, like every binary field.
 - Wave 10, package G (1.5.0 on 2026-12-28): results from public lists, and the layout of an uploaded list (SKA-021). A model sees column titles and masked values only. It needs sports-scraper 2.1.0.
+- Wave 10, package H (1.6.0 on 2026-12-28): the league (SKA-022). Files of a run never reach the server. Only a race brings a course, and it is simplified.
 
-*Last updated: 2026-12-28 — SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
+*Last updated: 2026-12-28 — SKA-022. Open: SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
