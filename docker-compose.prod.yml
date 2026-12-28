@@ -23,7 +23,7 @@ x-hardened: &hardened
 
 x-api: &api
   <<: *hardened
-  image: ghcr.io/pirlruc/skadi-api:${SKADI_API_VERSION:?}@${SKADI_API_DIGEST:?}
+  image: ghcr.io/midgardapps/skadi-api:${SKADI_API_VERSION:?}@${SKADI_API_DIGEST:?}
   tmpfs: [/tmp]
   environment:
     DATABASE_URL: postgresql+psycopg://skadi:${POSTGRES_PASSWORD:?}@postgres:5432/skadi

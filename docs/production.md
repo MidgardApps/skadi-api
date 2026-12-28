@@ -15,7 +15,7 @@ this page. The local gate calls it.
   server behind the name can change at any time.
 - **Machine:** Linux with Docker Engine and Compose, started at boot. The containers may use 1.8 GB, and
   use about 250 MB when idle. Only SSH is open in the firewall, and only for your own address.
-- **Calendar:** run the production stack of [sports-scraper](https://github.com/pirlruc/sports-scraper) on
+- **Calendar:** run the production stack of [sports-scraper](https://github.com/MidgardApps/sports-scraper) on
   the same machine first. It creates the network `sports_catalog`. With a calendar somewhere else, run
   `docker network create --internal sports_catalog` and set `SCRAPER_API_BASE_URL`.
 

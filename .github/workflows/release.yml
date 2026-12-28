@@ -52,12 +52,16 @@ jobs:
       security-events: write
     uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
+      # The shared CI images are private packages of the owner of the workflow.
+      container_username: pirlruc
       blocking: true
       scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
       license_engine: spdx-deny
       # SC-LIC-005: the org list plus the licenses that cannot join an AGPL-3.0-only work. The
       # match is a case-insensitive substring: "GPL-2.0-only" also names "LGPL-2.0-only".
       license_deny_list: '["AGPL-3.0","SSPL-1.0","BUSL-1.1","Commons-Clause","CC-BY-NC","GPL-2.0-only","CDDL-1.0","CDDL-1.1","EPL-1.0","MPL-1.1","BSD-4-Clause","CPL-1.0"]'
+    secrets:
+      container_token: ${{ secrets.GHCR_READ_TOKEN }}
 
   images:
     needs: version-preflight
@@ -88,7 +92,7 @@ jobs:
       packages: read
     uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      images: ${{ format('ghcr.io/{0}/skadi-api:{1}', github.repository_owner, needs.version.outputs.number) }}
+      images: ghcr.io/midgardapps/skadi-api:${{ needs.version.outputs.number }}
 
   # docker-compose.prod.yml pins the image by digest (DOCKER-COMPOSE-001). This job writes the values of
   # the release into release.env, so nobody copies a digest by hand and no commit follows the tag.
@@ -101,7 +105,7 @@ jobs:
       packages: read
     env:
       GH_TOKEN: ${{ github.token }}
-      IMAGE: ghcr.io/${{ github.repository_owner }}/skadi-api:${{ needs.version.outputs.number }}
+      IMAGE: ghcr.io/midgardapps/skadi-api:${{ needs.version.outputs.number }}
       NUMBER: ${{ needs.version.outputs.number }}
       TAG: ${{ github.ref_name }}
       REPOSITORY: ${{ github.repository }}
