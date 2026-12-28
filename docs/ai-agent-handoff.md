@@ -33,7 +33,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-027` Stored ranking | Done in 1.8.0. `scoring/stored.py` |
 | `SKA-028` AGPL and the closed tunnel | Done in 1.8.0 |
 | `SKA-029` Move to MidgardApps | 1.8.1 after the transfer, then 1.8.2 with the web image of the new home |
-| `SKA-016` Mutation run | Open. Every module is in a part since 1.8.0. It closes when one dispatch passes |
+| `SKA-016` Mutation run | Open. 14 of 19 parts passed on 2026-12-28, five met the time limit. 1.8.1 tests four mutants at once. It closes when one dispatch passes |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
@@ -55,7 +55,7 @@ Jobs and where they run:
   into the release. The `release: published` trigger is not used.
 - `release.yml`: `common-version-preflight` first (`pyproject.toml`, `__init__.py`, `openapi.json`,
   and the changelog heading must equal the tag). Change the version in all four.
-- `mutation-python.yml`: weekly, floor from the guardrails profile. A new module needs a part: `tests/test_mutation_parts.py` checks it.
+- `mutation-python.yml`: weekly, floor from the guardrails profile. A new function needs a part: `tests/test_mutation_parts.py` checks it.
 
 - `ops.yml` also calls `common-tenant-outsider` (APP-TENANT-002). `scripts/tenant-start.sh` starts the
   stack and `api/scripts/tenant_seed.py` writes `.cache/tenant-seeds.json` through the public routes.
@@ -125,9 +125,12 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   fetches that commit into `.cache/commondevops`.
 - dockle reads a module named `settings.py` as a credential file, so the settings module is `skadi/config.py`. Do not
   add `dockle_accept_files`.
-- In the mutation run a survivor runs every test that reaches it. On 2026-12-28 `auth` met the limit of 240
-  minutes and is now three parts; catalog, season, and vault took about 2.5 hours. Run one package by hand:
-  `cd api && uv run mutmut run 'skadi.tokens.*'`.
+- In the mutation run a survivor runs every test that reaches it, and mutmut starts with the fast mutants, so an
+  early pace says little. The run tests four mutants at once, each with a database of its own
+  (`tests/databases.py`). The slowest part took 102 minutes on four local processors. Try one part with
+  `cd api && uv run mutmut run --max-children 4 'skadi.tokens.*'`.
+- The tests hash passwords with little work (`service_hash` in `tests/conftest.py`). That fixture gives a hash
+  with the real parameters to the test that checks them.
 - mutmut runs the tests from a copy in `api/mutants/`. A test that reads a file next to it needs that file in `[tool.mutmut] also_copy`, or every shard fails at the first run (openapi.json, then the Dockerfile, on 2026-12-23; SKA-016). A local run leaves `api/mutants/`, which mypy then reads as a duplicate module: delete it before the gate.
 - The licence gate of python-quality matches every installed package, also this one. So `ci.yml` installs only the
   dependencies and adds `src` as a path. The deny list keeps AGPL-3.0, because SC-LIC-005 asks for the org list.

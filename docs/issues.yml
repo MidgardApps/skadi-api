@@ -585,7 +585,7 @@ milestones:
             gate job.
         acceptance_criteria:
           - "`also_copy` lists every file the tests read from api/ (alembic, alembic.ini, Dockerfile, openapi.json) and ../protocol"
-          - A test fails when a module of api/src is in no part, or in two
+          - A test fails when a function of api/src is in no part, or in two
           - One dispatch of `mutation-python.yml` on main passes all shards and the gate (PY-TEST-005)
           - The local gate passes before the push that opens the pull request (CI-008)
         guardrail_refs: [PY-TEST-005, CI-008]
@@ -613,6 +613,14 @@ milestones:
             instructions:
               files: [.github/workflows/mutation-python.yml, api/tests/test_mutation_parts.py]
             verification: [tests/test_mutation_parts.py passes]
+          - id: SKA-016-T4
+            status: done
+            title: Test four mutants at once, and cut the parts by measured time
+            instructions:
+              files: [.github/workflows/mutation-python.yml, api/tests/databases.py, api/tests/conftest.py, api/tests/test_mutation_parts.py]
+            verification:
+              - The part `season`, which met the limit of 240 minutes, ends in 102 minutes on four local processors
+              - tests/test_mutation_parts.py passes
 
       - id: SKA-017
         status: done

@@ -208,3 +208,5 @@ DEP002 = ["uvicorn", "psycopg"]
 source_paths = ["src/skadi"]
 also_copy = ["alembic", "alembic.ini", "Dockerfile", "openapi.json", "src", "scripts", "../protocol"]
 pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cacheprovider", "-p", "no:xdist"]
+# A mutant that hangs ends after 5 times the time of its tests. The default of 15 is up to an hour.
+timeout_multiplier = 5.0
