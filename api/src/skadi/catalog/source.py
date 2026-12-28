@@ -6,8 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from skadi.catalog.client import Fetch, SourceDown
+from skadi.catalog.client import Fetch, SourceDown, SourceRefused
 from skadi.catalog.facts import Facts
+from skadi.logging import log
 
 _PAGE = "100"
 
@@ -36,11 +37,13 @@ class Change(BaseModel):
     detected_at: datetime
 
 
-class _ChangePage(BaseModel):
-    """One page of the change feed."""
+class ChangePage(BaseModel):
+    """One page of the change feed, and the place after it."""
 
     items: list[Change]
     next_cursor: str | None = None
+    # Set on every page since scraper 1.6.0.
+    resume_cursor: str | None = None
 
 
 class Elevation(BaseModel):
@@ -74,17 +77,43 @@ def listed_ids(fetch: Fetch, updated_since: datetime | None) -> Iterator[UUID]:
         params["cursor"] = cursor
 
 
-def changes(fetch: Fetch, since: datetime) -> Iterator[Change]:
-    """Yield the entries of the change feed, oldest first."""
-    params = {"limit": _PAGE, "since": since.isoformat()}
+def changes(fetch: Fetch, since: datetime, resume: str = "") -> Iterator[ChangePage]:
+    """Yield the pages of the change feed, oldest first.
+
+    Args:
+        fetch: Reader of the calendar.
+        since: Where to start without a cursor, or with one that the calendar refuses.
+        resume: The `resume_cursor` of an earlier read.
+
+    Yields:
+        The pages after that place.
+    """
+    page, params = _first_changes(fetch, since, resume)
     seen: set[str] = set()
     while True:
-        page = _ChangePage.model_validate_json(fetch("/events/changes", params))
-        yield from page.items
+        yield page
         cursor = _next(page.next_cursor, seen)
         if cursor is None:
             return
         params["cursor"] = cursor
+        page = _change_page(fetch, params)
+
+
+def _first_changes(fetch: Fetch, since: datetime, resume: str) -> tuple[ChangePage, dict[str, str]]:
+    """Return the first page and the parameters that gave it."""
+    if resume:
+        params = {"limit": _PAGE, "cursor": resume}
+        try:
+            return _change_page(fetch, params), params
+        except SourceRefused:
+            log("change cursor refused")
+    params = {"limit": _PAGE, "since": since.isoformat()}
+    return _change_page(fetch, params), params
+
+
+def _change_page(fetch: Fetch, params: dict[str, str]) -> ChangePage:
+    """Read one page of the change feed."""
+    return ChangePage.model_validate_json(fetch("/events/changes", params))
 
 
 def read_facts(fetch: Fetch, event_id: UUID) -> Facts:

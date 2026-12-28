@@ -68,3 +68,5 @@ class Watermark(Base):
 
     name: Mapped[str] = mapped_column(primary_key=True)
     read_until: Mapped[datetime]
+    # Where the change feed goes on. Without one, the next read starts at `read_until`.
+    cursor: Mapped[str] = mapped_column(default="", server_default="")

@@ -19,6 +19,10 @@ class SourceMissing(SourceDown):
     """The calendar does not know the address."""
 
 
+class SourceRefused(SourceDown):
+    """The calendar does not accept a parameter."""
+
+
 def http_fetch(settings: Settings) -> Fetch:
     """Build a reader of the configured calendar."""
     client = httpx.Client(
@@ -42,6 +46,8 @@ def _body(reply: httpx.Response) -> bytes:
     """Check the status and stop reading a reply that is too large."""
     if reply.status_code == 404:
         raise SourceMissing("404")
+    if reply.status_code == 400:
+        raise SourceRefused("400")
     if reply.status_code != 200:
         raise SourceDown(str(reply.status_code))
     body = bytearray()
