@@ -36,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A merge of two races that cannot run yet is read again for up to a week. Before, the sync moved past it
+  after an hour, and the teams stayed on a race that the calendar no longer had. A merge that rolls back
+  no longer drops the news that came before it.
+- A merge uses the distances that the calendar names. Before, it compared names and lengths, so a
+  corrected distance could lose its enrollments.
+- Moving several enrollments, and deciding about a race, lock the team first and the athletes in one
+  order, so two admins cannot block each other.
 - Two registrations of one address at the same time both get the usual reply. One of them got a 500.
 - Dependabot can clone the private submodules, so security updates open pull requests again.
 - The mutation job copies the `Dockerfile` that a test reads.

@@ -40,3 +40,27 @@ def test_opening_locks_the_athletes_in_order(scene: Scene, engine: Engine) -> No
     tables = [step.table for step in seen.taken]
     assert "envelopes" in tables
     assert tables.index("envelopes") > tables.index("users")
+
+
+def test_progress_locks_the_team_and_then_every_athlete_at_once(
+    scene: Scene, engine: Engine
+) -> None:
+    """The ids of the enrollments have another order than the ids of the athletes."""
+    _, theirs = _second(scene)
+    body: Json = {"enrollment_ids": [str(scene.mine.id), str(theirs.id)], "status": "cancelled"}
+    with watching(engine) as seen:
+        scene.admin.person.call("POST", f"{scene.team}/enrollments/progress", body, 204)
+    assert seen.problems() == []
+    assert [step.table for step in seen.taken][:2] == ["teams", "users"]
+    assert len(seen.taken[1].athletes) == 2
+
+
+def test_a_decision_about_a_race_locks_the_team_first(scene: Scene, engine: Engine) -> None:
+    """Two admins who add one race wait for each other."""
+    _second(scene)
+    bodies: list[Json] = [{"stage": "dropped"}, {}]
+    for body in bodies:
+        with watching(engine) as seen:
+            scene.admin.person.call("PUT", scene.race, body)
+        assert seen.problems() == []
+        assert seen.taken[0].table == "teams"

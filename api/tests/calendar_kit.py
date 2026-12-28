@@ -57,11 +57,11 @@ class Calendar:
         self.races[key], self.changed_at[key] = facts, now
         return key
 
-    def merge(self, gone: UUID, keep: UUID, now: datetime) -> None:
+    def merge(self, gone: UUID, keep: UUID, now: datetime, new: str = "") -> None:
         """Say that two events are one: the first no longer exists, and the change names it."""
         self.races.pop(gone, None)
         self.changed_at.pop(gone, None)
-        self.report(keep, "merged", now, old=str(gone))
+        self.report(keep, "merged", now, new=new, old=str(gone))
 
     def report(self, ident: UUID, kind: str, now: datetime, new: str = "", old: str = "") -> None:
         """Add an entry to the change feed."""

@@ -26,7 +26,7 @@ from skadi.season.views import (
     terms,
 )
 from skadi.teams.access import Access, Admin, Member
-from skadi.teams.queries import members_with
+from skadi.teams.queries import lock_team, members_with
 from skadi.vault.drops import close
 from skadi.vault.sharing import sharing_of
 
@@ -86,6 +86,7 @@ def _show(app: App, db: Db, access: Access, entry: TeamRace, race: Race) -> Seas
 def decide(race_id: UUID, body: TermsBody, access: Admin, app: App, db: Db) -> SeasonRace:
     """Add a race to the season, or change its terms."""
     team_id = access.team.id
+    lock_team(db, team_id)
     race = get_race(db, team_id, race_id)
     check_terms(body, race)
     entry = find_entry(db, team_id, race_id)
@@ -110,6 +111,7 @@ def decide(race_id: UUID, body: TermsBody, access: Admin, app: App, db: Db) -> S
 @router.delete("/{race_id}", status_code=204)
 def forget(race_id: UUID, access: Admin, db: Db) -> None:
     """Take a race out of the season when nobody goes."""
+    lock_team(db, access.team.id)
     entry, _ = get_entry(db, access.team.id, race_id)
     if any(row.status != "cancelled" for row, _ in people(db, [entry.id])):
         raise ApiError(409, "has_runners", "Ainda há atletas inscritos nesta prova.")

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from skadi.catalog import source
 from skadi.catalog.client import SourceMissing
-from skadi.catalog.merge import merge
+from skadi.catalog.merge import MergeDeferred, merge
 from skadi.catalog.models import Race, RaceChange, Watermark
 from skadi.deps import Context
 from skadi.jobs.alive import beat
@@ -18,6 +18,8 @@ from skadi.notices.news import tell_change
 
 # The calendar can publish a change with a time that is already in the past.
 _OVERLAP = timedelta(hours=1)
+# A merge that cannot run holds the change feed at its place, but not for ever.
+_HOLD = timedelta(days=7)
 
 
 def refresh(app: Context, db: Session, _payload: dict[str, str]) -> None:
@@ -29,9 +31,11 @@ def refresh(app: Context, db: Session, _payload: dict[str, str]) -> None:
         count += _copy(app, db, ident)
         beat()
     _mark(db, "races", started)
+    # A merge that has to wait rolls back, and it must not take this with it.
+    db.commit()
     # The first copy is not news.
-    news = _read_changes(app, db, _read_until(db, "changes") or started)
-    _mark(db, "changes", started)
+    news, waiting = _read_changes(app, db, _read_until(db, "changes") or started)
+    _mark(db, "changes", max(started - _HOLD, min([started, *waiting])))
     log("catalog refreshed", count=count, kind=str(news))
 
 
@@ -77,7 +81,7 @@ def _follow_stored_merges(app: Context, db: Session) -> None:
             new_value=row.new_value,
             detected_at=row.detected_at,
         )
-        merge(app, db, stored)
+        _try_merge(app, db, stored)
 
 
 def _copy(app: Context, db: Session, ident: UUID) -> bool:
@@ -109,15 +113,33 @@ def _mark(db: Session, name: str, until: datetime) -> None:
     db.merge(Watermark(name=name, read_until=until))
 
 
-def _read_changes(app: Context, db: Session, since: datetime) -> int:
-    """Keep the news about known races and return how many were new."""
-    return sum(_keep(app, db, change) for change in source.changes(app.fetch, since))
+def _read_changes(app: Context, db: Session, since: datetime) -> tuple[int, list[datetime]]:
+    """Keep the news about known races. Return how many were new, and the times of what waits."""
+    count, waiting = 0, list[datetime]()
+    for change in source.changes(app.fetch, since):
+        if change.change_type != "merged":
+            count += _keep(app, db, change)
+            continue
+        written = _try_merge(app, db, change)
+        if written is None:
+            waiting.append(change.detected_at)
+        else:
+            count += written
+    return count, waiting
+
+
+def _try_merge(app: Context, db: Session, change: source.Change) -> bool | None:
+    """Apply a merge apart from the work before it. None means that it has to wait."""
+    db.commit()
+    try:
+        return merge(app, db, change)
+    except MergeDeferred as reason:
+        log("merge deferred", kind=str(reason))
+        return None
 
 
 def _keep(app: Context, db: Session, change: source.Change) -> bool:
     """Keep one entry of the feed unless it is known, and tell the athletes."""
-    if change.change_type == "merged":
-        return merge(app, db, change)
     race_id = db.scalar(select(Race.id).where(Race.source_id == change.event_id))
     if race_id is None:
         return False
