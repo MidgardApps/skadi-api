@@ -1,6 +1,6 @@
 """Who to look for in the lists of a race."""
 
-from itertools import groupby
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,15 +28,18 @@ def find_wanted(db: Session, race: Race) -> list[Wanted]:
         .where(Enrollment.status.in_(_RUNS), ~has_result.exists())
         .order_by(TeamRace.team_id, Enrollment.user_id, ResultName.name)
     ).all()
+    runners: dict[UUID, tuple[UUID, Enrollment, list[str]]] = {}
+    for team_id, row, name in rows:
+        runners.setdefault(row.id, (team_id, row, []))[2].append(name)
     facts = race.facts
     wanted: list[Wanted] = []
-    for (team_id, row), names in groupby(rows, key=lambda item: (item[0], item[1])):
+    for team_id, row, names in runners.values():
         distance = facts.distance(row.distance_id) if row.distance_id else None
         wanted.append(
             Wanted(
                 team_id=team_id,
                 user_id=row.user_id,
-                names=tuple(name for _, _, name in names),
+                names=tuple(names),
                 bib=row.bib or "",
                 distance_id=row.distance_id if distance else None,
                 kilometres=distance.distance_km if distance else None,
