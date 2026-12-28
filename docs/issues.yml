@@ -680,3 +680,30 @@ milestones:
             instructions:
               files: [api/src/skadi/auth/throttle.py, api/src/skadi/season/, api/src/skadi/paging.py]
             verification: [sh scripts/check-ci-local.sh]
+
+      - id: PYDEVOPS-002
+        status: open
+        title: Run the weekly mutation testing with the shared python-mutation workflow
+        overview:
+          problem: >-
+            mutation-python.yml copies what pydevops python-mutation does. pydevops 4.1.0 adds
+            test_compose_file and test_compose_services, and their absence was the reason for the copy.
+          goal: mutation-python.yml calls the shared workflow, and the local score reader is gone if nothing else uses it.
+        decision: >-
+          In the context of weekly mutation testing with tests that need Postgres, facing a local
+          workflow with its own service, score reader and guardrails checkout because the shared one
+          could not start a database, we decided to call python-mutation with test_compose_file, to
+          achieve one mutation gate for every repository, accepting that the move waits for shards in
+          the shared workflow (pydevops PDO-MUTSHARD-001).
+        acceptance_criteria:
+          - mutation-python.yml calls python-mutation.yml of pydevops 4.1.0 or later with test_compose_file
+          - The floor still comes from the guardrails profile at the pinned commit
+          - The parts of today still run in parallel, and one floor covers their sum
+        guardrail_refs: [PY-TEST-005, CI-029]
+        tasks:
+          - id: PYDEVOPS-002-T1
+            status: open
+            title: Replace the local job with the call
+            instructions:
+              files: [.github/workflows/mutation-python.yml]
+            verification: [A dispatched run scores within one point of the last run of the local workflow]

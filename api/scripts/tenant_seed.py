@@ -153,7 +153,7 @@ def person(stack: Stack, name: str, run: str) -> tuple[str, str]:
     """
     email = f"{name.lower()}-{run}@example.org"
     stack.call("POST", "/auth/register", {"email": email, "alias": name, "password": PHRASE})
-    stack.call("POST", "/auth/verify", {"token": stack.token_for(email)})
+    stack.call("POST", "/auth/verify", {"token": stack.token_for(email), "password": PHRASE})
     login = {"email": email, "password": PHRASE, "client": "mobile", "device": "Seed"}
     tokens = obj(stack.call("POST", "/auth/login", login))["tokens"]
     return email, key(tokens, "access_token")

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Security
 
 - The image no longer contains SQLite, which has two new High advisories without a fix (CVE-2026-154739 and
@@ -37,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was a `tar` of the files. `restore.sh` reads only the new format.
 - Every service has a process limit, a log limit, and an init process. Postgres starts as its own user,
   with a read-only root and no capability (DOCKER-COMPOSE-005, DOCKER-COMPOSE-007).
+- FastAPI 0.168.4 and smaller development updates. Dependabot proposes no new Python or major Postgres,
+  because each is a migration of its own.
 - Postgres 18.7. Reusable workflows moved to commondevops v6.33.0, containerdevops 6.27.0, and pydevops
   4.1.0.
 
@@ -58,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Content-Length` no longer gives a 500.
 - Two registrations of one address at the same time both get the usual reply. One of them got a 500.
 - Dependabot can clone the private submodules, so security updates open pull requests again.
-- The mutation job copies the `Dockerfile` that a test reads.
+- The mutation job copies the `Dockerfile` that a test reads, runs on Python 3.13 as every other gate, and
+  no longer fails on a mail test that kept the record of its first run.
 
 ## [1.1.0] - 2026-12-23
 

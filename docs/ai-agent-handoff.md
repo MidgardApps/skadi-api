@@ -22,7 +22,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-013` Protocol 1.1 | T1 done in 1.1.0. T2 (the API publishes the audit-key handover) is open |
 | `SKA-014` Feed resume cursor | T2 (movable subnet) done. T1 waits for the scraper release that takes `since` out of its cursor |
 | `SKA-015` Dependabot git registry | Done. `.github/dependabot.yml` |
-| `SKA-018` Findings of the 1.1.0 review | Done. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
+| `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
 
@@ -123,6 +123,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   outsider job) and published protocol 1.1. Released as 1.1.0. The tag push publishes the image.
 - Wave close: `SKA-014` (resume cursor) and `SKA-015` (Dependabot git registry) added to the backlog.
 
-- Wave 10 (packages A and B): shared workflow pins, weekly rescan, proven restore, and the fixes of the 1.1.0 review (SKA-014 to SKA-018).
+- Wave 10 (packages A and B, 1.2.0 on 2026-12-28): shared workflow pins, weekly rescan, proven restore, and the fixes of the 1.1.0 review (SKA-014 to SKA-018).
 
 *Last updated: 2026-12-28 — SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
