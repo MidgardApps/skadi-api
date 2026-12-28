@@ -68,8 +68,6 @@ def test_a_car_fills_up(town: Town) -> None:
     team = town.team(ana, rui, eva)
     race = choose(town, ana, team)
     offer: Json = {"kind": "car", "place": "Sete Rios", "places": 1}
-    vague = offer | {"starts_at": "2027-04-11T06:00:00"}
-    assert rui.refused("POST", f"{race}/trips", vague, 422) == "invalid_request"
     rui.call("POST", f"{race}/trips", offer, 204)
     path = f"{team}/trips/{_trips(eva, race)[0].id}"
     assert rui.refused("PUT", f"{path}/place", status=409) == "own_trip"

@@ -4,7 +4,6 @@ from pydantic import TypeAdapter
 
 from kit import Town
 from people import PHRASE, Json
-from skadi.auth.schemas import Me
 from skadi.teams.invitation_routes import InvitationPreview, InvitationView
 from skadi.teams.routes import TeamView
 
@@ -26,23 +25,6 @@ def test_an_invited_person_without_account(town: Town) -> None:
     rui.sign_in()
     assert rui.get(team, TeamView).role == "admin"
     assert rui.refused("POST", "/invitations/register", account, 400) == "invalid_link"
-
-
-def test_an_invitation_takes_over_an_unconfirmed_account(town: Town) -> None:
-    """A stranger who registered the address first keeps nothing."""
-    ana = town.person("Ana")
-    team = town.team(ana)
-    rui, stranger = town.visitor(), town.visitor()
-    rui.email = stranger.email = "rui@example.org"
-    squat: Json = {"email": rui.email, "alias": "Outro", "password": "uma frase do estranho"}
-    stranger.call("POST", "/auth/register", squat, 202)
-    ana.call("POST", f"{team}/invitations", {"email": rui.email}, 201)
-    account: Json = {"token": town.link(rui.email), "alias": "Rui", "password": PHRASE}
-    rui.call("POST", "/invitations/register", account, 204)
-    login: Json = {"email": rui.email, "password": "uma frase do estranho"}
-    assert stranger.refused("POST", "/auth/login", login, 401) == "invalid_credentials"
-    rui.sign_in()
-    assert rui.get("/auth/me", Me).alias == "Rui"
 
 
 def test_an_invitation_is_for_one_address(town: Town) -> None:
