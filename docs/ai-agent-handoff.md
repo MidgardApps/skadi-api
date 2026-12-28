@@ -102,8 +102,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   the calls of `python-quality` and `common-supply-chain` pass `container_username` and the secret `GHCR_READ_TOKEN`,
   which exists for Actions and for Dependabot.
 - An image name takes lower case only, and `github.repository_owner` is `MidgardApps`. Write `ghcr.io/midgardapps/...`,
-  pass `github_owner: midgardapps` to `container-publish`, and let `container-build` scan its own image (`scan_local`)
-  without a hand-off, until [containerdevops 406](https://github.com/pirlruc/containerdevops/issues/406) is fixed.
+  pass `github_owner: midgardapps` to `container-publish`, and let the `*-handoff` job of `images.yml` push the image for the scan, until [containerdevops 406](https://github.com/pirlruc/containerdevops/issues/406) is fixed. The ruleset of `main` requires the `*-scan` checks by name.
 - Check a signature with `gh attestation verify oci://ghcr.io/midgardapps/skadi-api:<version> --repo MidgardApps/skadi-api
   --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer.
 - The web app needs the released contract of this API, and the production stack here pins a released web app. So a
