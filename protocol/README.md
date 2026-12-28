@@ -1,9 +1,10 @@
-# Skadi encryption protocol, version 1.1
+# Skadi encryption protocol, version 1.2
 
 This document is for people who write a client: web now, Android and iOS later. The server never
 needs any of it, because it never decrypts. [vectors/v1.json](vectors/v1.json) has known answers for
 every operation, and `schemas` describes every document. Version 1.1 adds [section 7](#7-trust-in-keys-since-11)
-and [vectors/v1.1.json](vectors/v1.1.json). Nothing of version 1 changed, so a client of 1.0 still works.
+and [vectors/v1.1.json](vectors/v1.1.json). Version 1.2 adds [section 8](#8-refund-since-12) and
+[vectors/v1.2.json](vectors/v1.2.json). Nothing of version 1 changed, so a client of 1.0 still works.
 
 ## Goal and limits
 
@@ -15,6 +16,7 @@ for the admins of one team, for one race, for a short time.
 | Reads the database, backups, logs, or mail | Sees ciphertext, public keys, and who shared which fields when |
 | Moves an envelope to another race, team, or athlete | The envelope does not open |
 | Changes the expiry date or the list of fields | The envelope does not open |
+| Changes the amount of a refund, or moves its document to another one | The document does not open |
 | Removes or edits an audit entry | The chain breaks, and the athlete's copy shows it |
 | Admin who keeps decrypted data | **Not prevented.** The log proves who fetched an envelope |
 | Operator who replaces a team key with their own | **Detected only by people.** Clients show a fingerprint and warn when it changes |
@@ -156,6 +158,9 @@ Clients keep their copy and the public key of the server. They check that each n
 entry they hold. The action `exported` is a statement by the admin's browser. The server can only prove
 `opened`, which means that it sent the envelope.
 
+A client shows an action or a field that it does not know by its name. It never refuses the log for it,
+because the hash covers the text of the entry.
+
 ## 7. Trust in keys (since 1.1)
 
 The server decides who is in a team and publishes the public keys. Without more, it could list a key
@@ -245,7 +250,45 @@ the list was always signed with one key. Vectors: `handover`.
 - Metadata: who shared with whom, and when.
 - A client that has not updated and keeps the old rules.
 
+## 8. Refund (since 1.2)
+
+An athlete who paid for a race can ask the team for the money. The server knows the amount and the state.
+The account number and the receipt are sealed to the public key of the team, with this context:
+
+```text
+skadi/refund/1
+team id
+team key version
+athlete id
+refund id
+amount in cents
+field names, ascending, joined by commas
+```
+
+The plaintext has the form and the padding of an envelope (section 4), with these fields:
+
+| Field | Content |
+|---|---|
+| `holder` | Name of the account holder |
+| `iban` | IBAN in capital letters, without spaces |
+| `receipt` | Optional. `image/webp`, `image/jpeg`, or `application/pdf`, a comma, and the file as base64url |
+
+- `holder` and `iban` are required. The plaintext has at most 2 MiB.
+- The client creates the refund id. The race is not in the context, because two races of the calendar can
+  become one, and the request then follows the race that stays.
+- A picture is drawn again before it is sealed, so that its metadata stays on the device.
+- A client of an admin checks `team_id`, `team_key_version`, `athlete_id`, `id`, and `amount_cents` against
+  the request that it shows, before it decrypts. It checks the two check digits of the IBAN after that, and
+  opens a receipt only as one of the three types.
+- When the team key changes, the server deletes the documents, and athletes send them again.
+- The server deletes a document 30 days after the request is closed, and after 180 days in any case.
+- Vector: `refund`. Its `sealed` has no `ephemeral_key`. Compute it from `ephemeral_private_key`, which also
+  checks that computation.
+- The log (section 6) has `shared`, `opened`, `revoked`, `rekeyed`, and `expired` for a document. The refund
+  id is in `envelope_id`, and `fields` has the names above.
+
 ## Change rules
 
 A new format gets a new number in its context and a new vector file. Old vectors never change. Version 1.1
-adds rules and `v1.1.json`, and no format, so `v1.json` stays as it is.
+adds rules and `v1.1.json`, and no format, so `v1.json` stays as it is. Version 1.2 adds a document with
+a context of its own, and `v1.2.json`.

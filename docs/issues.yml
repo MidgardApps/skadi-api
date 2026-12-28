@@ -825,6 +825,39 @@ milestones:
               files: [api/src/skadi/league]
             verification: [The tests in tests/test_league*.py pass]
 
+      - id: SKA-023
+        status: done
+        title: Show the circuits of a team, and let athletes ask for refunds
+        overview:
+          problem: >-
+            Athletes send their account number and a photo of the receipt by chat to get their money back, and
+            nobody sees how the team did in a circuit of several races.
+          goal: A refund goes from the request to the payment in the app, and a circuit has a page with its results.
+        decision: >-
+          In the context of refunds between a team and its athletes, facing account numbers and receipts that the
+          server must not read, we decided to seal them on the device for the key of the team in a row of their
+          own, to achieve a request that everybody can follow and a document that can be deleted alone, accepting
+          that the athlete sends the document again after the key of the team changes.
+        acceptance_criteria:
+          - The server stores the amount and the state in the clear, and the holder, the IBAN, and the receipt only sealed
+          - Opening a document writes who and when in the log of the athlete
+          - A document goes 30 days after the request closes, and at the latest 180 days after it was sent
+          - A circuit shows races and confirmed results of the own team only
+        guardrail_refs: [APP-TENANT-001, APP-TENANT-002, SQL-MIG-001]
+        tasks:
+          - id: SKA-023-T1
+            status: done
+            title: Circuits of the calendar and of the team
+            instructions:
+              files: [api/src/skadi/circuits]
+            verification: [The tests in tests/test_circuit*.py pass]
+          - id: SKA-023-T2
+            status: done
+            title: Sealed refund requests, with protocol 1.2 and its test vectors
+            instructions:
+              files: [api/src/skadi/refunds, protocol]
+            verification: [The tests in tests/test_refund*.py and tests/test_protocol_1_2.py pass]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

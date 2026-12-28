@@ -20,6 +20,11 @@ TEXTS = {
     "guia_added": "Já há guia do atleta de {race}.",
     "regulamento_added": "Já há regulamento de {race}.",
     "race_merged": "{race} foi juntada a outra corrida igual do calendário.",
+    "refund_requested": "Há um pedido de reembolso de {race}.",
+    "refund_approved": "O teu reembolso de {race} foi aprovado.",
+    "refund_paid": "A equipa pagou o teu reembolso de {race}.",
+    "refund_refused": "O teu reembolso de {race} foi recusado. Vê porquê na app.",
+    "refund_again": "Volta a enviar os dados do reembolso de {race}.",
     "price_tier_updated": "Os preços de {race} mudaram.",
 }
 
@@ -27,6 +32,7 @@ TEXTS = {
 MAILED = frozenset(
     {
         *("race_selected", "approved", "enrolled", "confirmed", "cancelled"),
+        *("refund_requested", "refund_paid", "refund_refused", "refund_again"),
         *("data_requested", "share_again", "deadline", "price_rise"),
         *("date_changed", "status_changed", "race_merged"),
     }

@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from skadi.deps import Context
+from skadi.refunds.keep import drop_documents, end_refunds, refunds_of
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.audit import lock_athlete, record
 from skadi.vault.drops import close, event_of, lock_envelopes
@@ -22,7 +23,7 @@ def newest_key(db: Session, team_id: UUID) -> TeamKey | None:
 
 
 def retire(app: Context, db: Session, team_id: UUID) -> None:
-    """Stop using the key. Every open envelope becomes a question to its athlete."""
+    """Stop using the key. Every open envelope becomes a question, and refunds need a document."""
     key = newest_key(db, team_id)
     if key is None or key.retired_at is not None:
         return
@@ -37,6 +38,7 @@ def retire(app: Context, db: Session, team_id: UUID) -> None:
             db.delete(row)
             db.flush()
             reask(db, row, now)
+    drop_documents(app, db, refunds_of(db, team_id), "rekeyed", None)
     db.execute(delete(TeamKeyWrap).where(TeamKeyWrap.team_id == team_id))
 
 
@@ -51,5 +53,6 @@ def member_left(app: Context, db: Session, team_id: UUID, user_id: UUID, role: s
     for row in rows:
         close(app, db, row.id, "revoked", user_id)
         row.status = "cancelled"
+    end_refunds(app, db, team_id, user_id)
     if role == "admin":
         retire(app, db, team_id)

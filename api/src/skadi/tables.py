@@ -2,11 +2,13 @@
 
 from skadi.auth import models as auth
 from skadi.catalog import models as catalog
+from skadi.circuits import models as circuits
 from skadi.history import models as history
 from skadi.jobs import models as jobs
 from skadi.league import models as league
 from skadi.models import Base
 from skadi.notices import models as notices
+from skadi.refunds import models as refunds
 from skadi.results import models as results
 from skadi.scoring import models as scoring
 from skadi.season import models as season
@@ -17,10 +19,12 @@ from skadi.vault import models as vault
 TABLE_MODULES = (
     auth,
     catalog,
+    circuits,
     history,
     jobs,
     league,
     notices,
+    refunds,
     results,
     scoring,
     season,

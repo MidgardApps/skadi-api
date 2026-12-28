@@ -25,6 +25,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-019` First test deployment | Stack, runbook, and off-site backup are done. The start on the test machine waits for the host name, the tunnel token, SMTP, and the bucket |
 | `SKA-020` Owner, sections, shown profile | Done. `teams/access.py` (`Lead`, `Owner`, `Access.require`), `teams/section_routes.py`, `teams/profile_routes.py`, `teams/photo.py` |
 | `SKA-022` League | Done. `league/` (`ranking.py` has the one query of the boards, `race.py` the checks of a race) |
+| `SKA-023` Circuits and refunds | Done. `circuits/`, `refunds/` (`keep.py` deletes the documents, `close.py` has the order of the states), protocol 1.2 |
 | `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). Off until `RESULTS_FETCH=true`, which waits for the daily limit of the model |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 

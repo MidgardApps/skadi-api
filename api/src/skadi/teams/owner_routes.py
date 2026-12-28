@@ -11,6 +11,7 @@ from skadi.auth.throttle import LOGIN_PAIR, spend
 from skadi.deps import App, Db
 from skadi.errors import ApiError
 from skadi.fields import Body
+from skadi.refunds.keep import drop_documents, refunds_of
 from skadi.teams.access import Access, Owner, owner_only
 from skadi.teams.models import Membership
 from skadi.teams.queries import lock_team, owner_of
@@ -53,5 +54,6 @@ def delete_team(body: PasswordOnly, access: Owner, app: App, db: Db) -> None:
     _lock(db, access)
     shared = db.scalars(select(Envelope).where(Envelope.team_id == access.team.id))
     drop(app, db, shared.all(), "revoked", access.user.id)
+    drop_documents(app, db, refunds_of(db, access.team.id), "revoked", access.user.id)
     db.delete(access.team)
     db.commit()

@@ -25,7 +25,7 @@ PHRASE = "uma palavra comprida"
 # The smallest lossless WebP of 16 by 9 pixels.
 PHOTO = "UklGRh4AAABXRUJQVlA4TBEAAAAvDwACAAdQjyLXo_-BiOh_AAA"
 PAST = {"year": 2022, "name": "10 km da Aldeia", "athletes": 5}
-UNPROVEN = ("envelope_id", "question_id", "result_id", "token")
+UNPROVEN = ("envelope_id", "question_id", "refund_id", "result_id", "token")
 TOKEN = re.compile(r"#(\S+)")
 type Tree = dict[str, Tree] | list[Tree] | str | int | float | bool | None
 Json = dict[str, object]
@@ -272,9 +272,14 @@ def seeds(stack: Stack) -> Json:
         "params": params,
         "routes": {
             f"GET /api/v1/teams/{{team_id}}/{name}": {"query": {"year": 2027}}
-            for name in ("season", "budget", "league/runs")
+            for name in ("season", "budget", "league/runs", "refunds")
         }
-        | {"GET /api/v1/teams/{team_id}/league/boards": {"query": {"kind": "training"}}},
+        | {
+            "GET /api/v1/teams/{team_id}/league/boards": {"query": {"kind": "training"}},
+            "GET /api/v1/teams/{team_id}/circuits/results": {
+                "query": {"name": "Desafio", "year": 2027}
+            },
+        },
     }
 
 

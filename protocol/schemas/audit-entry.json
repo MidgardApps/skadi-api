@@ -48,7 +48,8 @@
         "enrolled",
         "expired",
         "rekeyed",
-        "refused"
+        "refused",
+        "merged"
       ]
     },
     "race_id": {
@@ -71,6 +72,8 @@
           "emergency_contact",
           "full_name",
           "gender",
+          "holder",
+          "iban",
           "id_document",
           "license_expiry",
           "license_number",
@@ -78,6 +81,7 @@
           "medical_expiry",
           "nationality",
           "phone",
+          "receipt",
           "shirt_size",
           "tax_number"
         ]

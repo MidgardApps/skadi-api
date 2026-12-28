@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from skadi.deps import Context
+from skadi.refunds.keep import expire_documents
 from skadi.season.models import Enrollment
 from skadi.vault.audit import lock_athlete
 from skadi.vault.drops import drop
@@ -33,3 +34,5 @@ def expire(app: Context, db: Session, _payload: dict[str, str]) -> None:
                 DataRequest.id.in_(questions[user_id]), DataRequest.expires_at <= now
             )
         )
+    db.commit()
+    expire_documents(app, db)

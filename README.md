@@ -69,6 +69,22 @@ the team. It has its own tables and routes, and the rest of the service calls on
 - **A trail** is ranked by its time for each kilometre of effort: 100 metres up count as one kilometre. So a steep course can win over a flat one.
 - **Checks:** a run that no person can do, or whose numbers do not agree, is refused. What passes and is still wrong, an admin hides.
 
+### Refunds
+
+An athlete who paid a sign-up asks the team for the money (`POST /me/refunds`). The server knows the race, the
+amount, and the state: requested, approved, paid, or refused.
+
+- **Sealed on the device:** the account holder, the IBAN, and the receipt are encrypted for the key of the team ([protocol, section 8](protocol/README.md)). Only an admin of the team opens them, and the log of the athlete says who and when. An admin of a section cannot.
+- **How long:** the sealed document goes 30 days after the request closes, and at the latest 180 days after it was sent. The amount and the state stay for the accounts of the team.
+- **A new team key** makes the old documents unreadable. They are deleted, and the athletes with an open request get a notice to send them again.
+- **Paid** marks the enrollment as reimbursed, with the amount as the share of the team.
+
+### Circuits
+
+The calendar names the circuits of some races, and an admin can add names of the team to any race. The page of a
+circuit shows its races of a year and what each athlete did there. It gives no points, because each circuit has
+its own rules for them.
+
 ### Change `AUDIT_SECRET`
 
 1. Put the old value in `AUDIT_SECRET_PREVIOUS` and a new one in `AUDIT_SECRET`, and start all services again.

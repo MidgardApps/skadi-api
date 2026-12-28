@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Refunds. An athlete asks the team for the price of a sign-up, and the account and the receipt are sealed on the
+  device for the key of the team (protocol 1.2). An admin approves, pays, or refuses with a reason. The sealed
+  document goes 30 days after the request closes, and at the latest after 180 days.
+- Circuits. The names come from the calendar, and an admin can add others for the team. `GET
+  /teams/{team_id}/circuits/results` shows the races of a circuit in a year with the results of the athletes.
+- Notices `refund_requested`, `refund_approved`, `refund_paid`, `refund_refused`, and `refund_again`.
+
+### Fixed
+
+- The published schema of the log names the action `merged`, which the server has written since 1.1.0.
+
 ## [1.6.0] - 2026-12-28
 
 ### Added

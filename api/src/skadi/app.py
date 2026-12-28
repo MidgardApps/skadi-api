@@ -7,6 +7,7 @@ from skadi import __version__, health
 from skadi.auth import hash_pool, me_routes, password_routes
 from skadi.auth import routes as auth
 from skadi.catalog import routes as races
+from skadi.circuits import routes as circuits
 from skadi.config import Settings
 from skadi.deps import Context, get_context, make_context
 from skadi.errors import (
@@ -20,6 +21,8 @@ from skadi.league import run_routes
 from skadi.middleware import BodyLimit, SecurityHeaders, Unhandled
 from skadi.notices import feed_routes, settings_routes
 from skadi.notices import routes as notices
+from skadi.refunds import own_routes as own_refunds
+from skadi.refunds import team_routes as team_refunds
 from skadi.results import layout_routes, match_routes, name_routes, statistics_routes
 from skadi.results import routes as results
 from skadi.scoring import routes as scoring
@@ -73,6 +76,9 @@ _ROUTERS = (
     statistics_routes.router,
     league.router,
     run_routes.router,
+    circuits.router,
+    own_refunds.router,
+    team_refunds.router,
     own_routes.router,
     key_routes.router,
     envelope_routes.router,
