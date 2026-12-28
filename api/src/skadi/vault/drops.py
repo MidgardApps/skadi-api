@@ -8,22 +8,30 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from skadi.deps import Context
+from skadi.refunds.models import Refund
 from skadi.season.models import Enrollment
 from skadi.vault.audit import Action, Event, lock_athlete, record
 from skadi.vault.models import DataRequest, Envelope
 
 
-def event_of(row: Envelope, action: Action, actor_id: UUID | None) -> Event:
-    """Describe something that happened to an envelope."""
+def event_about(
+    row: Envelope | Refund, action: Action, fields: list[str], actor_id: UUID | None
+) -> Event:
+    """Describe something that happened to sealed data of an athlete."""
     return Event(
         athlete_id=row.user_id,
         team_id=row.team_id,
         race_id=row.race_id,
         action=action,
-        fields=row.fields,
+        fields=fields,
         actor_id=actor_id,
         envelope_id=row.id,
     )
+
+
+def event_of(row: Envelope, action: Action, actor_id: UUID | None) -> Event:
+    """Describe something that happened to an envelope."""
+    return event_about(row, action, row.fields, actor_id)
 
 
 def lock_envelopes(db: Session, ids: Iterable[UUID]) -> list[Envelope]:

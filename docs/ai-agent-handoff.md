@@ -25,6 +25,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-019` First test deployment | Stack, runbook, and off-site backup are done. The start on the test machine waits for the host name, the tunnel token, SMTP, and the bucket |
 | `SKA-020` Owner, sections, shown profile | Done. `teams/access.py` (`Lead`, `Owner`, `Access.require`), `teams/section_routes.py`, `teams/profile_routes.py`, `teams/photo.py` |
 | `SKA-022` League | Done. `league/` (`ranking.py` has the one query of the boards, `race.py` the checks of a race) |
+| `SKA-023` Circuits and refunds | Done. `circuits/`, `refunds/` (`keep.py` deletes the documents, `close.py` has the order of the states), protocol 1.2 |
 | `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). Off until `RESULTS_FETCH=true`, which waits for the daily limit of the model |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
@@ -138,5 +139,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 10, package F (1.4.0 on 2026-12-28): owner, sections, and the shown name and photo (SKA-020). A photo travels as base64url without padding, like every binary field.
 - Wave 10, package G (1.5.0 on 2026-12-28): results from public lists, and the layout of an uploaded list (SKA-021). A model sees column titles and masked values only. It needs sports-scraper 2.1.0.
 - Wave 10, package H (1.6.0 on 2026-12-28): the league (SKA-022). Files of a run never reach the server. Only a race brings a course, and it is simplified.
+- Wave 10, package I (1.7.0 on 2026-12-28): circuits and refunds (SKA-023), and protocol 1.2. The account and the receipt are sealed for the team key, and a new key deletes them. A vector file must not hold a high-entropy `*_key` value: the secret scan reads every branch.
 
-*Last updated: 2026-12-28 — SKA-022. Open: SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
+*Last updated: 2026-12-28 — SKA-023. Open: SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*

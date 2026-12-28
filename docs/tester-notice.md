@@ -18,6 +18,10 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 > e o resto). São cifrados no teu dispositivo. Só os administradores da equipa os abrem, para a prova que tu
 > escolheres e até ao prazo que vês. Se perderes a frase do cofre, ninguém a recupera.
 >
+> **Se pedires um reembolso:** vemos a prova, o valor e o estado do pedido. O titular, o IBAN e o recibo são
+> cifrados no teu dispositivo e só os administradores da equipa os abrem. São apagados 30 dias depois de o
+> pedido fechar, ou ao fim de 180 dias se ninguém o fechar.
+>
 > **Por onde passam:** o endereço da aplicação usa a Cloudflare, que vê o tráfego normal, incluindo a
 > palavra-passe quando entras. Usa uma palavra-passe só para a Skadi.
 >

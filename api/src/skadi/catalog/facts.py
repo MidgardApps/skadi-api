@@ -29,6 +29,7 @@ class Facts(BaseModel):
     organizer_slug: str | None = None
     certifications: list[str] = Field(default_factory=list)
     competitions: list[str] = Field(default_factory=list)
+    circuits: list[str] = Field(default_factory=list)
     timing_provider: str | None = None
     has_chip_timing: bool | None = None
     has_pacers: bool | None = None

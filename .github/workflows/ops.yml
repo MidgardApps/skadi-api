@@ -154,6 +154,7 @@ jobs:
         POST /api/v1/me/envelopes: the caller shares own data
         GET /api/v1/me/questions: questions to the caller
         GET /api/v1/me/audit: the log of the caller
+        GET /api/v1/me/refunds: requests of the caller
         GET /api/v1/teams/{team_id}/races/{race_id}/distances/{distance_id}/elevation: calls the scraper, which a custom race has not
       unproven_routes: |
         DELETE /api/v1/auth/sessions/{session_id}: no GET shows one session
@@ -176,6 +177,10 @@ jobs:
         POST /api/v1/teams/{team_id}/results/{result_id}/confirm: a result needs a race in the past, so pytest covers it
         DELETE /api/v1/teams/{team_id}/results/{result_id}: same
         POST /api/v1/teams/{team_id}/key/{version}/wraps: a key needs a vault, so pytest covers it
+        PUT /api/v1/me/refunds/{refund_id}/document: a refund needs a sealed document, so pytest covers it
+        DELETE /api/v1/me/refunds/{refund_id}: same
+        POST /api/v1/teams/{team_id}/refunds/{refund_id}/open: same
+        PUT /api/v1/teams/{team_id}/refunds/{refund_id}/state: same
         DELETE /api/v1/teams/{team_id}/league/runs/{run_id}: the list of runs shows the identifier
         PUT /api/v1/teams/{team_id}/league/runs/{run_id}/hidden: same
         DELETE /api/v1/teams/{team_id}/league/runs/{run_id}/hidden: same

@@ -16,9 +16,11 @@ from skadi.catalog.facts import Facts
 from skadi.catalog.merge_moves import move_children, take_over
 from skadi.catalog.merge_twins import Twins, published, twins
 from skadi.catalog.models import Race, RaceChange
+from skadi.circuits.models import RaceCircuit
 from skadi.deps import Context
 from skadi.league.models import Run
 from skadi.notices.notify import notify
+from skadi.refunds.models import Refund
 from skadi.results.models import Result
 from skadi.season.models import Enrollment, TeamRace
 from skadi.social.models import Vote
@@ -47,6 +49,8 @@ def _used(db: Session, race_id: UUID) -> bool:
         Result.race_id,
         Run.race_id,
         Envelope.race_id,
+        Refund.race_id,
+        RaceCircuit.race_id,
     ):
         if db.scalar(select(func.count()).where(column == race_id)):
             return True

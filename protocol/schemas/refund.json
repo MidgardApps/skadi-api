@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pirlruc/skadi-api/protocol/schemas/refund.json",
+  "title": "Document of a refund",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "team_id",
+    "team_key_version",
+    "athlete_id",
+    "amount_cents",
+    "fields",
+    "sealed"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "team_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "team_key_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "athlete_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount_cents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "holder",
+          "iban",
+          "receipt"
+        ]
+      }
+    },
+    "sealed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "ephemeral_key",
+        "iv",
+        "ciphertext"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "ephemeral_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "minLength": 87,
+          "maxLength": 87
+        },
+        "iv": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "minLength": 16,
+          "maxLength": 16
+        },
+        "ciphertext": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 2796224
+        }
+      }
+    }
+  }
+}

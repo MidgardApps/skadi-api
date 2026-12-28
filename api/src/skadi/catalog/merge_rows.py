@@ -1,10 +1,11 @@
-"""Votes and results of the old race that move to the race that survives."""
+"""Votes, results, and circuits of the old race that move to the race that survives."""
 
 from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from skadi.circuits.models import RaceCircuit
 from skadi.results.models import Result
 from skadi.social.models import Vote
 
@@ -41,4 +42,11 @@ def move_results(db: Session, old_race: UUID, new_race: UUID) -> None:
             db.delete(result)
         else:
             result.race_id = new_race
+    db.flush()
+
+
+def move_circuits(db: Session, old_race: UUID, new_race: UUID) -> None:
+    """Add the circuits that a team gave the old race. Deleting that race deletes the old rows."""
+    for row in db.scalars(select(RaceCircuit).where(RaceCircuit.race_id == old_race)).all():
+        db.merge(RaceCircuit(team_id=row.team_id, race_id=new_race, name=row.name))
     db.flush()

@@ -8,12 +8,13 @@ from sqlalchemy.orm import Session
 from skadi.catalog import source
 from skadi.catalog.facts import Facts
 from skadi.catalog.merge_entries import join_entries, mapped
-from skadi.catalog.merge_rows import move_results, move_votes
+from skadi.catalog.merge_rows import move_circuits, move_results, move_votes
 from skadi.catalog.merge_twins import Twins
 from skadi.catalog.models import Race, RaceChange
 from skadi.deps import Context
 from skadi.league.keep import move_runs
 from skadi.notices.models import Notice
+from skadi.refunds.models import Refund
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.drops import drop, lock_envelopes
 from skadi.vault.models import Envelope
@@ -99,11 +100,12 @@ def move_children(app: Context, db: Session, gone: Race, kept: Race, mapping: Tw
     move_votes(db, gone.id, kept.id)
     move_results(db, gone.id, kept.id)
     move_runs(db, gone.id, kept.id)
+    move_circuits(db, gone.id, kept.id)
     for row in lock_envelopes(
         db, db.scalars(select(Envelope.id).where(Envelope.race_id == gone.id))
     ):
         _ask_again(app, db, row)
-    for table in (Notice, RaceChange):
+    for table in (Notice, RaceChange, Refund):
         db.execute(update(table).where(table.race_id == gone.id).values(race_id=kept.id))
     db.flush()
     db.delete(gone)

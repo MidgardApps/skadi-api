@@ -11,6 +11,7 @@ from skadi.auth.models import User
 from skadi.deps import App, Db
 from skadi.errors import ApiError
 from skadi.fields import Body
+from skadi.refunds.keep import tell_again
 from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership
 from skadi.teams.queries import lock_team
@@ -140,6 +141,7 @@ def create_key(body: KeyBody, access: Admin, app: App, db: Db) -> KeyView:
     db.flush()
     _add_wraps(db, access, body.version, body.wraps)
     ask_again(app, db, access.team.id, body.version)
+    tell_again(app, db, access.team.id, str(body.version))
     db.commit()
     return _show(db, access)
 
