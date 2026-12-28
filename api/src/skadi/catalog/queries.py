@@ -24,9 +24,11 @@ def _between(team_id: UUID, first: date, last: date | None) -> Select[Race]:
     return query.where(Race.withdrawn.is_(False)).order_by(Race.start_date, Race.id)
 
 
-def races_between(db: Session, team_id: UUID, first: date, last: date | None) -> list[Race]:
-    """List every race of a period by date."""
-    return list(db.scalars(_between(team_id, first, last)))
+def races_between(
+    db: Session, team_id: UUID, first: date, last: date | None, most: int | None = None
+) -> list[Race]:
+    """List the races of a period by date, at most some of them."""
+    return list(db.scalars(_between(team_id, first, last).limit(most)))
 
 
 def race_page(

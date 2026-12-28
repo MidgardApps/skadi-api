@@ -4088,7 +4088,7 @@
           "scoring"
         ],
         "summary": "Ranking",
-        "description": "Score the races from today on, or of a period, a page at a time.",
+        "description": "Return the races from today on, or of a period, best first, a page at a time.",
         "operationId": "ranking_api_v1_teams__team_id__ranking_get",
         "parameters": [
           {
@@ -4199,7 +4199,7 @@
           "scoring"
         ],
         "summary": "Preview",
-        "description": "Score the coming races with settings that are not saved, a page at a time.",
+        "description": "Score the next 500 races with settings that are not saved, a page at a time.",
         "operationId": "preview_api_v1_teams__team_id__ranking_preview_post",
         "parameters": [
           {
