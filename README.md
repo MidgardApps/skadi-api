@@ -22,9 +22,8 @@ such as `ghcr.io/pirlruc/skadi-api:1.0.0`, leave out `--build`.
 
 The example file starts a test mail server. Read its mail at <http://127.0.0.1:8025>.
 
-Behind a real address, put an HTTPS proxy in front of the web port, set `PUBLIC_URL` and
-`TRUSTED_PROXY_NETWORKS` (the web app and the network of your proxy), and remove
-`COOKIE_SECURE=false`. Back up the database and `AUDIT_SECRET`.
+This stack is for your own computer. To run Skadi for other people, follow
+[docs/production.md](docs/production.md): a tunnel instead of open ports, invitations, and encrypted backups.
 
 | Variable | Meaning | Default |
 |---|---|---|
@@ -33,6 +32,7 @@ Behind a real address, put an HTTPS proxy in front of the web port, set `PUBLIC_
 | `AUDIT_SECRET` | Derives the key that signs the audit logs and the browser pushes. Change it only as described below | required |
 | `AUDIT_SECRET_PREVIOUS` | The old value, for one day after a change of `AUDIT_SECRET` | empty |
 | `SCRAPER_API_BASE_URL` | Address of sports-scraper, without `/api/v1` | required |
+| `SCRAPER_API_TOKEN` | Token of this service, which sports-scraper 2.0.0 and later ask for | empty |
 | `PUBLIC_URL` | Address people open. Links in mail use it | `http://127.0.0.1:5183` |
 | `COOKIE_SECURE` | Send cookies only over HTTPS | `true` |
 | `TRUSTED_PROXY_NETWORKS` | Networks (CIDR, comma-separated) of the proxies that may write `X-Forwarded-For`. A request from any other address counts as itself | the web app, `172.29.58.10/32`, in Compose |

@@ -2,7 +2,7 @@
 # Local parity for the API, its image, and the Compose stack (CI-008). It uses the same paths,
 # excludes, and pinned scripts as CI. A job that cannot run here prints `skipped: <job> (reason)`,
 # and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish compose-smoke tenant-outsider backup required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests mutation gate rescan-api eol-python eol-postgres deviation-reminder
+# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-scan api-publish compose-smoke tenant-outsider backup required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env mutation gate rescan-api eol-python eol-postgres deviation-reminder
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -218,6 +218,7 @@ skipped version "a one-line output of the tag, which only a tag push has"
 skipped supply-chain "needs the SBOM and code scanning upload of a tag run"
 skipped release "needs contents: write on a tag"
 skipped release-digests "needs the published image and contents: write"
+skipped release-env "needs the published image and contents: write"
 skipped images "the same jobs run below as api-lint, api-build, api-scan, and compose-smoke"
 skipped required "an aggregate of GitHub job results"
 ran python-quality
@@ -254,6 +255,10 @@ until curl -fsS "http://127.0.0.1:${MAILPIT_PORT:-8025}/api/v1/messages" | grep 
 	test "$tries" -le 20
 	sleep 1
 done
+
+echo "==> the production stack"
+# Only here: it needs the released web image, which is private to another repository.
+IMAGE="$IMAGE" sh scripts/check-production.sh
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped image-guard "runs only on a Dependabot pull request"

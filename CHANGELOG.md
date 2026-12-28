@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AUDIT_SECRET` can change. With the old value in `AUDIT_SECRET_PREVIOUS`, the service signs the new key
   with the old one, and `GET /me/audit` lists every change in `handovers` (protocol 1.1, 7.8).
 
+- `docker-compose.prod.yml` runs Skadi behind a Cloudflare tunnel without an open port, and
+  [docs/production.md](docs/production.md) has the first start, the upgrade, the rollback, and the move to
+  another server. Each release has a `release.env` with the digest of its image.
+- `scripts/backup-offsite.sh` stores an encrypted backup in a bucket every night. The machine cannot open or
+  change a stored copy, and a missing call to your monitoring service reports a failure.
+- `python -m skadi.auth.console` invites, disables, and enables an account.
+- `SCRAPER_API_TOKEN` for sports-scraper 2.0.0, which will ask for a login.
+
 ### Changed
 
 - The sync reads the change feed of the calendar on from its cursor instead of from a time, so it neither

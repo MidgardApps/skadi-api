@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     # Off only for a local stack without HTTPS.
     cookie_secure: bool = True
     scraper_api_base_url: str = "http://127.0.0.1:8000"
+    # A token that sports-scraper gave to this service. Before its release 2.0.0 none is needed.
+    scraper_api_token: SecretStr = SecretStr("")
     # With false the worker plans no job that calls the scraper. A smoke run turns it off.
     catalog_sync: bool = True
     smtp_host: str = "127.0.0.1"

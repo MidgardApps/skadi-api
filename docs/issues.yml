@@ -681,6 +681,43 @@ milestones:
               files: [api/src/skadi/auth/throttle.py, api/src/skadi/season/, api/src/skadi/paging.py]
             verification: [sh scripts/check-ci-local.sh]
 
+      - id: SKA-019
+        status: open
+        title: Run Skadi on a test machine for other people
+        overview:
+          problem: >-
+            The only Compose file is for a developer. It publishes ports, has a test mail server, and
+            leaves registration open. Backups stay on the machine that they protect.
+          goal: >-
+            Invited people use Skadi over HTTPS on a test machine, a lost machine costs at most one day of
+            data, and the service moves to another server without a change on any device.
+        decision: >-
+          In the context of a first deployment for testers, facing a machine that will be replaced, we
+          decided to publish through a Cloudflare tunnel under a permanent host name, to achieve HTTPS
+          without an open port and a move that only starts the tunnel somewhere else, accepting that
+          Cloudflare can read normal traffic, including the login password.
+        acceptance_criteria:
+          - No service publishes a port, and the limits count the visitor and not a proxy
+          - An account needs an invitation
+          - An encrypted backup leaves the machine every night, and a restore was tested and recorded
+        guardrail_refs: [DOCKER-COMPOSE-006, DOCKER-COMPOSE-010, APP-HTTP-007, INFRA-DR-002, INFRA-DR-004, INFRA-DR-007]
+        tasks:
+          - id: SKA-019-T1
+            status: done
+            title: Add the production stack, the runbook, and the off-site backup
+            instructions:
+              files: [docker-compose.prod.yml, docs/production.md, scripts/backup-offsite.sh, scripts/check-production.sh]
+            verification: [sh scripts/check-production.sh]
+          - id: SKA-019-T2
+            status: open
+            title: Start it on the test machine and test it from outside
+            instructions:
+              files: [docs/production.md]
+            verification:
+              - Only SSH answers from outside, and HTTPS, cookies, and headers are right
+              - A passkey, a push, and the installed app work on a phone
+              - The restore table of docs/production.md has its first row
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

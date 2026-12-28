@@ -1,0 +1,11 @@
+# A user unit: copy both files to ~/.config/systemd/user/. The stack is in ~/skadi.
+[Unit]
+Description=Encrypted off-site backup of Skadi
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/skadi
+Environment=COMPOSE_ENV_FILES=.env,release.env
+Environment="COMPOSE=docker compose -f docker-compose.prod.yml"
+ExecStart=/bin/sh scripts/backup-offsite.sh
+TimeoutStartSec=30min

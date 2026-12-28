@@ -22,6 +22,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-013` Protocol 1.1 | Done. T2: `vault/handover.py` signs a new audit key with the old one, and `GET /me/audit` lists `handovers` |
 | `SKA-014` Feed resume cursor | Done. `watermarks.cursor`. Scraper 1.9.0 and older refuse the cursor alone, and the read then goes by time |
 | `SKA-015` Dependabot git registry | Done. `.github/dependabot.yml` |
+| `SKA-019` First test deployment | Stack, runbook, and off-site backup are done. The start on the test machine waits for the host name, the tunnel token, SMTP, and the bucket |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
@@ -109,9 +110,12 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Docker Desktop can stop its daemon during a long run. Wait about 40 seconds and bring the test
   database back with `docker compose -f api/docker-compose.test.yml up --wait -d`.
 - Protocol 1.1 lives in `protocol/README.md` section 7 and `api/tests/vectors_1_1.py`. Regenerate the
-  file with `cd api && PYTHONPATH=tests uv run python tests/vectors_1_1.py`. The handover of the audit
-  key (7.8) is specified, and the API does not publish it yet (SKA-013-T2).
-- The catalog sync reads the scraper feed by time, minus a one hour overlap. The scraper (1.6.0 and later) stamps changes at commit and returns a `resume_cursor`; using it is `SKA-014`.
+  file with `cd api && PYTHONPATH=tests uv run python tests/vectors_1_1.py`. The handover of the
+  audit key (7.8) is in `vault/handover.py`; the web app has to follow it before anybody changes the key.
+- The catalog sync goes on from `watermarks.cursor`. The daily review empties it and sets the time back by a
+  day, because a calendar restored from a backup counts again from an older number.
+- `scripts/check-production.sh` runs `docker-compose.prod.yml` with a stand-in at the address of the tunnel.
+  A new service there needs a fixed place in one of its networks, and never a port.
 - Behind a proxy, set `TRUSTED_PROXY_NETWORKS`. Compose pins the subnet `172.29.58.0/24`; the web app
   has `172.29.58.10`.
 
