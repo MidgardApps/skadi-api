@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-28
+
 ### Added
 
 - The worker finds the results of a race on its own, for athletes who gave the names that lists use for them. It
@@ -15,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /teams/{team_id}/results/layout` says which column of an uploaded list holds what. The browser sends
   titles and masked values, never the list. It needs sports-scraper 2.1.0 with a model.
 - Notices `result_added` and `results_unread`.
+
+### Changed
+
+- The Compose files start skadi-web 1.4.0.
 
 ## [1.4.0] - 2026-12-28
 

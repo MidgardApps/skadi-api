@@ -48,7 +48,6 @@ class ColumnRoles(BaseModel):
     rank: int | None = None
     gender_rank: int | None = None
     category_rank: int | None = None
-    gender: int | None = None
     category: int | None = None
     team: int | None = None
     status: int | None = None
