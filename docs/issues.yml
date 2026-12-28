@@ -858,6 +858,50 @@ milestones:
               files: [api/src/skadi/refunds, protocol]
             verification: [The tests in tests/test_refund*.py and tests/test_protocol_1_2.py pass]
 
+      - id: SKA-024
+        status: open
+        title: Make the name in a team optional, and hide the address from the admins of a team
+        overview:
+          problem: >-
+            Everything a person does is linked to a random id, but two values are not optional. The account
+            needs an alias, which people take for their real name, and every admin of a team sees the address
+            of every member. The text for testers does not say that the rest is linked to the id.
+          goal: >-
+            A team learns the name and the address of a person only when that person chooses to show them.
+        decision: >-
+          In the context of a team that needs to know who runs a race, facing a required name and an address
+          that admins see without being asked, we decided to make the alias optional with a neutral label in
+          its place, and to show the address only after the member agrees for that team, to achieve names and
+          addresses by choice, accepting that an admin can meet a label and not know the person, and that the
+          server still keeps the address for the login, the reset of a password, invitations, and notices.
+        acceptance_criteria:
+          - An account can be registered, invited, and used without an alias
+          - Two members without an alias of one team have different labels, and a label does not change
+          - A label contains no part of the address or of the id
+          - An admin gets no address of a member who did not agree, and taking it back hides it at once
+          - The existing aliases stay, and the contract has no breaking change
+          - The text for testers names the id, what is optional, and that the server can still link both
+        guardrail_refs: [APP-TENANT-001, APP-HTTP-004, SQL-MIG-001, SQL-MIG-003]
+        tasks:
+          - id: SKA-024-T1
+            status: open
+            title: Accept an account without an alias, and give it a neutral label
+            instructions:
+              files: [api/src/skadi/auth/models.py, api/src/skadi/auth/schemas.py, api/src/skadi/auth/accounts.py, api/src/skadi/auth/console.py, api/alembic/versions]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKA-024-T2
+            status: open
+            title: Show the address of a member to the admins only after the member agrees
+            instructions:
+              files: [api/src/skadi/teams/member_routes.py, api/src/skadi/teams/profile_routes.py, api/src/skadi/teams/models.py, api/alembic/versions]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKA-024-T3
+            status: open
+            title: Say in the text for testers what is linked to the id and what is optional
+            instructions:
+              files: [docs/tester-notice.md, docs/production.md]
+            verification: [A person who did not write the text reads it before the first tester gets it]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

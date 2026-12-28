@@ -143,4 +143,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 10, package H (1.6.0 on 2026-12-28): the league (SKA-022). Files of a run never reach the server. Only a race brings a course, and it is simplified.
 - Wave 10, package I (1.7.0 on 2026-12-28): circuits and refunds (SKA-023), and protocol 1.2. The account and the receipt are sealed for the team key, and a new key deletes them. A vector file must not hold a high-entropy `*_key` value: the secret scan reads every branch.
 
-*Last updated: 2026-12-28 — SKA-023. Open: SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
+*Last updated: 2026-12-28 — SKA-024 is next, before the first tester joins: an optional name, and addresses that admins see only by choice. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
