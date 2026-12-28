@@ -97,6 +97,13 @@ def clean(engine: Engine) -> Engine:
 
 
 @pytest.fixture
+def migrations(clean: Engine) -> Iterator[Config]:
+    """Steps of the schema; the tests after them get connections without an old statement."""
+    yield Config("alembic.ini")
+    clean.dispose()
+
+
+@pytest.fixture
 def town(clean: Engine, settings: Settings) -> Town:
     """Application with an empty database, a test clock, and a mailbox."""
     world = World()
