@@ -16,7 +16,8 @@ class Race(Base):
     __tablename__ = "races"
     __table_args__ = (
         CheckConstraint("(source_id is null) <> (team_id is null)", name="origin"),
-        Index("ix_races_start_date", "start_date"),
+        # The sort order of the list, which is also its cursor (SQL-KEY-003).
+        Index("ix_races_start_date_id", "start_date", "id"),
         Index("ix_races_series_key", "series_key"),
     )
 

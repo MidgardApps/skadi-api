@@ -1126,16 +1126,16 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 40
+                  "maxLength": 200
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Where the page starts, from the header X-Next-Cursor.",
+              "description": "Where the page starts, from the page before.",
               "title": "Cursor"
             },
-            "description": "Where the page starts, from the header X-Next-Cursor."
+            "description": "Where the page starts, from the page before."
           }
         ],
         "responses": {
@@ -3298,16 +3298,16 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 40
+                  "maxLength": 200
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Where the page starts, from the header X-Next-Cursor.",
+              "description": "Where the page starts, from the page before.",
               "title": "Cursor"
             },
-            "description": "Where the page starts, from the header X-Next-Cursor."
+            "description": "Where the page starts, from the page before."
           }
         ],
         "responses": {
@@ -3375,16 +3375,16 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 40
+                  "maxLength": 200
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Where the page starts, from the header X-Next-Cursor.",
+              "description": "Where the page starts, from the page before.",
               "title": "Cursor"
             },
-            "description": "Where the page starts, from the header X-Next-Cursor."
+            "description": "Where the page starts, from the page before."
           }
         ],
         "requestBody": {

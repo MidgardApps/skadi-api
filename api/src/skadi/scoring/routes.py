@@ -12,7 +12,7 @@ from skadi.catalog.models import Race
 from skadi.catalog.queries import races_between
 from skadi.deps import App, Db
 from skadi.errors import ApiError
-from skadi.paging import Paging, cut
+from skadi.paging import Page, Paging, Position, encode
 from skadi.scoring.models import TeamScoring
 from skadi.scoring.opinions import Opinions
 from skadi.scoring.place import home_km
@@ -72,13 +72,15 @@ def put_scoring(body: Scoring, access: Admin, db: Db) -> Scoring:
     return body
 
 
-def _rank(app: App, db: Db, team: Team, scoring: Scoring, races: list[Race]) -> list[Ranked]:
-    """Score races with the settings of the request."""
+def _rank(
+    app: App, db: Db, team: Team, scoring: Scoring, races: list[Race]
+) -> list[tuple[Position, Ranked]]:
+    """Score races with the settings of the request, best first."""
     opinions = Opinions(db, team.id, app.now().date())
     chosen = opinions.chosen()
     selected = db.scalars(select(Race).where(Race.id.in_(chosen)))
     busy = {race.id: race.start_date for race in selected}
-    items = []
+    items = list[tuple[Position, Ranked]]()
     for race in races:
         facts = race.facts
         subject = Subject(
@@ -88,15 +90,27 @@ def _rank(app: App, db: Db, team: Team, scoring: Scoring, races: list[Race]) -> 
             busy=frozenset(day for race_id, day in busy.items() if race_id != race.id),
         )
         km = home_km(subject)
-        items.append(
-            Ranked(
-                race_id=race.id,
-                home_km=None if km is None else round(km, 1),
-                stage=opinions.stage(race.id),
-                score=score(scoring, subject),
-            )
+        found = Ranked(
+            race_id=race.id,
+            home_km=None if km is None else round(km, 1),
+            stage=opinions.stage(race.id),
+            score=score(scoring, subject),
         )
-    return sorted(items, key=lambda item: -item.score.total)
+        items.append((Position(found.score.total, race.start_date, race.id), found))
+    return sorted(items, key=lambda item: item[0].rank)
+
+
+def _page(
+    scoring: Scoring, ranked: list[tuple[Position, Ranked]], paging: Page, scope: tuple[object, ...]
+) -> Ranking:
+    """Return the part of a ranking that a request asks for."""
+    # Other settings give another order, so their cursor is refused.
+    scope = ("ranking", scoring.model_dump_json(), *scope)
+    after = paging.after(scope)
+    rest = [item for item in ranked if after is None or item[0].rank > after.rank]
+    page = rest[: paging.limit]
+    more = encode(page[-1][0], scope) if len(rest) > paging.limit else None
+    return Ranking(scoring=scoring, items=[item for _, item in page], next_cursor=more)
 
 
 @router.get("/teams/{team_id}/ranking")
@@ -113,13 +127,11 @@ def ranking(
     races = races_between(db, access.team.id, begin, last)
     scoring = _scoring(db, access.team.id)
     ranked = _rank(app, db, access.team, scoring, races)
-    page, after = cut(ranked, paging)
-    return Ranking(scoring=scoring, items=page, next_cursor=after)
+    return _page(scoring, ranked, paging, (first, last))
 
 
 @router.post("/teams/{team_id}/ranking/preview")
 def preview(body: Scoring, access: Admin, app: App, db: Db, paging: Paging) -> Ranking:
     """Score the coming races with settings that are not saved, a page at a time."""
     races = races_between(db, access.team.id, app.now().date(), None)
-    page, after = cut(_rank(app, db, access.team, body, races), paging)
-    return Ranking(scoring=body, items=page, next_cursor=after)
+    return _page(body, _rank(app, db, access.team, body, races), paging, ("preview",))

@@ -11,12 +11,12 @@ from skadi.catalog.client import SourceDown, SourceMissing
 from skadi.catalog.custom import to_facts
 from skadi.catalog.custom_body import CustomRace
 from skadi.catalog.models import Race, RaceChange
-from skadi.catalog.queries import get_race, own_race, races_between
+from skadi.catalog.queries import get_race, own_race, race_page
 from skadi.catalog.source import Elevation, read_elevation
 from skadi.catalog.views import RaceCard, RaceView, card, view
 from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
-from skadi.paging import NEXT_HEADER, Paging, cut
+from skadi.paging import NEXT_HEADER, Paging, Position, encode
 from skadi.results.models import Result
 from skadi.season.queries import find_entry
 from skadi.teams.access import Admin, Member
@@ -46,10 +46,13 @@ def list_races(
 ) -> list[RaceCard]:
     """List the races from today on, or of a period, a page at a time."""
     begin = first or app.now().date()
-    races = races_between(db, access.team.id, begin, last)
-    page, after = cut(races, paging)
-    if after is not None:
-        response.headers["x-next-cursor"] = after
+    scope = ("races", first, last)
+    # One more than the page tells whether another one follows.
+    races = race_page(db, access.team.id, (begin, last), paging.limit + 1, paging.after(scope))
+    page = races[: paging.limit]
+    if len(races) > paging.limit:
+        end = Position(0, page[-1].start_date, page[-1].id)
+        response.headers["x-next-cursor"] = encode(end, scope)
     return [card(race) for race in page]
 
 

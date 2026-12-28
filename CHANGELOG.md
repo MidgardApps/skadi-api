@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The race list is cut into pages by the database. The cursors of races and of the ranking name the last
+  race of the page and belong to one filter, so a race that appears between two pages repeats nothing.
 - The backup of the volume is a `pg_basebackup`, which is consistent while the database runs. Before, it
   was a `tar` of the files. `restore.sh` reads only the new format.
 - Every service has a process limit, a log limit, and an init process. Postgres starts as its own user,

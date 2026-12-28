@@ -3,11 +3,12 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, Select, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from skadi.catalog.models import Race
 from skadi.errors import not_found
+from skadi.paging import Position
 
 
 def visible(team_id: UUID) -> ColumnElement[bool]:
@@ -15,12 +16,26 @@ def visible(team_id: UUID) -> ColumnElement[bool]:
     return or_(Race.source_id.is_not(None), Race.team_id == team_id)
 
 
-def races_between(db: Session, team_id: UUID, first: date, last: date | None) -> list[Race]:
-    """List the races of a period by date."""
+def _between(team_id: UUID, first: date, last: date | None) -> Select[Race]:
+    """Select the races of a period by date."""
     query = select(Race).where(visible(team_id), Race.start_date >= first)
     if last is not None:
         query = query.where(Race.start_date <= last)
-    query = query.where(Race.withdrawn.is_(False)).order_by(Race.start_date, Race.id)
+    return query.where(Race.withdrawn.is_(False)).order_by(Race.start_date, Race.id)
+
+
+def races_between(db: Session, team_id: UUID, first: date, last: date | None) -> list[Race]:
+    """List every race of a period by date."""
+    return list(db.scalars(_between(team_id, first, last)))
+
+
+def race_page(
+    db: Session, team_id: UUID, period: tuple[date, date | None], limit: int, after: Position | None
+) -> list[Race]:
+    """List some races of a period by date, from the one after a position."""
+    query = _between(team_id, *period).limit(limit)
+    if after is not None:
+        query = query.where(tuple_(Race.start_date, Race.id) > (after.day, after.race_id))
     return list(db.scalars(query))
 
 
