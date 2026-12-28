@@ -5,8 +5,10 @@ import re
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-HERE = Path(__file__).resolve()
 WORKFLOW = Path(".github", "workflows", "mutation-python.yml")
+# mutmut runs this file from a copy whose source also holds the mutants. Only the original counts.
+ROOT = next(one for one in Path(__file__).resolve().parents if (one / WORKFLOW).is_file())
+SOURCE = ROOT / "api" / "src"
 _FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
@@ -25,18 +27,16 @@ def _in_module(path: Path) -> list[str]:
 
 def _functions() -> list[str]:
     """Names of all functions with their module."""
-    source = HERE.parents[1] / "src"
     return [
-        ".".join((*path.relative_to(source).with_suffix("").parts, name))
-        for path in sorted(source.rglob("*.py"))
+        ".".join((*path.relative_to(SOURCE).with_suffix("").parts, name))
+        for path in sorted(SOURCE.rglob("*.py"))
         for name in _in_module(path)
     ]
 
 
 def _patterns() -> list[str]:
-    """Name patterns of the parts. mutmut runs this file from a copy inside the project."""
-    root = next(folder for folder in HERE.parents if (folder / WORKFLOW).is_file())
-    text = (root / WORKFLOW).read_text(encoding="utf-8")
+    """Name patterns of the parts."""
+    text = (ROOT / WORKFLOW).read_text(encoding="utf-8")
     return re.findall(r"skadi\.[a-z_.]+\*", text)
 
 
@@ -58,5 +58,5 @@ def test_every_pattern_has_a_function() -> None:
 
 def test_a_package_file_holds_no_code() -> None:
     """The parts leave these files out."""
-    files = (HERE.parents[1] / "src").rglob("__init__.py")
+    files = SOURCE.rglob("__init__.py")
     assert [str(path) for path in files if "def " in path.read_text(encoding="utf-8")] == []
