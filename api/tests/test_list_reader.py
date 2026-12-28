@@ -5,6 +5,7 @@ from skadi.lists.reader import Reading
 
 RECORD = "https://recordepessoal.pt/resultados"
 TRAIL = "https://trilhoperdido.com/classificacoes/trail"
+TRAILS = {"Trail": 40.0, "Trail Curto": 12.0, "Trail Longo": 25.0}
 OTHER = "https://xistarca.pt/lista"
 
 
@@ -47,6 +48,6 @@ def test_a_race_without_results_yet() -> None:
 def test_trilhoperdido_reads_only_the_right_distance() -> None:
     """Somebody who runs 25 km is not looked for among those who run 12 km."""
     web = Web({TRAIL: trail_list(5), f"{TRAIL}?prv=Trail+Longo": trail_list(30)})
-    (found,) = read(web, TRAIL, who(runner(20), kilometres=24.0)).found
+    (found,) = read(web, TRAIL, who(runner(20), kilometres=24.0), km=TRAILS).found
     assert (found.match.line.rank, found.match.line.seconds) == (20, 2540)
     assert web.read_pages == [TRAIL, f"{TRAIL}?prv=Trail+Longo"]

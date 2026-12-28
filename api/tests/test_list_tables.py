@@ -1,7 +1,7 @@
 """Read tables that are broken or have no titles."""
 
 from list_kit import runner
-from skadi.lists.reader import table_of
+from skadi.lists.roles import table_of
 
 
 def test_a_broken_page_still_gives_its_rows() -> None:

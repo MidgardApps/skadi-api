@@ -8,6 +8,8 @@ from skadi.lists.names import likeness
 
 _POSSIBLE = 0.75
 _FITS_A_LITTLE = 0.4
+# A title says 10 km, and the calendar 9.8.
+_NEAR = 0.15
 
 
 @dataclass(frozen=True)
@@ -66,3 +68,8 @@ def match_lines(lines: list[Line], wanted: list[Wanted]) -> list[Match]:
         )
         for match in found
     ]
+
+
+def near(first: float, second: float) -> bool:
+    """Tell whether two lengths are of the same distance."""
+    return abs(first - second) <= _NEAR * max(first, second)

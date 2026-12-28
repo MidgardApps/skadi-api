@@ -58,7 +58,7 @@ def fetch(app: Context, db: Session, payload: dict[str, str]) -> None:
 
 def _read(app: Context, facts: Facts, wanted: list[Wanted]) -> Reading:
     """Read every page of a race, and keep one line for each athlete."""
-    reader = RaceReader(app.lists, wanted)
+    reader = RaceReader(app.lists, wanted, facts.active_distances())
     for address, length in _addresses(facts):
         reader.read(address, length)
     found = _best(reader.reading.found)

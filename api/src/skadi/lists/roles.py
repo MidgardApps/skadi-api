@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 
 from skadi.lists.names import fold
-from skadi.lists.table import Column
+from skadi.lists.table import Column, Table, flatten, read_rows
 
 # The first title of a list that the table has wins. `resultList.ts` has the same words.
 TITLES: dict[str, tuple[str, ...]] = {
@@ -30,6 +30,8 @@ TITLES: dict[str, tuple[str, ...]] = {
     "category": ("escalao", "esc", "categoria", "cat", "category", "age group"),
 }
 KNOWN = frozenset(title for titles in TITLES.values() for title in titles)
+
+_HEAD_ROWS = 5
 
 
 class ColumnRoles(BaseModel):
@@ -69,3 +71,16 @@ def roles_by_title(columns: list[Column]) -> ColumnRoles | None:
         return None
     others = {role: at for role, at in found.items() if at not in {None, name, time}}
     return ColumnRoles.model_validate({"name": [name], "time": time, **others})
+
+
+def table_of(page: str) -> Table | None:
+    """Return the list of a page, or nothing when it has no rows."""
+    rows = [row for row in read_rows(page) if len(row) > 1]
+    heads = (
+        at
+        for at, row in enumerate(rows[:_HEAD_ROWS])
+        if any(fold(cell.text()) in KNOWN for cell in row)
+    )
+    at = next(heads, -1)
+    body = rows[at + 1 :]
+    return flatten(rows[at] if at >= 0 else [], body) if body else None

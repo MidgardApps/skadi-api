@@ -4,6 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from uuid import uuid4
 
+from calendar_kit import make_distance
 from skadi.lists.layout import LayoutQuestion
 from skadi.lists.match import Wanted
 from skadi.lists.pages import PageRefused
@@ -60,8 +61,8 @@ def trail_list(count: int) -> str:
     """Write a list of trilhoperdido.com, with a choice of distances."""
     choice = (
         '<select name="prv"><option value="">Corrida (todas)</option>'
-        '<option value="Trail Curto">Trail Curto 12 km</option>'
-        '<option value="Trail Longo">Trail Longo 25 km</option></select>'
+        '<option value="Trail Curto">Trail da Serra - Trail Curto</option>'
+        '<option value="Trail Longo">Trail da Serra - Trail Longo</option></select>'
     )
     rows = [[str(n), runner(n), str(n), f"{clock(n)}.120", "5:10", ""] for n in range(1, count + 1)]
     return table(["Class Geral", "Nome", "Class Escalão", "Tempo", "Média", ""], rows, choice)
@@ -96,8 +97,12 @@ def who(name: str, bib: str = "", kilometres: float | None = None) -> Wanted:
     return Wanted(uuid4(), uuid4(), (name,), bib, None, kilometres)
 
 
-def read(web: Web, address: str, *wanted: Wanted) -> Reading:
+def read(web: Web, address: str, *wanted: Wanted, km: dict[str, float] | None = None) -> Reading:
     """Read an address."""
-    reader = RaceReader(ListSource(web.read, web.ask), list(wanted))
+    reader = RaceReader(
+        ListSource(web.read, web.ask),
+        list(wanted),
+        [make_distance(length, name) for name, length in (km or {}).items()],
+    )
     reader.read(address)
     return reader.reading

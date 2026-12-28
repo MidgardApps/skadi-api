@@ -2,22 +2,20 @@
 
 from dataclasses import dataclass, field
 
+from skadi.catalog.distances import Distance
 from skadi.jobs.alive import beat
 from skadi.lists.layout import LayoutQuestion
 from skadi.lists.lines import Line, is_sound, read_lines
 from skadi.lists.mask import MAX_COLUMNS, masked
-from skadi.lists.match import Match, Wanted, match_lines
+from skadi.lists.match import Match, Wanted, match_lines, near
 from skadi.lists.names import fold
-from skadi.lists.roles import KNOWN, ColumnRoles, roles_by_title
+from skadi.lists.roles import ColumnRoles, roles_by_title, table_of
 from skadi.lists.sites import Listing, host_of, lists_of, pages_of
 from skadi.lists.source import ListSource
-from skadi.lists.table import Column, Table, flatten, read_rows
+from skadi.lists.table import Column, Table
 
 # With the pause of the reader, one race takes at most two minutes.
 _MAX_PAGES = 40
-_HEAD_ROWS = 5
-# A title says 10 km, and the calendar 9.8.
-_NEAR = 0.15
 
 
 @dataclass(frozen=True)
@@ -39,30 +37,15 @@ class Reading:
     unread: bool = False
 
 
-def near(first: float, second: float) -> bool:
-    """Tell whether two lengths are of the same distance."""
-    return abs(first - second) <= _NEAR * max(first, second)
-
-
-def table_of(page: str) -> Table | None:
-    """Return the list of a page, or nothing when it has no rows."""
-    rows = [row for row in read_rows(page) if len(row) > 1]
-    heads = (
-        at
-        for at, row in enumerate(rows[:_HEAD_ROWS])
-        if any(fold(cell.text()) in KNOWN for cell in row)
-    )
-    at = next(heads, -1)
-    body = rows[at + 1 :]
-    return flatten(rows[at] if at >= 0 else [], body) if body else None
-
-
 class RaceReader:
     """Reads the lists of one race, with one budget of pages."""
 
-    def __init__(self, source: ListSource, wanted: list[Wanted]) -> None:
+    def __init__(
+        self, source: ListSource, wanted: list[Wanted], distances: list[Distance] | None = None
+    ) -> None:
         """Start with everybody still to find."""
         self._source = source
+        self._distances = distances or []
         self._left = list(wanted)
         self._pages = 0
         self._roles: dict[tuple[Column, ...], ColumnRoles | None] = {}
@@ -72,11 +55,18 @@ class RaceReader:
         """Read every list behind an address that can hold somebody who is still missing."""
         page = self._get(address)
         for listing in lists_of(address, page):
-            length = kilometres or listing.kilometres()
+            length = kilometres or self._length(listing)
             wanted = [item for item in self._left if _may_run(item, length)]
             if wanted and self._pages < _MAX_PAGES:
                 first = page if listing.address == address else self._get(listing.address)
                 self._take(listing, first, wanted, length)
+
+    def _length(self, listing: Listing) -> float | None:
+        """Read the length in a title, or the name of a distance, such as "Trail Longo"."""
+        title = f" {fold(listing.title)} "
+        named = [item for item in self._distances if f" {fold(item.name)} " in title]
+        longest = max(named, key=lambda item: len(item.name), default=None)
+        return listing.kilometres() or (longest.distance_km if longest else None)
 
     def _get(self, address: str) -> str:
         """Read a page, and say that the worker is alive."""
