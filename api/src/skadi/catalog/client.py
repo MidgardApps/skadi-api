@@ -25,10 +25,13 @@ class SourceRefused(SourceDown):
 
 def http_fetch(settings: Settings) -> Fetch:
     """Build a reader of the configured calendar."""
+    headers = {"accept": "application/json"}
+    if token := settings.scraper_api_token.get_secret_value():
+        headers["authorization"] = f"Bearer {token}"
     client = httpx.Client(
         base_url=f"{settings.scraper_api_base_url.rstrip('/')}/api/v1",
         timeout=httpx.Timeout(30, connect=5),
-        headers={"accept": "application/json"},
+        headers=headers,
     )
 
     def fetch(path: str, params: dict[str, str]) -> bytes:
