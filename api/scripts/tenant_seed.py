@@ -13,6 +13,7 @@ The accounts of a person stay on the stack. Run it once on a new stack.
 """
 
 import argparse
+import base64
 import http.client
 import json
 import re
@@ -245,6 +246,29 @@ def sign_up(stack: Stack, team: str, race: str, tokens: tuple[str, str]) -> dict
     }
 
 
+def refund_bodies(params: dict[str, str]) -> Json:
+    """Give the two refund routes a valid body, so that the answer is about the caller."""
+
+    def text(size: int) -> str:
+        """Encode bytes of the right length. The server cannot open a document anyway."""
+        return base64.urlsafe_b64encode(b"\x04" * size).decode().rstrip("=")
+
+    sealed = {"version": 1, "ephemeral_key": text(65), "iv": text(12), "ciphertext": text(272)}
+    document = {"team_key_version": 1, "fields": ["holder", "iban"], "sealed": sealed}
+    request = {
+        "id": params["refund_id"],
+        "team_id": params["team_id"],
+        "race_id": params["race_id"],
+        "athlete_id": params["user_id"],
+        "amount_cents": 1850,
+        "document": document,
+    }
+    return {
+        "POST /api/v1/me/refunds": {"body": request},
+        "PUT /api/v1/me/refunds/{refund_id}/document": {"body": document},
+    }
+
+
 def seeds(stack: Stack) -> Json:
     """Build the seed file.
 
@@ -279,7 +303,8 @@ def seeds(stack: Stack) -> Json:
             "GET /api/v1/teams/{team_id}/circuits/results": {
                 "query": {"name": "Desafio", "year": 2027}
             },
-        },
+        }
+        | refund_bodies(params),
     }
 
 

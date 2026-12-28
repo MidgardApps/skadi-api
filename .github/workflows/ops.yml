@@ -154,6 +154,7 @@ jobs:
         POST /api/v1/me/envelopes: the caller shares own data
         GET /api/v1/me/questions: questions to the caller
         GET /api/v1/me/audit: the log of the caller
+        GET /api/v1/me/refunds: requests of the caller
         GET /api/v1/teams/{team_id}/races/{race_id}/distances/{distance_id}/elevation: calls the scraper, which a custom race has not
       unproven_routes: |
         DELETE /api/v1/auth/sessions/{session_id}: no GET shows one session
