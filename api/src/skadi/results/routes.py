@@ -14,8 +14,9 @@ from skadi.deps import App, Db
 from skadi.errors import ApiError
 from skadi.fields import Body
 from skadi.notices.notify import notify
-from skadi.results.entry import Entry, MatchedEntry, ResultView, check_entry, fill, result_view
+from skadi.results.entry import Entry, MatchedEntry, ResultView, result_view
 from skadi.results.models import Result
+from skadi.results.store import store_entry
 from skadi.season.queries import section_of
 from skadi.teams.access import Lead, Member
 from skadi.teams.queries import lock_team, members_with
@@ -35,21 +36,6 @@ def _finished_race(app: App, db: Db, team_id: UUID, race_id: UUID) -> Race:
     if race.start_date > app.now().date():
         raise ApiError(409, "not_over", "A prova ainda não aconteceu.")
     return race
-
-
-def _save(app: App, db: Db, race: Race, team_id: UUID, user_id: UUID, entry: Entry) -> Result:
-    """Create or replace the result of one athlete."""
-    check_entry(entry)
-    row: Result | None = db.scalar(
-        select(Result).where(
-            Result.team_id == team_id, Result.race_id == race.id, Result.user_id == user_id
-        )
-    )
-    if row is None:
-        row = Result(team_id=team_id, race_id=race.id, user_id=user_id, created_at=app.now())
-        db.add(row)
-    fill(row, entry)
-    return row
 
 
 @router.get("/races/{race_id}/results")
@@ -75,7 +61,7 @@ def enter_own(race_id: UUID, body: Entry, access: Member, app: App, db: Db) -> R
     """Enter the own result by hand."""
     lock_team(db, access.team.id)
     race = _finished_race(app, db, access.team.id, race_id)
-    row = _save(app, db, race, access.team.id, access.user.id, body)
+    row = store_entry(db, app.now(), race.id, access.team.id, access.user.id, body)
     row.confirmed = True
     db.commit()
     return result_view(row, access.user)
@@ -91,7 +77,7 @@ def enter_matches(race_id: UUID, body: Batch, access: Lead, app: App, db: Db) ->
     for entry in body.rows:
         if entry.user_id not in members:
             raise ApiError(422, "not_a_member", "Um dos atletas não está na equipa.")
-        row = _save(app, db, race, access.team.id, entry.user_id, entry)
+        row = store_entry(db, app.now(), race.id, access.team.id, entry.user_id, entry)
         row.confirmed = entry.confirmed
         if not entry.confirmed:
             about = app.now().isoformat()

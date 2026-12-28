@@ -1,0 +1,87 @@
+"""Find the results of the athletes of a race some days after it, and tell them."""
+
+from datetime import timedelta
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from skadi.catalog.facts import Facts
+from skadi.catalog.models import Race
+from skadi.deps import Context
+from skadi.jobs.queue import enqueue
+from skadi.lists.keep import keep, tell_leads
+from skadi.lists.match import Wanted
+from skadi.lists.pages import is_allowed
+from skadi.lists.reader import Found, RaceReader, Reading
+from skadi.lists.wanted import find_wanted
+from skadi.logging import log
+from skadi.season.models import TeamRace
+
+# Days after the race. A site often publishes late, and corrects the list later.
+_STEPS = (1, 2, 4, 7, 14)
+# A server that was off for some days still asks for the last step.
+_LATEST = timedelta(days=21)
+
+
+def plan(app: Context, db: Session, _payload: dict[str, str]) -> None:
+    """Queue the races whose results may be out. Each step after the race runs once."""
+    today = app.now().date()
+    races = db.scalars(
+        select(Race)
+        .where(Race.start_date >= today - _LATEST, Race.start_date < today)
+        .where(Race.id.in_(select(TeamRace.race_id).where(TeamRace.stage != "dropped")))
+    )
+    for race in races:
+        age = (today - race.start_date).days
+        step = max(step for step in _STEPS if step <= age)
+        if _addresses(race.facts):
+            enqueue(db, app.now(), "results", {"race": str(race.id)}, f"results:{race.id}:{step}")
+
+
+def fetch(app: Context, db: Session, payload: dict[str, str]) -> None:
+    """Read the lists of a race, and keep the rows of the athletes who asked for it."""
+    race = db.get(Race, UUID(payload["race"]))
+    wanted = find_wanted(db, race) if race else []
+    if race is None or not wanted:
+        return
+    facts, race_id = race.facts, race.id
+    # The sites can take minutes. No transaction stays open meanwhile.
+    db.commit()
+    reading = _read(app, facts, wanted)
+    teams = sorted({item.team_id for item in wanted})
+    if reading.unread and not reading.found:
+        tell_leads(app, db, race_id, teams)
+    for team_id in teams:
+        keep(app, db, race_id, team_id, facts, reading.found)
+
+
+def _read(app: Context, facts: Facts, wanted: list[Wanted]) -> Reading:
+    """Read every page of a race, and keep one line for each athlete."""
+    reader = RaceReader(app.lists, wanted, facts.active_distances())
+    for address, length in _addresses(facts):
+        reader.read(address, length)
+    found = _best(reader.reading.found)
+    log("results read", count=len(found), kind="unread" if reader.reading.unread else "read")
+    return Reading(found, reader.reading.unread)
+
+
+def _addresses(facts: Facts) -> list[tuple[str, float | None]]:
+    """List the pages to read, each with the length of its distance when it has only one."""
+    found: dict[str, float | None] = {}
+    for distance in facts.active_distances():
+        if distance.results_url and distance.results_url != facts.results_url:
+            found[distance.results_url] = distance.distance_km
+    if facts.results_url:
+        found[facts.results_url] = None
+    return [(address, length) for address, length in found.items() if is_allowed(address)]
+
+
+def _best(found: list[Found]) -> list[Found]:
+    """Keep one line for each athlete of a team: the first certain one, or else the first."""
+    best: dict[tuple[UUID, UUID], Found] = {}
+    for item in found:
+        key = (item.match.wanted.team_id, item.match.wanted.user_id)
+        if key not in best or (item.match.certain and not best[key].match.certain):
+            best[key] = item
+    return list(best.values())

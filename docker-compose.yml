@@ -23,6 +23,7 @@ x-api: &api
     COOKIE_SECURE: ${COOKIE_SECURE:-true}
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:?set SCRAPER_API_BASE_URL}
     SCRAPER_API_TOKEN: ${SCRAPER_API_TOKEN:-}
+    RESULTS_FETCH: ${RESULTS_FETCH:-false}
     CATALOG_SYNC: ${CATALOG_SYNC:-true}
     # The web app, at the fixed address below. Add the network of an HTTPS proxy in front of it.
     TRUSTED_PROXY_NETWORKS: ${TRUSTED_PROXY_NETWORKS:-${WEB_ADDRESS:-172.29.58.10}/32}
@@ -103,7 +104,7 @@ services:
   # Serves the app and passes /api/ to the API. Put an HTTPS proxy in front of this port.
   web:
     <<: *limits
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.2.0@sha256:f0950675b048563bc145b8f19a7f684373df99fc5991cb226188e54797dc4da4}
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.4.0@sha256:ed4c66474a799c6cbdcb556716dc661b97911c234bc183f5a5f41b281c877f38}
     networks:
       default:
         ipv4_address: ${WEB_ADDRESS:-172.29.58.10}

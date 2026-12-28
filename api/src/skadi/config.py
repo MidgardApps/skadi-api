@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     scraper_api_token: SecretStr = SecretStr("")
     # With false the worker plans no job that calls the scraper. A smoke run turns it off.
     catalog_sync: bool = True
+    # With true the worker reads public result lists for athletes who gave a name to look for.
+    results_fetch: bool = False
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025
     smtp_user: str = ""

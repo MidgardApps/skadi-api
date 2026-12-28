@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 from skadi import mailing
 from skadi.auth import sessions, throttle
 from skadi.catalog import sync
-from skadi.config import load_settings, validate_settings
+from skadi.config import Settings, load_settings, validate_settings
 from skadi.deps import Context, make_context
 from skadi.jobs.alive import beat
 from skadi.jobs.models import Job
 from skadi.jobs.queue import claim, enqueue, fail, finish, prune
+from skadi.lists import job as lists
 from skadi.logging import configure_logging, log
 from skadi.notices import news
 from skadi.notices.notify import deliver_push
@@ -41,6 +42,8 @@ HANDLERS: Mapping[str, Handler] = {
     "audit_handover": audit.hand_over_all,
     "remind": news.remind,
     "push": deliver_push,
+    "results_plan": lists.plan,
+    "results": lists.fetch,
 }
 PERIODS: Mapping[str, timedelta] = {
     "clean": timedelta(hours=1),
@@ -49,17 +52,25 @@ PERIODS: Mapping[str, timedelta] = {
     "remind": timedelta(hours=1),
     "catalog": timedelta(minutes=15),
     "catalog_review": timedelta(days=1),
+    "results_plan": timedelta(hours=6),
 }
 
 # Jobs that send a request to the scraper.
 _EXTERNAL = frozenset({"catalog", "catalog_review"})
 
 
+def _is_on(settings: Settings, kind: str) -> bool:
+    """Tell whether the settings allow a periodic job."""
+    if kind == "results_plan":
+        return settings.results_fetch
+    return settings.catalog_sync or kind not in _EXTERNAL
+
+
 def plan(app: Context, db: Session) -> None:
     """Queue each periodic job once per period, however many workers run."""
     now = app.now()
     for kind, period in PERIODS.items():
-        if kind in _EXTERNAL and not app.settings.catalog_sync:
+        if not _is_on(app.settings, kind):
             continue
         number = int(now.timestamp() // period.total_seconds())
         enqueue(db, now, kind, key=f"{kind}:{number}")

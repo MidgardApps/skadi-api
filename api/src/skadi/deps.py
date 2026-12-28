@@ -1,7 +1,7 @@
 """Values that routes receive from the application."""
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from skadi.catalog.client import Fetch, http_fetch
 from skadi.config import Settings
 from skadi.db import Sessions, make_engine, make_sessions
+from skadi.lists.source import ListSource, http_lists
 from skadi.mail import Sender, smtp_sender
 from skadi.notices.push import Push, http_push
 
@@ -30,12 +31,20 @@ class Context:
     fetch: Fetch
     push: Push
     now: Callable[[], datetime] = utc_now
+    lists: ListSource = field(default_factory=ListSource)
 
 
 def make_context(settings: Settings) -> Context:
     """Connect a process to the database and the mail server."""
     sessions = make_sessions(make_engine(settings))
-    return Context(settings, sessions, smtp_sender(settings), http_fetch(settings), http_push())
+    return Context(
+        settings,
+        sessions,
+        smtp_sender(settings),
+        http_fetch(settings),
+        http_push(),
+        lists=http_lists(settings),
+    )
 
 
 def get_context() -> Context:

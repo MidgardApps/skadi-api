@@ -16,6 +16,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, make_url, text
 
 from kit import Town, World
+from list_race import ListRace, make_race
 from scene import Scene, make_scene
 from server import serve
 from skadi.app import create_app
@@ -109,6 +110,12 @@ def town(clean: Engine, settings: Settings) -> Town:
 def scene(town: Town) -> Scene:
     """Everything up to the decision to share."""
     return make_scene(town)
+
+
+@pytest.fixture
+def listed(town: Town) -> ListRace:
+    """A race in three days, whose page of results is known."""
+    return make_race(town)
 
 
 @pytest.fixture

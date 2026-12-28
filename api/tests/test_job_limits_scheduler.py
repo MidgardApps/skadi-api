@@ -18,5 +18,5 @@ def test_a_stack_can_turn_off_the_calendar_jobs(town: Town) -> None:
         pass
     with town.app.sessions() as db:
         kinds = set(db.scalars(select(Job.kind)))
-    assert kinds == set(PERIODS) - {"catalog", "catalog_review"}
+    assert kinds == set(PERIODS) - {"catalog", "catalog_review", "results_plan"}
     assert town.world.calendar.asked == []
