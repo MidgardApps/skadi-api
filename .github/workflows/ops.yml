@@ -176,6 +176,9 @@ jobs:
         POST /api/v1/teams/{team_id}/results/{result_id}/confirm: a result needs a race in the past, so pytest covers it
         DELETE /api/v1/teams/{team_id}/results/{result_id}: same
         POST /api/v1/teams/{team_id}/key/{version}/wraps: a key needs a vault, so pytest covers it
+        DELETE /api/v1/teams/{team_id}/league/runs/{run_id}: the list of runs shows the identifier
+        PUT /api/v1/teams/{team_id}/league/runs/{run_id}/hidden: same
+        DELETE /api/v1/teams/{team_id}/league/runs/{run_id}/hidden: same
 
   required:
     if: always()

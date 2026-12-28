@@ -29,3 +29,19 @@ def test_an_admin_hides_an_impossible_run(town: Town) -> None:
     assert eva.refused("PUT", path.replace(team, other), why, 404) == "not_found"
     ana.call("DELETE", path, status=204)
     assert boards(ana, team)["runs"] == [(1, "Rui", 1)]
+
+
+def test_an_outsider_reaches_no_run(town: Town) -> None:
+    """Neither in the team of the run nor through a team of their own, and the run stays as it was."""
+    team, (ana, rui) = league(town, "Ana", "Rui")
+    run = bring(rui, team, training())
+    other, (eva,) = league(town, "Eva")
+    why: Json = {"reason": "Foi de bicicleta."}
+    for base in (team, other):
+        path = f"{base}/league/runs/{run.id}"
+        assert eva.refused("DELETE", path, status=404) == "not_found"
+        assert eva.refused("PUT", f"{path}/hidden", why, 404) == "not_found"
+        assert eva.refused("DELETE", f"{path}/hidden", status=404) == "not_found"
+    assert [
+        (row.id, row.hidden_reason) for row in runs(ana, team, f"year=2027&user_id={rui.id}")
+    ] == [(run.id, None)]
