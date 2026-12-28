@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The image no longer contains SQLite, which has two new High advisories without a fix (CVE-2026-154739 and
   CVE-2026-154740). The service never used it.
+- Whoever proves an address chooses the password of its account. Before, a stranger could register the
+  address of somebody else, and the password of the stranger worked once the owner opened the mail link.
+  `POST /auth/verify` takes an optional `password`. Without one the account has no password, and its owner
+  asks for a new one by mail.
+- An invitation takes over an account that nobody confirmed, and a password reset ends older mail links.
 
 ### Added
 
@@ -31,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Two registrations of one address at the same time both get the usual reply. One of them got a 500.
 - Dependabot can clone the private submodules, so security updates open pull requests again.
 - The mutation job copies the `Dockerfile` that a test reads.
 

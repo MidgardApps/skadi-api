@@ -6,7 +6,7 @@ from skadi.auth import accounts
 from skadi.auth.caller import Caller, clear_cookie, set_cookie
 from skadi.auth.refresh import rotate
 from skadi.auth.schemas import (
-    LinkToken,
+    Confirmation,
     Login,
     Refresh,
     Registration,
@@ -48,9 +48,9 @@ def register(body: Registration, request: Request, app: App, db: Db) -> None:
 
 
 @router.post("/verify", status_code=204)
-def verify(body: LinkToken, app: App, db: Db) -> None:
-    """Prove an address with the token of a mail."""
-    accounts.verify(app, db, body.token)
+def verify(body: Confirmation, app: App, db: Db) -> None:
+    """Prove an address with the token of a mail, and choose the password of the account."""
+    accounts.verify(app, db, body.token, body.password)
     db.commit()
 
 
