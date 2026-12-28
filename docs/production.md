@@ -1,7 +1,8 @@
 # Run Skadi for other people
 
 `docker-compose.prod.yml` runs Skadi on one machine behind a Cloudflare tunnel. No port is open to the
-internet: the tunnel container calls Cloudflare, and Cloudflare ends the TLS connection of the visitor.
+internet: the tunnel container calls Cloudflare, and Cloudflare ends the TLS connection of the visitor. The
+tunnel starts only with `COMPOSE_PROFILES=internet` in `.env`, so an installation or an upgrade opens nothing.
 So Cloudflare can read normal traffic, including a login password. The content of a vault and its
 passphrase never leave the device unencrypted.
 
@@ -23,9 +24,12 @@ this page. The local gate calls it.
 1. Put `docker-compose.prod.yml`, `scripts/`, and `deploy/` in `~/skadi`. Copy `.env.prod.example` to `.env`
    with mode 600, and fill it in. Download `release.env` from the GitHub release. It pins the images.
 2. In the Cloudflare dashboard, create a tunnel. Give it the public host name with the service
-   `http://web:8080`. For this name turn on "Always Use HTTPS" and HSTS, and turn off everything that changes
-   pages (Rocket Loader, Email Obfuscation, Web Analytics), because the content policy blocks it. Do not put
-   an Access page in front: it breaks the installed app, the pushes, and the calendar links.
+   `http://web:8080`. Do not put an Access page in front: it breaks the installed app, the pushes, and the
+   calendar links.
+   - **For the whole domain:** "Always Use HTTPS" and HSTS cannot be set for one name. Before you turn them on,
+     check that every other name of the domain answers over HTTPS. A browser remembers HSTS for months.
+   - **For this name:** turn off everything that changes pages (Rocket Loader, Email Obfuscation, Web
+     Analytics), with a configuration rule, because the content policy blocks it.
 3. Write the token of the tunnel to `secrets/tunnel_token`:
 
    ```sh
@@ -41,13 +45,31 @@ this page. The local gate calls it.
    docker compose -f docker-compose.prod.yml up -d --wait
    ```
 
-5. Invite yourself, open the link in the mail, and create the team:
+   Every service is healthy now, and nobody outside reaches the app.
+5. **Open the address:** put `COMPOSE_PROFILES=internet` in `.env`, and run the `up` command again. To close it,
+   remove the line and run `docker compose -f docker-compose.prod.yml rm -sf cloudflared`.
+6. Invite yourself, open the link in the mail, and create the team. A name after the address is optional:
 
    ```sh
-   docker compose -f docker-compose.prod.yml exec api python -m skadi.auth.console invite ana@example.org Ana
+   docker compose -f docker-compose.prod.yml exec api python -m skadi.auth.console invite ana@example.org
    ```
 
-6. Set up the [off-site backup](#backup) before the first other person joins.
+7. Set up the [off-site backup](#backup) before the first other person joins.
+
+## On a machine in a separate network (DMZ)
+
+The stack fits a small virtual machine, such as one in the DMZ of a Proxmox server.
+
+- **In:** nothing. No service publishes a port. Allow SSH from your own network.
+- **Out:** DNS, port 7844 (TCP and UDP) to Cloudflare for the tunnel, HTTPS (443) to the registry, the push services, and the backup, and the port of your mail server. Refuse everything that leads to your home network.
+- **Users:** no container runs as root, and none can gain rights. The file system of each one is read-only.
+- **Write access** is needed only here, so mount everything else read-only:
+
+  | Path | Who writes | What |
+  |---|---|---|
+  | volume `skadi_pg` | user 70 | the database |
+  | `/tmp` of the machine | your user | the backup of `scripts/backup-offsite.sh`, until it is sent |
+  | `/tmp` in each container, `/var/run/postgresql` | the container | memory only, empty after a restart |
 
 ## Testers
 

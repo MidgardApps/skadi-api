@@ -1,9 +1,10 @@
 # Weekly mutation testing of the API (PY-TEST-005). The score is not a pull-request gate, because
 # it can change without a code change (CI-029). The floor is `mutation_score_min` of the guardrails
 # profile. pydevops python-mutation.yml cannot start Postgres, which the tests need, so this
-# workflow runs mutmut from the project lock with a database service. The code has about 5,500
-# mutants, and a mutant that survives runs every test that reaches it, so one job per package
-# keeps each run far below the time limit. The `gate` job adds the counts and checks the floor.
+# workflow runs mutmut from the project lock with a database service. A mutant that survives runs
+# every test that reaches it, so the code is cut into parts. Nearly every test signs in, so the
+# sign-in code is in three of them. api/tests/test_mutation_parts.py fails when a module is in no
+# part. The `gate` job adds the counts and checks the floor.
 
 name: mutation-python
 
@@ -34,16 +35,34 @@ jobs:
               skadi.app.* skadi.db.* skadi.deps.* skadi.errors.* skadi.fields.* skadi.health.*
               skadi.logging.* skadi.mail.* skadi.mailing.* skadi.main.* skadi.models.*
               skadi.config.* skadi.signing.* skadi.tables.* skadi.tokens.*
-          - part: auth
-            names: skadi.auth.*
+          - part: middleware
+            names: skadi.middleware.* skadi.paging.*
+          - part: auth-accounts
+            names: >-
+              skadi.auth.accounts.* skadi.auth.console.* skadi.auth.hash_pool.* skadi.auth.labels.*
+              skadi.auth.models.* skadi.auth.passwords.* skadi.auth.schemas.*
+          - part: auth-sessions
+            names: skadi.auth.caller.* skadi.auth.refresh.* skadi.auth.sessions.*
+          - part: auth-routes
+            names: >-
+              skadi.auth.me_routes.* skadi.auth.password_routes.* skadi.auth.routes.*
+              skadi.auth.throttle.*
           - part: catalog
             names: skadi.catalog.*
+          - part: circuits
+            names: skadi.circuits.*
           - part: history
             names: skadi.history.*
           - part: jobs
             names: skadi.jobs.*
+          - part: league
+            names: skadi.league.*
+          - part: lists
+            names: skadi.lists.*
           - part: notices
             names: skadi.notices.*
+          - part: refunds
+            names: skadi.refunds.*
           - part: results
             names: skadi.results.*
           - part: scoring

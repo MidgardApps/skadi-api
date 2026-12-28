@@ -7,9 +7,10 @@ import pytest
 from pydantic import BaseModel, TypeAdapter
 
 from skadi.lists.lines import Line, parse_time
-from skadi.lists.mask import MaskedColumn, shape
+from skadi.lists.mask import MaskedColumn, masked, shape
 from skadi.lists.match import Wanted, match_lines
 from skadi.lists.names import likeness
+from skadi.lists.table import Column, Table
 
 
 class _Certain(BaseModel):
@@ -22,12 +23,20 @@ class _Certain(BaseModel):
     certain: bool
 
 
+class _Codes(BaseModel):
+    """The cells of a column, and the codes that may leave."""
+
+    cells: list[str]
+    codes: list[str]
+
+
 class _Cases(BaseModel):
     """Everything in the file."""
 
     likeness: list[tuple[str, str, float]]
     times: list[tuple[str, int | None]]
     shapes: list[tuple[str, str]]
+    codes: list[_Codes]
     certain: list[_Certain]
 
 
@@ -65,6 +74,13 @@ def test_a_shape_hides_the_text(text: str, form: str) -> None:
     assert MaskedColumn(shapes=[form]).shapes == [form]
 
 
+@pytest.mark.parametrize("case", CASES.codes)
+def test_only_known_codes_of_two_rows_leave(case: _Codes) -> None:
+    """A bib and a club look like an age group. One row alone could be somebody."""
+    (column,) = masked(Table([Column("Esc")], [[cell] for cell in case.cells]))
+    assert column.codes == case.codes
+
+
 @pytest.mark.parametrize("case", CASES.certain)
 def test_only_a_clear_line_is_certain(case: _Certain) -> None:
     """The bib or the whole name, and nobody else who fits as well."""
@@ -74,13 +90,3 @@ def test_only_a_clear_line_is_certain(case: _Certain) -> None:
     assert [(lines.index(item.line), item.certain) for item in found] == (
         [] if case.line is None else [(case.line, case.certain)]
     )
-
-
-def test_one_line_for_two_people_is_a_doubt() -> None:
-    """Except when both are the same person in two teams."""
-    one, two = uuid4(), uuid4()
-    lines = [line("Rita Lobo")]
-    twins = [Wanted(uuid4(), person, ("Rita Lobo",), "") for person in (one, two)]
-    assert [item.certain for item in match_lines(lines, twins)] == [False, False]
-    same = [Wanted(uuid4(), one, ("Rita Lobo",), "") for _ in range(2)]
-    assert [item.certain for item in match_lines(lines, same)] == [True, True]

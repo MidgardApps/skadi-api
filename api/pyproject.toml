@@ -1,10 +1,10 @@
 [project]
 name = "skadi-api"
-version = "1.7.1"
+version = "1.8.0"
 description = "Race planning and enrollment API for running teams."
 readme = "README.md"
 requires-python = ">=3.13"
-license = "GPL-3.0-only"
+license = "AGPL-3.0-only"
 authors = [{ name = "pirlruc" }]
 dependencies = [
   "alembic>=1.16",

@@ -9,10 +9,10 @@ from skadi.catalog.distances import Distance
 from skadi.catalog.facts import Facts
 from skadi.deps import Context
 from skadi.lists.match import near
-from skadi.lists.reader import Found
+from skadi.lists.visits import Found
 from skadi.notices.notify import notify
 from skadi.results.entry import Entry
-from skadi.results.models import Result
+from skadi.results.models import Result, ResultRefusal
 from skadi.results.store import store_entry
 from skadi.season.queries import section_of
 from skadi.teams.models import SectionMember
@@ -34,11 +34,14 @@ def _distance(facts: Facts, item: Found) -> tuple[Distance | None, bool]:
 def keep(
     app: Context, db: Session, race_id: UUID, team_id: UUID, facts: Facts, found: list[Found]
 ) -> None:
-    """Store the results of one team. What somebody typed meanwhile stays."""
+    """Store the results of one team. What somebody typed or deleted meanwhile stays."""
     lock_team(db, team_id)
     members = {row.user_id for row in members_with(db, team_id)}
     typed = select(Result.user_id).where(Result.team_id == team_id, Result.race_id == race_id)
-    waiting = members - set(db.scalars(typed))
+    refused = select(ResultRefusal.user_id).where(
+        ResultRefusal.team_id == team_id, ResultRefusal.race_id == race_id
+    )
+    waiting = members - set(db.scalars(typed)) - set(db.scalars(refused))
     for item in found:
         user_id, line = item.match.wanted.user_id, item.match.line
         distance, sure = _distance(facts, item)

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from skadi.deps import Context
 from skadi.errors import ApiError
 from skadi.teams.models import Membership, Team
-from skadi.teams.queries import lock_team, members_with, oldest_admin, owner_of
+from skadi.teams.queries import lock_team, members_with, oldest_admin
 from skadi.vault.team_keys import member_left
 
 
@@ -18,12 +18,13 @@ def hand_over(db: Session, team_id: UUID, user_id: UUID) -> None:
     The caller holds the team lock. Without another admin the owner has to stay.
     """
     team = db.get_one(Team, team_id, populate_existing=True)
-    if owner_of(db, team) != user_id:
+    if team.owner_id != user_id:
         return
     others = [row for row in members_with(db, team_id, "admin") if row.user_id != user_id]
-    team.owner_id = oldest_admin(others)
-    if team.owner_id is None:
+    heir = oldest_admin(others)
+    if heir is None:
         raise ApiError(409, "last_admin", "A equipa precisa de outro administrador primeiro.")
+    team.owner_id = heir
 
 
 def leave_everything(app: Context, db: Session, user_id: UUID) -> None:

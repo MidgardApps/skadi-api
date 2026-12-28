@@ -29,6 +29,7 @@ from skadi.scoring import routes as scoring
 from skadi.season import budget_routes, enrollment_routes, race_routes, signup_routes
 from skadi.social import rating_routes, trip_routes, vote_routes
 from skadi.teams import (
+    address_routes,
     invitation_routes,
     member_routes,
     owner_routes,
@@ -56,6 +57,7 @@ _ROUTERS = (
     owner_routes.router,
     section_routes.router,
     profile_routes.router,
+    address_routes.router,
     races.router,
     notices.router,
     settings_routes.router,
@@ -96,6 +98,7 @@ def create_app(settings: Settings, context: Context | None = None) -> FastAPI:
         openapi_url="/api/v1/openapi.json",
         docs_url=None,
         redoc_url=None,
+        redirect_slashes=False,
     )
     shared = context or make_context(settings)
     hash_pool.POOL.configure(settings)

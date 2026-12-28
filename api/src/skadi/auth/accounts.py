@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from skadi.auth.labels import set_alias
 from skadi.auth.models import AuthSession, MailToken, User
 from skadi.auth.passwords import hash_password, password_matches
 from skadi.auth.sessions import close_all
@@ -24,10 +25,10 @@ def find_user(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email))
 
 
-def create_user(app: Context, db: Session, email: str, alias: str, password: str) -> User:
+def create_user(app: Context, db: Session, email: str, alias: str | None, password: str) -> User:
     """Store a new account that has not proved its address."""
-    user = User(email=email, alias=alias, password_hash=hash_password(password))
-    user.created_at = app.now()
+    user = User(email=email, password_hash=hash_password(password), created_at=app.now())
+    set_alias(db, user, alias)
     db.add(user)
     db.flush()
     return user
@@ -43,7 +44,7 @@ def send_link(app: Context, db: Session, user: User, purpose: str) -> None:
     queue_token_mail(db, now, token)
 
 
-def register(app: Context, db: Session, email: str, alias: str, password: str) -> None:
+def register(app: Context, db: Session, email: str, alias: str | None, password: str) -> None:
     """Create an account, or tell its owner by mail that it already exists.
 
     Nobody has proved the address yet, so the password counts only when `verify` gets one too.

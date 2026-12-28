@@ -4,15 +4,13 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine
 
 
-def test_migrations_go_down_and_up(clean: Engine) -> None:  # pylint: disable=unused-argument
+def test_migrations_go_down_and_up(migrations: Config) -> None:
     """Every revision can be undone, and the tables match the models."""
-    config = Config("alembic.ini")
-    command.downgrade(config, "base")
-    command.upgrade(config, "head")
-    command.check(config)
+    command.downgrade(migrations, "base")
+    command.upgrade(migrations, "head")
+    command.check(migrations)
 
 
 def test_migrations_wait_for_a_lock_only_a_short_time() -> None:

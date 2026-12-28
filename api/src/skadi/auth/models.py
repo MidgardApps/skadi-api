@@ -3,20 +3,26 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from skadi.models import Base, Email, Key, UserRef
 
 
 class User(Base):
-    """An account. It holds an alias, never a legal name."""
+    """An account. It holds an alias, never a legal name. Without a chosen one, it has a label."""
 
     __tablename__ = "users"
+    # Two people without a name never share a label.
+    __table_args__ = (
+        Index("uq_users_label", "alias", unique=True, postgresql_where=text("NOT alias_chosen")),
+    )
 
     id: Mapped[Key]
     email: Mapped[Email] = mapped_column(unique=True)
     alias: Mapped[str]
+    # False while the alias is a neutral label. Accounts from before 1.8.0 chose theirs.
+    alias_chosen: Mapped[bool] = mapped_column(server_default=true())
     password_hash: Mapped[str | None]
     created_at: Mapped[datetime]
     email_verified_at: Mapped[datetime | None]

@@ -1,5 +1,6 @@
 """Commands of the operator for accounts. Registration is closed on a public server.
 
+python -m skadi.auth.console invite ana@example.org
 python -m skadi.auth.console invite ana@example.org Ana
 python -m skadi.auth.console disable ana@example.org
 python -m skadi.auth.console enable ana@example.org
@@ -16,10 +17,10 @@ from skadi.auth.sessions import close_all
 from skadi.config import load_settings, validate_settings
 from skadi.deps import Context, make_context
 
-_USAGE = "usage: python -m skadi.auth.console invite EMAIL NAME | disable EMAIL | enable EMAIL"
+_USAGE = "usage: python -m skadi.auth.console invite EMAIL [NAME] | disable EMAIL | enable EMAIL"
 
 
-def invite(app: Context, email: str, alias: str) -> str:
+def invite(app: Context, email: str, alias: str | None = None) -> str:
     """Store an account and queue the mail with its link. Its owner chooses the password there."""
     asked = Registration(email=email, alias=alias, password=secrets.token_urlsafe(24))
     with app.sessions() as db:
@@ -43,6 +44,8 @@ def allow(app: Context, email: str, allowed: bool) -> str:
 def run(app: Context, words: list[str]) -> str:
     """Run one command and return what to print."""
     match words:
+        case ["invite", email]:
+            return invite(app, email)
         case ["invite", email, alias]:
             return invite(app, email, alias)
         case ["disable" | "enable" as command, email]:

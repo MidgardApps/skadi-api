@@ -1,5 +1,6 @@
-# Skadi on one machine, reached only through a Cloudflare tunnel. No service publishes a port. The
-# README has the first start, the upgrade, the rollback, and the move to another server.
+# Skadi on one machine, reached only through a Cloudflare tunnel. No service publishes a port, and
+# the tunnel starts only with COMPOSE_PROFILES=internet. docs/production.md has the first start, the
+# upgrade, the rollback, and the move to another server.
 #
 # Every image is pinned by digest (DOCKER-COMPOSE-001). The release writes SKADI_API_VERSION and
 # SKADI_API_DIGEST into the file release.env of the GitHub release, so nobody copies a digest by
@@ -142,8 +143,10 @@ services:
   # The only way in. It opens connections to Cloudflare, so the firewall needs no open port. The host
   # name and its target, http://web:8080, are set in the Cloudflare dashboard.
   # Never run it on two servers at once: Cloudflare would split the visitors between two databases.
+  # Without its profile an installation or an upgrade opens nothing.
   cloudflared:
     <<: *hardened
+    profiles: [internet]
     image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:2000", "run"]
     environment:

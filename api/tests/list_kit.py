@@ -8,9 +8,10 @@ from calendar_kit import make_distance
 from skadi.lists.layout import LayoutQuestion
 from skadi.lists.match import Wanted
 from skadi.lists.pages import PageRefused
-from skadi.lists.reader import RaceReader, Reading
+from skadi.lists.reader import RaceReader
 from skadi.lists.roles import ColumnRoles
 from skadi.lists.source import ListSource
+from skadi.lists.visits import Reading
 
 FIRST = ("Rita", "Bruno", "Célia", "Duarte", "Eva", "Fábio", "Gil", "Helena", "Ivo", "Joana")
 LAST = ("Lobo", "Melo", "Neves", "Osório", "Pinto", "Quental", "Rocha", "Sá", "Torres", "Vale")

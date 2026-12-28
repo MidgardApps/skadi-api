@@ -5,6 +5,40 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-28
+
+### Added
+
+- The name is optional. An account without one gets a neutral label, such as "Atleta 48213", and `alias_chosen`
+  says which of the two it is.
+- `PUT` and `DELETE /teams/{team_id}/profiles/me/address`: a member shows the address to the admins of a team, or
+  takes it back.
+- `link` on the own result: an `https` address that the athlete gives. The server stores it and never opens it.
+
+### Changed
+
+- The licence is AGPL-3.0-only. Published versions keep GPL-3.0-only.
+- `email` of a member is empty until that member agrees to show it.
+- The scores of a team are kept in the database and calculated only after something they depend on changed. The
+  preview of unsaved settings scores the next 500 races.
+- Every team has an owner in the database. The migration gives a team without one to its oldest admin.
+- **The tunnel of the production stack starts only with `COMPOSE_PROFILES=internet`.** Put this line in `.env`
+  before the upgrade of a stack that people use.
+
+### Fixed
+
+- A results page that fails no longer discards the results of the other lists of the race.
+- A match that somebody deleted does not come back at the next reading.
+- The leads get their notice when the results of a race are only on a site that may not be read.
+- Only known age groups that appear in two rows or more reach the model, so a bib or a club does not.
+- An admin of a section can confirm and delete the matches of that section.
+- The number of finishers is left out when a part of the list was not read, and `robots.txt` is read again after
+  a day.
+- A refund that changes while its document expires is checked again before the document goes.
+- A merge of two races also locks the teams that have only results, refunds, or votes for them.
+- A photo with metadata behind its first scan is refused.
+- An address with a slash too many answers 404 and not a redirect to `http`.
+
 ## [1.7.1] - 2026-12-28
 
 ### Changed

@@ -10,6 +10,7 @@ from merge_kit import id_of
 from scene import Scene
 from skadi.catalog import merge as merging
 from skadi.season.models import TeamRace
+from skadi.social.models import Vote
 from skadi.teams.queries import lock_team
 
 
@@ -49,3 +50,19 @@ def test_the_lock_is_tried_again_and_then_given_up(
     monkeypatch.setattr(merging, "lock_team", lock)
     with town.app.sessions() as db:
         assert merging.lock_rows(db, [race]) is held
+
+
+def test_a_team_that_only_voted_is_locked_too(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its vote moves with the race, although the race is not in its season."""
+    town, race = scene.town, id_of(scene.race)
+    zoe = town.person("Zoe")
+    team = UUID(town.team(zoe).removeprefix("/teams/"))
+    locked: list[UUID] = []
+    monkeypatch.setattr(merging, "lock_team", lambda _db, team_id: locked.append(team_id))
+    with town.app.sessions() as db:
+        db.add(Vote(team_id=team, race_id=race, user_id=zoe.id, value=1))
+        db.commit()
+        assert merging.lock_rows(db, [race])
+    assert team in locked

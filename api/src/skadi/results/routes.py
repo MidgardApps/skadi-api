@@ -14,7 +14,7 @@ from skadi.deps import App, Db
 from skadi.errors import ApiError
 from skadi.fields import Body
 from skadi.notices.notify import notify
-from skadi.results.entry import Entry, MatchedEntry, ResultView, result_view
+from skadi.results.entry import MatchedEntry, OwnEntry, ResultView, result_view
 from skadi.results.models import Result
 from skadi.results.store import store_entry
 from skadi.season.queries import section_of
@@ -57,12 +57,12 @@ def race_results(race_id: UUID, access: Member, db: Db) -> list[ResultView]:
 
 
 @router.put("/races/{race_id}/results/me")
-def enter_own(race_id: UUID, body: Entry, access: Member, app: App, db: Db) -> ResultView:
-    """Enter the own result by hand."""
+def enter_own(race_id: UUID, body: OwnEntry, access: Member, app: App, db: Db) -> ResultView:
+    """Enter the own result by hand, with a page about it if the athlete wants."""
     lock_team(db, access.team.id)
     race = _finished_race(app, db, access.team.id, race_id)
     row = store_entry(db, app.now(), race.id, access.team.id, access.user.id, body)
-    row.confirmed = True
+    row.link, row.confirmed = body.link, True
     db.commit()
     return result_view(row, access.user)
 

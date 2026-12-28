@@ -12,7 +12,6 @@ from skadi.auth.models import User
 from skadi.deps import Db
 from skadi.errors import ApiError, not_found
 from skadi.teams.models import Membership, SectionMember, Team
-from skadi.teams.queries import owner_of
 
 
 @dataclass(frozen=True)
@@ -55,7 +54,7 @@ def get_member(team_id: UUID, caller: Caller, db: Db) -> Access:
             SectionMember.role == "admin",
         )
     )
-    return Access(team, caller.user, own.role, owner_of(db, team) == own.user_id, frozenset(leads))
+    return Access(team, caller.user, own.role, team.owner_id == own.user_id, frozenset(leads))
 
 
 Member = Annotated[Access, Depends(get_member)]

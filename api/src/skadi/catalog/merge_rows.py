@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from skadi.circuits.models import RaceCircuit
-from skadi.results.models import Result
+from skadi.results.models import Result, ResultRefusal
 from skadi.social.models import Vote
 
 
@@ -32,7 +32,7 @@ def move_votes(db: Session, old_race: UUID, new_race: UUID) -> None:
 
 
 def move_results(db: Session, old_race: UUID, new_race: UUID) -> None:
-    """Keep the result of the race that survives when an athlete has one on both."""
+    """Keep the result of the surviving race when an athlete has one on both, and all refusals."""
     kept = {
         (row.team_id, row.user_id)
         for row in db.scalars(select(Result).where(Result.race_id == new_race))
@@ -42,6 +42,8 @@ def move_results(db: Session, old_race: UUID, new_race: UUID) -> None:
             db.delete(result)
         else:
             result.race_id = new_race
+    for row in db.scalars(select(ResultRefusal).where(ResultRefusal.race_id == old_race)).all():
+        db.merge(ResultRefusal(team_id=row.team_id, user_id=row.user_id, race_id=new_race))
     db.flush()
 
 

@@ -6,7 +6,7 @@ distance changes. Those are dropped with the action `merged` and asked again.
 
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select, union
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,7 @@ from skadi.deps import Context
 from skadi.league.models import Run
 from skadi.notices.notify import notify
 from skadi.refunds.models import Refund
-from skadi.results.models import Result
+from skadi.results.models import Result, ResultRefusal
 from skadi.season.models import Enrollment, TeamRace
 from skadi.social.models import Vote
 from skadi.teams.queries import lock_team, members_with
@@ -29,6 +29,8 @@ from skadi.vault.audit import lock_athletes
 from skadi.vault.models import Envelope
 
 _TRIES = 3
+# Every table with something that a team keeps on a race.
+_KEPT = (TeamRace, Vote, Result, ResultRefusal, Run, Envelope, Refund, RaceCircuit)
 
 
 class MergeDeferred(Exception):
@@ -43,18 +45,13 @@ def _by_source(db: Session, source_id: UUID) -> Race | None:
 
 def _used(db: Session, race_id: UUID) -> bool:
     """Tell whether a team keeps anything on a race."""
-    for column in (
-        TeamRace.race_id,
-        Vote.race_id,
-        Result.race_id,
-        Run.race_id,
-        Envelope.race_id,
-        Refund.race_id,
-        RaceCircuit.race_id,
-    ):
-        if db.scalar(select(func.count()).where(column == race_id)):
-            return True
-    return False
+    return bool(_teams(db, [race_id]))
+
+
+def _teams(db: Session, race_ids: list[UUID]) -> set[UUID]:
+    """List the teams that keep anything on these races, also without them in their season."""
+    kept = (select(table.team_id).where(table.race_id.in_(race_ids)) for table in _KEPT)
+    return set(db.scalars(union(*kept)))
 
 
 def lock_rows(db: Session, race_ids: list[UUID]) -> bool:
@@ -63,14 +60,13 @@ def lock_rows(db: Session, race_ids: list[UUID]) -> bool:
     A team that comes in between ends the transaction, because its lock would come after the races.
     """
     for _ in range(_TRIES):
-        teams = set(db.scalars(select(TeamRace.team_id).where(TeamRace.race_id.in_(race_ids))))
+        teams = _teams(db, race_ids)
         for team_id in sorted(teams):
             lock_team(db, team_id)
         db.scalars(
             select(Race.id).where(Race.id.in_(race_ids)).order_by(Race.id).with_for_update()
         ).all()
-        again = set(db.scalars(select(TeamRace.team_id).where(TeamRace.race_id.in_(race_ids))))
-        if again <= teams:
+        if _teams(db, race_ids) <= teams:
             lock_athletes(db, _athletes(db, race_ids))
             return True
         db.rollback()

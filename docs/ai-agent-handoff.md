@@ -27,6 +27,12 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-022` League | Done. `league/` (`ranking.py` has the one query of the boards, `race.py` the checks of a race) |
 | `SKA-023` Circuits and refunds | Done. `circuits/`, `refunds/` (`keep.py` deletes the documents, `close.py` has the order of the states), protocol 1.2 |
 | `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). Off until `RESULTS_FETCH=true`, which waits for the daily limit of the model |
+| `SKA-024` Optional name, address by choice | Code done in 1.8.0. `auth/labels.py`, `teams/address_routes.py`. T3 waits for a second person to read `tester-notice.md` |
+| `SKA-025` Fixes of the list reader | Done in 1.8.0. `result_refusals` keeps a rejected match away |
+| `SKA-026` Link of the own result | Done in 1.8.0 |
+| `SKA-027` Stored ranking | Done in 1.8.0. `scoring/stored.py` |
+| `SKA-028` AGPL and the closed tunnel | Done in 1.8.0 |
+| `SKA-016` Mutation run | Open. Every module is in a part since 1.8.0. It closes when one dispatch passes |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
@@ -48,7 +54,7 @@ Jobs and where they run:
   into the release. The `release: published` trigger is not used.
 - `release.yml`: `common-version-preflight` first (`pyproject.toml`, `__init__.py`, `openapi.json`,
   and the changelog heading must equal the tag). Change the version in all four.
-- `mutation-python.yml`: weekly, one job per package, floor from the guardrails profile.
+- `mutation-python.yml`: weekly, floor from the guardrails profile. A new module needs a part: `tests/test_mutation_parts.py` checks it.
 
 - `ops.yml` also calls `common-tenant-outsider` (APP-TENANT-002). `scripts/tenant-start.sh` starts the
   stack and `api/scripts/tenant_seed.py` writes `.cache/tenant-seeds.json` through the public routes.
@@ -68,8 +74,9 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Errors are `ApiError(status, code, title)`. Clients use the code, people read the Portuguese title.
 - A route that an admin of a section may use takes `Lead` and then calls `access.require(entry.section_id)`.
   Personal data and the team key stay with `Admin`.
-- `teams.owner_id` can be empty until a later release: read it with `owner_of`. The next migration can make
-  it required, once no release before 1.4.0 runs (SQL-MIG-001).
+- `users.alias` always holds something. Without a chosen name it is a label from `auth/labels.py`, and
+  `alias_chosen` says so. Never put the address of a member in an answer without `address_consent`.
+- A table that changes a score belongs in the fingerprint of `scoring/stored.py` (`_seen`).
 - Logs use an allow list in `skadi/logging.py`. Add a field only when it can never hold personal data.
 - A team route takes `Member` or `Admin` from `skadi/teams/access.py`. Outsiders get 404.
   `tests/test_isolation.py` reads the OpenAPI file and calls every team route as an outsider.
@@ -109,10 +116,14 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   fetches that commit into `.cache/commondevops`.
 - dockle reads a module named `settings.py` as a credential file, so the settings module is `skadi/config.py`. Do not
   add `dockle_accept_files`.
-- The mutation run has about 5,500 mutants, and a survivor runs every test that reaches it
-  (about 50 s). Run one package by hand: `cd api && uv run mutmut run 'skadi.tokens.*'`. A first
-  hosted run shows whether 240 minutes per package is enough.
+- In the mutation run a survivor runs every test that reaches it. On 2026-12-28 `auth` met the limit of 240
+  minutes and is now three parts; catalog, season, and vault took about 2.5 hours. Run one package by hand:
+  `cd api && uv run mutmut run 'skadi.tokens.*'`.
 - mutmut runs the tests from a copy in `api/mutants/`. A test that reads a file next to it needs that file in `[tool.mutmut] also_copy`, or every shard fails at the first run (openapi.json, then the Dockerfile, on 2026-12-23; SKA-016). A local run leaves `api/mutants/`, which mypy then reads as a duplicate module: delete it before the gate.
+- The licence gate of python-quality matches every installed package, also this one. So `ci.yml` installs only the
+  dependencies and adds `src` as a path. The deny list keeps AGPL-3.0, because SC-LIC-005 asks for the org list.
+- A test that moves the schema takes the fixture `migrations`. It closes the pool, because a statement prepared
+  before the type `citext` was made again fails in a later test.
 - Docker on the development machine (2026-12-23): Docker Desktop for Linux stops the engine whenever its window process crashes, which happened six times in one day. The host engine (`DOCKER_CONTEXT=default`) is stable, but its containers resolve names through the home router and the Trivy container of the pinned containerdevops script cannot download its database. Until containerdevops#384 lands (SKA-016-T2), set `"dns"` in `/etc/docker/daemon.json` or use Docker Desktop.
 - The local gate runs the tools of `api/uv.lock`; CI runs the ci-python image, whose versions can differ.
 
@@ -142,5 +153,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 10, package G (1.5.0 on 2026-12-28): results from public lists, and the layout of an uploaded list (SKA-021). A model sees column titles and masked values only. It needs sports-scraper 2.1.0.
 - Wave 10, package H (1.6.0 on 2026-12-28): the league (SKA-022). Files of a run never reach the server. Only a race brings a course, and it is simplified.
 - Wave 10, package I (1.7.0 on 2026-12-28): circuits and refunds (SKA-023), and protocol 1.2. The account and the receipt are sealed for the team key, and a new key deletes them. A vector file must not hold a high-entropy `*_key` value: the secret scan reads every branch.
+- Wave 11 (1.8.0 on 2026-12-28): the review of wave 10 (SKA-025), optional name and address (SKA-024), link of the own result (SKA-026), stored ranking (SKA-027), AGPL-3.0-only and the tunnel profile (SKA-028).
 
-*Last updated: 2026-12-28 — SKA-024 is next, before the first tester joins: an optional name, and addresses that admins see only by choice. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*
+*Last updated: 2026-12-28 — next: skadi-web 1.8.0 with the contract of 1.8.0, one passing mutation dispatch (SKA-016), then the move of the repository to MidgardApps.*

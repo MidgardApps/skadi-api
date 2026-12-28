@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from skadi.models import Base, Key, TeamRef, UserRef
+from skadi.models import Base, Key, TeamRef, UserRef, of_member
 
 
 class ResultName(Base):
@@ -44,6 +44,21 @@ class Result(Base):
     category_rank: Mapped[int | None]
     category: Mapped[str]
     finishers: Mapped[int | None]
+    # A page that the athlete chose to show with the result. The server never opens it.
+    link: Mapped[str | None]
     # False while the athlete or an admin has to check a match.
     confirmed: Mapped[bool]
     created_at: Mapped[datetime]
+
+
+class ResultRefusal(Base):
+    """Somebody deleted the result of an athlete, so no list brings it back. Typing one works."""
+
+    __tablename__ = "result_refusals"
+    __table_args__ = (of_member(),)
+
+    team_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    race_id: Mapped[UUID] = mapped_column(
+        ForeignKey("races.id", ondelete="CASCADE"), primary_key=True, index=True
+    )

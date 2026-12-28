@@ -109,4 +109,15 @@ The backlog is [docs/issues.yml](docs/issues.yml), and the notes for the next co
 
 ## License
 
-GPL-3.0-only. See [LICENSE](LICENSE).
+Copyright (C) 2026 Nuno Monteiro (MidgardApps)
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General
+Public License as published by the Free Software Foundation, version 3 of the License. It is distributed in the
+hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the [GNU Affero General Public License](LICENSE) for more details.
+
+Whoever runs a changed version for other people must offer them its source code (section 13). The link at the
+bottom of every page of skadi-web does that. Versions up to 1.7.1 were published under GPL-3.0-only and keep that
+licence.
+
+SPDX-License-Identifier: AGPL-3.0-only

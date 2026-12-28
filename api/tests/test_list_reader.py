@@ -1,7 +1,7 @@
 """Read the lists of each site."""
 
 from list_kit import Web, read, record_index, record_list, runner, trail_list, who
-from skadi.lists.reader import Reading
+from skadi.lists.visits import Reading
 
 RECORD = "https://recordepessoal.pt/resultados"
 TRAIL = "https://trilhoperdido.com/classificacoes/trail"

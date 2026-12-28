@@ -1,10 +1,18 @@
 """When the sealed document of a refund ends, and what stays."""
 
 from datetime import timedelta
+from uuid import UUID
+
+import pytest
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
 from log import check, read_log
 from refund import ask, decide, document, listed, opened, request
 from scene import Scene
+from skadi.refunds import keep
+from skadi.refunds.models import RefundDocument
+from skadi.vault.audit import lock_athlete
 
 
 def _fields(scene: Scene) -> list[list[str]]:
@@ -51,3 +59,28 @@ def test_a_new_team_key_asks_for_the_document_again(scene: Scene) -> None:
     assert b"key_changed" in athlete.put_json(path, old, 409)
     athlete.put_json(path, document(scene, ident, 1850), 200)
     assert opened(scene, refund, key).startswith(b'{"fields"')
+
+
+def test_a_document_that_arrives_during_the_cleaning_stays(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The athlete sends it again between the search and the lock."""
+    ask(scene)
+    scene.town.pass_time(days=181)
+    real = lock_athlete
+
+    def sent_again(db: Session, athlete_id: UUID) -> None:
+        """Store a new date from another connection, and then lock."""
+        with scene.town.app.sessions() as other:
+            other.execute(
+                update(RefundDocument).values(delete_at=scene.town.app.now() + timedelta(days=180))
+            )
+            other.commit()
+        real(db, athlete_id)
+
+    monkeypatch.setattr(keep, "lock_athlete", sent_again)
+    with scene.town.app.sessions() as db:
+        keep.expire_documents(scene.town.app, db)
+        db.commit()
+    scene.athlete.person.sign_in()
+    assert _fields(scene) == [["holder", "iban"]]

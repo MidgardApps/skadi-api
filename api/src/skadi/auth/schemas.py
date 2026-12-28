@@ -11,10 +11,10 @@ from skadi.teams.queries import TeamSummary
 
 
 class Registration(Body):
-    """A new account."""
+    """A new account. Without an alias it gets a neutral label, such as "Atleta 48213"."""
 
     email: Address
-    alias: Line
+    alias: Line | None = None
     password: Password
 
 
@@ -70,9 +70,9 @@ class Refresh(Body):
 
 
 class AccountChange(Body):
-    """What people may change about themselves."""
+    """What people may change about themselves. Null takes the alias back."""
 
-    alias: Line
+    alias: Line | None
 
 
 class Tokens(BaseModel):
@@ -95,6 +95,8 @@ class Me(BaseModel):
     id: UUID
     email: str
     alias: str
+    # False while the alias is only a label.
+    alias_chosen: bool
     teams: list[TeamSummary]
     # Browsers send it as X-CSRF-Token with every change.
     csrf_token: str

@@ -28,6 +28,18 @@ class Entry(Body):
     finishers: Rank | None = None
 
 
+# A plain name of a public site. The server stores it and never opens it.
+_HOST = r"([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(:\d{1,5})?"
+_REST = r"([/?#][^\s\p{C}<>\"\\]*)?"
+Link = Annotated[str, Field(max_length=500, pattern=f"^https://{_HOST}{_REST}$")]
+
+
+class OwnEntry(Entry):
+    """The own result, with an optional page about it. Leaving the page out removes it."""
+
+    link: Link | None = None
+
+
 class MatchedEntry(Entry):
     """A row of a result list that the browser of an admin matched to an athlete."""
 
@@ -53,6 +65,7 @@ class ResultView(BaseModel):
     category_rank: int | None
     category: str
     finishers: int | None
+    link: str | None
     confirmed: bool
 
 
@@ -88,5 +101,6 @@ def result_view(row: Result, user: User) -> ResultView:
         category_rank=row.category_rank,
         category=row.category,
         finishers=row.finishers,
+        link=row.link,
         confirmed=row.confirmed,
     )

@@ -31,7 +31,7 @@ def test_a_disabled_account_is_signed_out_until_it_is_enabled(town: Town) -> Non
 def test_wrong_commands_are_refused(town: Town) -> None:
     """An unknown address or word changes nothing."""
     with pytest.raises(SystemExit, match="usage"):
-        console.run(town.app, ["invite", "rita@example.org"])
+        console.run(town.app, ["invite"])
     with pytest.raises(SystemExit, match="no account"):
         console.run(town.app, ["disable", "rita@example.org"])
 

@@ -1,5 +1,6 @@
 """Which pages the worker may read, and how."""
 
+import time
 from collections.abc import Callable
 
 import httpx
@@ -13,7 +14,9 @@ LIST = "https://recordepessoal.pt/resultados?class=1"
 type Reply = Callable[[httpx.Request], httpx.Response]
 
 
-def _pages(answer: Reply, robots: str = "") -> tuple[Pages, list[str]]:
+def _pages(
+    answer: Reply, robots: str = "", clock: Callable[[], float] = time.monotonic
+) -> tuple[Pages, list[str]]:
     """Return a reader of made-up sites, and what it asked for."""
     asked: list[str] = []
 
@@ -25,7 +28,7 @@ def _pages(answer: Reply, robots: str = "") -> tuple[Pages, list[str]]:
         return answer(request)
 
     client = httpx.Client(transport=httpx.MockTransport(reply))
-    return Pages(client, pause=0), asked
+    return Pages(client, pause=0, clock=clock), asked
 
 
 @pytest.mark.parametrize(
@@ -53,6 +56,18 @@ def test_a_page_is_read_over_https_and_the_rules_once() -> None:
     pages, asked = _pages(lambda _request: httpx.Response(200, text="olá"))
     assert [pages.read(LIST.replace("https", "http")), pages.read(LIST)] == ["olá", "olá"]
     assert asked == ["https://recordepessoal.pt/robots.txt", LIST, LIST]
+
+
+def test_the_rules_are_read_again_after_a_day() -> None:
+    """A worker runs for weeks, and a site can close meanwhile."""
+    now = [0.0]
+    pages, asked = _pages(lambda _request: httpx.Response(200), clock=lambda: now[0])
+    for now[0] in (0.0, 86_399.0, 86_400.0):
+        pages.read(LIST)
+    assert asked == ["https://recordepessoal.pt/robots.txt", LIST, LIST] + [
+        "https://recordepessoal.pt/robots.txt",
+        LIST,
+    ]
 
 
 def test_robots_are_followed() -> None:

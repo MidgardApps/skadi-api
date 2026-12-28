@@ -576,30 +576,27 @@ milestones:
           score, accepting one more line to keep in step when a test starts reading a new file.
         overview:
           problem: >-
-            The first dispatch on main failed on `api/mutants/openapi.json` (fixed in #58). The next one
-            failed in every shard on `api/mutants/Dockerfile`, read by tests/test_unhandled.py. The fix is
-            on the branch `feature-mutmut-dockerfile`, which stays open without a pull request: its local
-            gate cannot pass on this machine yet. Docker Desktop's window process crashes and takes the
-            engine down, and on the host Docker engine the Trivy container of the pinned containerdevops
-            script cannot download its database through the home router. containerdevops#384 asks for a
-            Trivy cache volume and caller-set docker run options.
+            The first two dispatches on main failed because a file was not in the copy. The run of
+            2026-12-28 measured, but the part `auth` met the limit of 240 minutes, and six modules that came
+            later (circuits, league, lists, middleware, paging, refunds) were in no part, so nobody measured
+            them and nothing said so.
           goal: >-
-            The branch merges after a green local gate, and one dispatch of `mutation-python.yml` passes
-            every shard and the gate job.
+            Every module is in one part, and one dispatch of `mutation-python.yml` passes every part and the
+            gate job.
         acceptance_criteria:
           - "`also_copy` lists every file the tests read from api/ (alembic, alembic.ini, Dockerfile, openapi.json) and ../protocol"
+          - A test fails when a module of api/src is in no part, or in two
           - One dispatch of `mutation-python.yml` on main passes all shards and the gate (PY-TEST-005)
           - The local gate passes before the push that opens the pull request (CI-008)
         guardrail_refs: [PY-TEST-005, CI-008]
         tasks:
           - id: SKA-016-T1
             status: open
-            title: Pass the local gate on feature-mutmut-dockerfile, then open, merge, and dispatch
+            title: Pass one dispatch with every part and the gate
             instructions:
               files:
                 - api/pyproject.toml
             verification:
-              - sh scripts/check-ci-local.sh ends with check-ci-local passed, on Docker Desktop or on the host engine once it reaches the Trivy mirror
               - The dispatched mutation-python run passes every shard and the gate
           - id: SKA-016-T2
             status: done
@@ -610,6 +607,12 @@ milestones:
                 - docs/pins.yml
             verification:
               - The local gate passes on the host Docker engine with the caller-set docker run options
+          - id: SKA-016-T3
+            status: done
+            title: Cut auth into three parts, add the missing modules, and check the list
+            instructions:
+              files: [.github/workflows/mutation-python.yml, api/tests/test_mutation_parts.py]
+            verification: [tests/test_mutation_parts.py passes]
 
       - id: SKA-017
         status: done
@@ -719,7 +722,7 @@ milestones:
               - The restore table of docs/production.md has its first row
 
       - id: SKA-020
-        status: open
+        status: done
         title: Give a team an owner, sections with their own admins, and an optional shown profile
         overview:
           problem: >-
@@ -754,7 +757,7 @@ milestones:
               files: [api/src/skadi/teams/profile_routes.py, api/src/skadi/teams/photo.py]
             verification: [tests/test_team_profiles.py and tests/test_photos.py pass]
           - id: SKA-020-T3
-            status: open
+            status: done
             title: Make teams.owner_id required, after every deployment runs 1.4.0 or later
             instructions:
               files: [api/alembic/versions, api/src/skadi/teams/queries.py]
@@ -884,13 +887,13 @@ milestones:
         guardrail_refs: [APP-TENANT-001, APP-HTTP-004, SQL-MIG-001, SQL-MIG-003]
         tasks:
           - id: SKA-024-T1
-            status: open
+            status: done
             title: Accept an account without an alias, and give it a neutral label
             instructions:
               files: [api/src/skadi/auth/models.py, api/src/skadi/auth/schemas.py, api/src/skadi/auth/accounts.py, api/src/skadi/auth/console.py, api/alembic/versions]
             verification: [sh scripts/check-ci-local.sh]
           - id: SKA-024-T2
-            status: open
+            status: done
             title: Show the address of a member to the admins only after the member agrees
             instructions:
               files: [api/src/skadi/teams/member_routes.py, api/src/skadi/teams/profile_routes.py, api/src/skadi/teams/models.py, api/alembic/versions]
@@ -901,6 +904,131 @@ milestones:
             instructions:
               files: [docs/tester-notice.md, docs/production.md]
             verification: [A person who did not write the text reads it before the first tester gets it]
+
+      - id: SKA-025
+        status: done
+        title: Correct what the reader of result lists loses, repeats, and says
+        overview:
+          problem: >-
+            One page that failed discarded the results of every other list of the race. A match that somebody
+            deleted came back at the next reading. A race whose results are only on a site that may not be read
+            gave no notice. A bib or a club can have the form of an age group, and such a code reached the
+            model. The app offered buttons to the admins of a section that the API refused.
+          goal: The reader keeps what it found, respects a refusal, and says when somebody has to act.
+        decision: >-
+          In the context of lists that come from several sites, facing pages that fail and matches that a person
+          rejects, we decided to store what was read before the job fails, and to remember a refusal for the
+          team, the race, and the athlete, to achieve results that only improve, accepting one more table and
+          that an unusual age group is not shown to the model.
+        acceptance_criteria:
+          - A failed page is tried again, and the other lists of the race keep their results
+          - A deleted match does not return, and a person can still type the result
+          - A code reaches the model only when it is a known age group in two rows or more
+          - An admin of a section decides on the matches of that section, and gets 404 for any other
+          - A number of finishers is shown only when the whole list was read
+        guardrail_refs: [PY-TEST-001, APP-TENANT-001, SQL-MIG-001, SQL-MIG-003]
+        tasks:
+          - id: SKA-025-T1
+            status: done
+            title: Keep the other lists, remember a refusal, and tell the leads
+            instructions:
+              files: [api/src/skadi/lists, api/src/skadi/results/match_routes.py, api/alembic/versions/r0018_result_refusals.py]
+            verification: [tests/test_list_failures.py and tests/test_result_refusals.py pass]
+          - id: SKA-025-T2
+            status: done
+            title: Show the model only known age groups
+            instructions:
+              files: [api/src/skadi/lists/mask.py, api/tests/list_cases.json]
+            verification: [tests/test_list_mask.py and tests/test_list_cases.py pass]
+          - id: SKA-025-T3
+            status: done
+            title: Check again after the lock in refunds and merges, and read every scan of a photo
+            instructions:
+              files: [api/src/skadi/refunds/keep.py, api/src/skadi/catalog/merge.py, api/src/skadi/teams/photo.py]
+            verification: [sh scripts/check-ci-local.sh]
+
+      - id: SKA-026
+        status: done
+        title: Let an athlete link the own result
+        overview:
+          problem: A result in the app has no way to its proof, such as the page of the organiser.
+          goal: An athlete can add one link to the own result, and the team can open it.
+        decision: >-
+          In the context of results that a team compares, facing links that lead anywhere, we decided to store
+          one https address that the athlete types and never to open it on the server, to achieve a proof
+          without a new way into the network, accepting that a link can stop working.
+        acceptance_criteria:
+          - Only the athlete sets and removes the link
+          - An address without https, with a user or password, with a number as its host, or over 500 characters is refused
+        guardrail_refs: [APP-TENANT-001, APP-HTTP-004]
+        tasks:
+          - id: SKA-026-T1
+            status: done
+            title: Store the link with the own result
+            instructions:
+              files: [api/src/skadi/results, api/alembic/versions/r0019_own_choices.py]
+            verification: [tests/test_result_link.py passes]
+
+      - id: SKA-027
+        status: done
+        title: Keep the ranking of a team in the database
+        overview:
+          problem: >-
+            Every page of the ranking scored every race of the calendar in the process, because the score comes
+            from the settings of the team.
+          goal: The filter, the order, and the page of the ranking run in SQL (APP-SQL-003).
+        decision: >-
+          In the context of a score that depends on settings, votes, ratings, history, season, home, and
+          catalog, facing a calculation at every read, we decided to store the scores of a team with a
+          fingerprint of the rows they came from, to achieve reads that need no calculation and cannot miss a
+          change that a route forgot to announce, accepting one short query over these tables at every read.
+        acceptance_criteria:
+          - The stored ranking equals the calculation in the process for every filter and page
+          - A change of any input, and a new day, give a new score at the next read
+          - The preview of unsaved settings reads at most 500 races
+        guardrail_refs: [APP-SQL-003, SQL-MIG-001, SQL-MIG-003]
+        tasks:
+          - id: SKA-027-T1
+            status: done
+            title: Store the scores, and calculate them only after a change
+            instructions:
+              files: [api/src/skadi/scoring/stored.py, api/src/skadi/scoring/ranked.py, api/alembic/versions/r0021_race_scores.py]
+            verification: [tests/test_stored_ranking.py passes]
+
+      - id: SKA-028
+        status: done
+        title: Publish the service under AGPL-3.0-only, and open its address only on request
+        overview:
+          problem: >-
+            Under GPL-3.0-only somebody can run a changed version for other people and keep the changes. The
+            production stack started its tunnel at once, so an installation opened the address.
+          goal: >-
+            Whoever uses the service over a network can get its source, and an operator decides when people can
+            reach it.
+        decision: >-
+          In the context of a service that people use over a network, facing changed versions whose source
+          nobody sees, we decided AGPL-3.0-only from 1.8.0 on and a tunnel behind a Compose profile, to achieve
+          that improvements stay public and nothing opens by accident, accepting that a company with a policy
+          against the AGPL cannot use it.
+        acceptance_criteria:
+          - LICENSE is the text of the Free Software Foundation, byte for byte, and reuse lint passes
+          - The deny list keeps every entry of the org list, and the licence gates of CI and of a release pass
+          - Without the profile internet no tunnel exists, and every other service is healthy
+          - No answer redirects to http
+        guardrail_refs: [SC-LIC-001, SC-LIC-003, SC-LIC-004, SC-LIC-005, APP-HTTP-007]
+        tasks:
+          - id: SKA-028-T1
+            status: done
+            title: Change the licence in every place, and check it before a tag
+            instructions:
+              files: [LICENSE, REUSE.toml, api/pyproject.toml, api/Dockerfile, scripts/check-licenses.sh, .github/workflows/ci.yml]
+            verification: [sh scripts/check-licenses.sh]
+          - id: SKA-028-T2
+            status: done
+            title: Put the tunnel behind a profile, and correct the runbook
+            instructions:
+              files: [docker-compose.prod.yml, docs/production.md, scripts/check-production.sh]
+            verification: [sh scripts/check-production.sh]
 
       - id: PYDEVOPS-002
         status: open
