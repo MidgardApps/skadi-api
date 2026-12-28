@@ -4,6 +4,7 @@ from skadi.auth import models as auth
 from skadi.catalog import models as catalog
 from skadi.history import models as history
 from skadi.jobs import models as jobs
+from skadi.league import models as league
 from skadi.models import Base
 from skadi.notices import models as notices
 from skadi.results import models as results
@@ -18,6 +19,7 @@ TABLE_MODULES = (
     catalog,
     history,
     jobs,
+    league,
     notices,
     results,
     scoring,

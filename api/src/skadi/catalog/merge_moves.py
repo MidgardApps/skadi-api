@@ -12,6 +12,7 @@ from skadi.catalog.merge_rows import move_results, move_votes
 from skadi.catalog.merge_twins import Twins
 from skadi.catalog.models import Race, RaceChange
 from skadi.deps import Context
+from skadi.league.keep import move_runs
 from skadi.notices.models import Notice
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.drops import drop, lock_envelopes
@@ -97,6 +98,7 @@ def move_children(app: Context, db: Session, gone: Race, kept: Race, mapping: Tw
     _remap(app, db, moved, mapping, facts)
     move_votes(db, gone.id, kept.id)
     move_results(db, gone.id, kept.id)
+    move_runs(db, gone.id, kept.id)
     for row in lock_envelopes(
         db, db.scalars(select(Envelope.id).where(Envelope.race_id == gone.id))
     ):

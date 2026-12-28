@@ -5,7 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-28
+
+### Added
+
+- The league of a team, which a member joins and leaves at any time. Leaving deletes the runs. Trainings and
+  races have boards of their own: distance, climb, the fastest kilometre, 5 km, 10 km, half marathon, and
+  marathon, other road races, trails by length, the longest run, the number of runs, weeks in a row, and the
+  steepest run. They are for all time, a year, or a month, and for the team or a section.
+- A device sends the day, the surface, the distance, the climb, and the times of a training, and nothing else. A
+  race also brings a simplified course, and only for somebody who signed up, on its day, near its place, and
+  with its length. A confirmed result wins over the time of the watch.
+- An admin takes an impossible run out of the boards, with a reason that the athlete reads.
 
 ## [1.5.0] - 2026-12-28
 

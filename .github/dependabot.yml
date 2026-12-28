@@ -78,7 +78,7 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
     ignore:
-      # reason: PY-RUN-003 pins Python 3.13. A newer one moves the gates, mypy, and the image together.
+      # reason: PY-RUN-003 pins Python 3.13 until its review in 2027-04.
       - dependency-name: python
         versions: [">=3.14"]
     groups:
@@ -90,10 +90,8 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
-    ignore:
-      # reason: a new major cannot read the volume of the old one. It needs a dump, a restore, and a runbook.
-      - dependency-name: postgres
-        versions: [">=19"]
+    # A new major of Postgres cannot read the volume of the old one. Do not merge one from here: it
+    # needs a dump, a restore, and a runbook first.
     groups:
       security-updates:
         applies-to: security-updates

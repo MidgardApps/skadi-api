@@ -10,6 +10,10 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 > **O que guardamos:** o teu e-mail, o nome que escolheres, as equipas, as provas em que te inscreves, os teus
 > resultados, votos e boleias. O administrador do servidor consegue ver estes dados.
 >
+> **Se entrares na liga da equipa** (é opcional): o ficheiro da corrida é lido no teu dispositivo e não sai de lá.
+> De um treino guardamos só o dia, o piso, a distância, a subida e os tempos. De uma prova guardamos também o
+> mapa. Ao saíres da liga, tudo isto é apagado.
+>
 > **O que não conseguimos ler:** os dados do teu cofre (nome completo, documento, data de nascimento, contactos
 > e o resto). São cifrados no teu dispositivo. Só os administradores da equipa os abrem, para a prova que tu
 > escolheres e até ao prazo que vês. Se perderes a frase do cofre, ninguém a recupera.

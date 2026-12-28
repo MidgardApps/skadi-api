@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, MetaData, Text
+from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, MetaData, Text
 from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
@@ -30,3 +30,10 @@ class Base(DeclarativeBase):
         str: Text,
         datetime: DateTime(timezone=True),
     }
+
+
+def of_member() -> ForeignKeyConstraint:
+    """Tie a row with `team_id` and `user_id` to the membership, so leaving the team deletes it."""
+    return ForeignKeyConstraint(
+        ["team_id", "user_id"], ["memberships.team_id", "memberships.user_id"], ondelete="CASCADE"
+    )
