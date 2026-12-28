@@ -162,12 +162,12 @@ def read_columns(connection: Db) -> list[Column]:
 
 
 def read_links(connection: Db) -> dict[tuple[str, str], tuple[str, str]]:
-    """Map each foreign key column to the column that it points to."""
+    """Map each column of a foreign key, also of a composite one, to the column it points to."""
     rows = connection.execute(
         "SELECT c.conrelid::regclass::text, a.attname, c.confrelid::regclass::text, p.attname "
-        "FROM pg_constraint c "
-        "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1] "
-        "JOIN pg_attribute p ON p.attrelid = c.confrelid AND p.attnum = c.confkey[1] "
+        "FROM pg_constraint c CROSS JOIN unnest(c.conkey, c.confkey) AS pair (own, other) "
+        "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = pair.own "
+        "JOIN pg_attribute p ON p.attrelid = c.confrelid AND p.attnum = pair.other "
         "WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace"
     )
     return {(str(t), str(n)): (str(p), str(k)) for t, n, p, k in rows}

@@ -16,6 +16,7 @@ from skadi.notices.notify import notify
 from skadi.season.ledger import share_cost
 from skadi.season.models import TeamRace
 from skadi.season.queries import entries, find_entry, get_entry, people
+from skadi.season.section_rules import check_section
 from skadi.season.terms import TermsBody, apply_terms, check_terms
 from skadi.season.views import (
     EnrollmentView,
@@ -25,8 +26,8 @@ from skadi.season.views import (
     runner,
     terms,
 )
-from skadi.teams.access import Access, Admin, Member
-from skadi.teams.queries import lock_team, members_with
+from skadi.teams.access import Access, Lead, Member
+from skadi.teams.queries import audience, lock_team
 from skadi.vault.drops import close
 from skadi.vault.sharing import sharing_of
 
@@ -83,13 +84,14 @@ def _show(app: App, db: Db, access: Access, entry: TeamRace, race: Race) -> Seas
 
 
 @router.put("/{race_id}")
-def decide(race_id: UUID, body: TermsBody, access: Admin, app: App, db: Db) -> SeasonRace:
+def decide(race_id: UUID, body: TermsBody, access: Lead, app: App, db: Db) -> SeasonRace:
     """Add a race to the season, or change its terms."""
     team_id = access.team.id
     lock_team(db, team_id)
     race = get_race(db, team_id, race_id)
     check_terms(body, race)
     entry = find_entry(db, team_id, race_id)
+    check_section(db, access, entry, body)
     if entry is None:
         entry = TeamRace(team_id=team_id, race_id=race_id, created_at=app.now())
         db.add(entry)
@@ -101,18 +103,19 @@ def decide(race_id: UUID, body: TermsBody, access: Admin, app: App, db: Db) -> S
         for row, _ in sorted(people(db, [entry.id]), key=lambda pair: pair[1].id):
             close(app, db, row.id, "revoked", access.user.id)
     if body.stage == "selected":
-        others = [row.user_id for row in members_with(db, team_id)]
-        others.remove(access.user.id)
-        notify(db, app.now(), others, "race_selected", team_id, race_id)
+        others = {row.user_id for row in audience(db, team_id, entry.section_id)}
+        others.discard(access.user.id)
+        notify(db, app.now(), sorted(others), "race_selected", team_id, race_id)
     db.commit()
     return _show(app, db, access, entry, race)
 
 
 @router.delete("/{race_id}", status_code=204)
-def forget(race_id: UUID, access: Admin, db: Db) -> None:
+def forget(race_id: UUID, access: Lead, db: Db) -> None:
     """Take a race out of the season when nobody goes."""
     lock_team(db, access.team.id)
     entry, _ = get_entry(db, access.team.id, race_id)
+    access.require(entry.section_id)
     if any(row.status != "cancelled" for row, _ in people(db, [entry.id])):
         raise ApiError(409, "has_runners", "Ainda há atletas inscritos nesta prova.")
     db.delete(entry)

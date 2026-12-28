@@ -31,6 +31,8 @@ class Terms(BaseModel):
     priority: int
     quality: int
     notes: str
+    # Empty for a race of the whole team.
+    section_id: UUID | None
 
 
 class EnrollmentView(BaseModel):
@@ -106,6 +108,7 @@ def terms(entry: TeamRace, facts: Facts) -> Terms:
         priority=entry.priority,
         quality=entry.quality,
         notes=entry.notes,
+        section_id=entry.section_id,
     )
 
 

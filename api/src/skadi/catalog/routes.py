@@ -19,7 +19,7 @@ from skadi.errors import ApiError, not_found
 from skadi.paging import NEXT_HEADER, Paging, Position, encode
 from skadi.results.models import Result
 from skadi.season.queries import find_entry
-from skadi.teams.access import Admin, Member
+from skadi.teams.access import Admin, Lead, Member
 from skadi.teams.queries import lock_team
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/races", tags=["races"])
@@ -57,7 +57,7 @@ def list_races(
 
 
 @router.post("", status_code=201)
-def add_race(body: CustomRace, access: Admin, app: App, db: Db) -> RaceView:
+def add_race(body: CustomRace, access: Lead, app: App, db: Db) -> RaceView:
     """Add a race that the calendar does not have."""
     race = Race(team_id=access.team.id, withdrawn=False)
     race.describe(to_facts(body), app.now())

@@ -161,6 +161,10 @@ jobs:
         DELETE /api/v1/me/questions/{question_id}: a question needs a vault and keys, so pytest covers it
         PUT /api/v1/teams/{team_id}/members/{user_id}: the list of members shows the identifier, no GET shows one member
         DELETE /api/v1/teams/{team_id}/members/{user_id}: same
+        PUT /api/v1/teams/{team_id}/sections/{section_id}: the list of sections shows the identifier
+        DELETE /api/v1/teams/{team_id}/sections/{section_id}: same
+        PUT /api/v1/teams/{team_id}/sections/{section_id}/members/{user_id}: the list of its members shows the identifier
+        DELETE /api/v1/teams/{team_id}/sections/{section_id}/members/{user_id}: same
         DELETE /api/v1/teams/{team_id}/invitations/{invitation_id}: the list of invitations shows the identifier
         PATCH /api/v1/teams/{team_id}/enrollments/{enrollment_id}: the list of enrollments shows the identifier
         DELETE /api/v1/teams/{team_id}/trips/{trip_id}: the list of trips shows the identifier

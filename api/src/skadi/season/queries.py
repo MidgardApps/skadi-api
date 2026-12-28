@@ -20,6 +20,12 @@ def find_entry(db: Session, team_id: UUID, race_id: UUID) -> TeamRace | None:
     return row
 
 
+def section_of(db: Session, team_id: UUID, race_id: UUID) -> UUID | None:
+    """Return the section of a race. Empty also when the race is not in the season."""
+    entry = find_entry(db, team_id, race_id)
+    return entry.section_id if entry else None
+
+
 def get_entry(db: Session, team_id: UUID, race_id: UUID) -> tuple[TeamRace, Race]:
     """Return a race in the season of a team."""
     entry = find_entry(db, team_id, race_id)
@@ -28,16 +34,20 @@ def get_entry(db: Session, team_id: UUID, race_id: UUID) -> tuple[TeamRace, Race
     return entry, db.get_one(Race, race_id)
 
 
-def entries(db: Session, team_id: UUID, first: date, last: date) -> list[Row[TeamRace, Race]]:
-    """List the races of a season by date, without the dropped ones."""
-    rows = db.execute(
+def entries(
+    db: Session, team_id: UUID, first: date, last: date, section_id: UUID | None = None
+) -> list[Row[TeamRace, Race]]:
+    """List the races of a season by date, without the dropped ones, also of one section."""
+    found = (
         select(TeamRace, Race)
         .join(Race, Race.id == TeamRace.race_id)
         .where(TeamRace.team_id == team_id, TeamRace.stage != "dropped")
         .where(Race.start_date.between(first, last))
         .order_by(Race.start_date, Race.id)
     )
-    return list(rows)
+    if section_id is not None:
+        found = found.where(TeamRace.section_id == section_id)
+    return list(db.execute(found))
 
 
 def people(db: Session, entry_ids: list[UUID]) -> list[Row[Enrollment, User]]:

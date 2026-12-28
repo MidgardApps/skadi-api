@@ -718,6 +718,48 @@ milestones:
               - A passkey, a push, and the installed app work on a phone
               - The restore table of docs/production.md has its first row
 
+      - id: SKA-020
+        status: done
+        title: Give a team an owner, sections with their own admins, and an optional shown profile
+        overview:
+          problem: >-
+            Any admin of a team can end any other admin. A team with road and trail runners has one list of
+            admins for both. Members know each other only by alias.
+          goal: >-
+            A team has one owner, each section has its admins, and a member can show a name and a photo and
+            take them back.
+        decision: >-
+          In the context of a team that has several groups of runners, facing admins who should decide only
+          about their group, we decided to add sections with admins who have no copy of the team key, to
+          achieve the smallest rights that run a race, accepting that somebody who enrolls athletes with
+          their personal data still has to be an admin of the whole team until the protocol has keys for
+          sections.
+        acceptance_criteria:
+          - Only the owner ends another admin, passes the team on, or deletes it
+          - An admin of a section gets 403 for a race of another section, and for every envelope
+          - Nothing is stored before a member accepts the text, and taking it back deletes the name and the photo
+          - A photo with metadata is refused
+        guardrail_refs: [APP-TENANT-001, APP-TENANT-002, SQL-MIG-001, SQL-MIG-003, SQL-MIG-005]
+        tasks:
+          - id: SKA-020-T1
+            status: done
+            title: Owner and sections
+            instructions:
+              files: [api/src/skadi/teams/access.py, api/src/skadi/teams/section_routes.py, api/src/skadi/teams/owner_routes.py]
+            verification: [tests/test_team_owner.py, tests/test_sections.py, and tests/test_section_races.py pass]
+          - id: SKA-020-T2
+            status: done
+            title: Shown name and photo
+            instructions:
+              files: [api/src/skadi/teams/profile_routes.py, api/src/skadi/teams/photo.py]
+            verification: [tests/test_team_profiles.py and tests/test_photos.py pass]
+          - id: SKA-020-T3
+            status: open
+            title: Make teams.owner_id required
+            instructions:
+              steps: [Add a migration after every deployment runs 1.4.0 or later, and drop owner_of]
+            verification: [Alembic check finds no difference]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

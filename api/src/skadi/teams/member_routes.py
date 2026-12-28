@@ -11,10 +11,10 @@ from skadi.auth.models import User
 from skadi.deps import App, Db
 from skadi.errors import not_found
 from skadi.fields import Body
-from skadi.teams.access import Admin, Member
-from skadi.teams.closing import require_other_admin
+from skadi.teams.access import Access, Admin, Member, owner_only
+from skadi.teams.closing import hand_over
 from skadi.teams.models import Membership
-from skadi.teams.queries import Role, lock_team
+from skadi.teams.queries import Role, lock_team, owner_of
 from skadi.vault.team_keys import member_left, retire
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
@@ -28,6 +28,7 @@ class MemberView(BaseModel):
     role: str
     joined_at: datetime
     email: str | None
+    owner: bool
 
 
 class RoleChange(Body):
@@ -45,7 +46,7 @@ def members(access: Member, db: Db) -> list[MemberView]:
         .where(Membership.team_id == access.team.id)
         .order_by(User.alias)
     )
-    admin = access.role == "admin"
+    admin, owner = access.role == "admin", owner_of(db, access.team)
     return [
         MemberView(
             user_id=user.id,
@@ -53,6 +54,7 @@ def members(access: Member, db: Db) -> list[MemberView]:
             role=row.role,
             joined_at=row.joined_at,
             email=user.email if admin else None,
+            owner=user.id == owner,
         )
         for row, user in rows
     ]
@@ -67,12 +69,20 @@ def _membership(db: Db, team_id: UUID, user_id: UUID) -> Membership:
     return row
 
 
+def _end_admin(db: Db, access: Access, user_id: UUID) -> None:
+    """Check that the caller may take the rights of an admin away. An owner passes the team on."""
+    db.refresh(access.team)
+    if access.user.id not in (user_id, owner_of(db, access.team)):
+        raise owner_only()
+    hand_over(db, access.team.id, user_id)
+
+
 @router.put("/teams/{team_id}/members/{user_id}", status_code=204)
 def change_role(user_id: UUID, body: RoleChange, access: Admin, app: App, db: Db) -> None:
     """Change what a member may do."""
     row = _membership(db, access.team.id, user_id)
     if row.role == "admin" and body.role != "admin":
-        require_other_admin(db, access.team.id, user_id)
+        _end_admin(db, access, user_id)
         retire(app, db, access.team.id)
     row.role = body.role
     db.commit()
@@ -85,7 +95,7 @@ def remove_member(user_id: UUID, access: Member, app: App, db: Db) -> None:
         raise not_found()
     row = _membership(db, access.team.id, user_id)
     if row.role == "admin":
-        require_other_admin(db, access.team.id, user_id)
+        _end_admin(db, access, user_id)
     member_left(app, db, access.team.id, user_id, row.role)
     db.delete(row)
     db.commit()

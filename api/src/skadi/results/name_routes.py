@@ -12,7 +12,7 @@ from skadi.deps import Db
 from skadi.fields import Body, Line
 from skadi.results.models import ResultName
 from skadi.season.queries import get_entry, people
-from skadi.teams.access import Admin
+from skadi.teams.access import Lead
 
 router = APIRouter(prefix="/api/v1", tags=["results"])
 
@@ -53,9 +53,10 @@ def put_names(body: Names, caller: Caller, db: Db) -> None:
 
 
 @router.get("/teams/{team_id}/season/{race_id}/wanted")
-def wanted(race_id: UUID, access: Admin, db: Db) -> list[Wanted]:
+def wanted(race_id: UUID, access: Lead, db: Db) -> list[Wanted]:
     """List who to look for in the results of a race."""
     entry, _ = get_entry(db, access.team.id, race_id)
+    access.require(entry.section_id)
     rows = [(row, user) for row, user in people(db, [entry.id]) if row.status != "cancelled"]
     names = db.scalars(select(ResultName).where(ResultName.user_id.in_([u.id for _, u in rows])))
     known = [(item.user_id, item.name) for item in names]

@@ -26,6 +26,10 @@ class TeamRace(Base):
     team_id: Mapped[TeamRef]
     # No cascade: a race that a team uses cannot be deleted on its own.
     race_id: Mapped[UUID] = mapped_column(ForeignKey("races.id"), index=True)
+    # Empty for a race of the whole team, also after its section is deleted.
+    section_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("sections.id", ondelete="SET NULL"), index=True
+    )
     stage: Mapped[str]
     # Last moment to sign up in the team. It also ends the shared personal data.
     deadline: Mapped[datetime | None]

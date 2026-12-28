@@ -13,7 +13,7 @@ from skadi.deps import Db
 from skadi.season.ledger import athlete_share, price_of
 from skadi.season.models import Enrollment
 from skadi.season.queries import entries, people
-from skadi.teams.access import Admin
+from skadi.teams.access import Lead
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/budget", tags=["season"])
 
@@ -52,9 +52,15 @@ def _total(ident: UUID, name: str, rows: list[Enrollment]) -> Total:
 
 
 @router.get("")
-def budget(access: Admin, db: Db, year: Annotated[int, Query(ge=2000, le=2100)]) -> Budget:
-    """Add up the approved, enrolled, and confirmed enrollments of a year."""
-    races = entries(db, access.team.id, date(year, 1, 1), date(year, 12, 31))
+def budget(
+    access: Lead,
+    db: Db,
+    year: Annotated[int, Query(ge=2000, le=2100)],
+    section_id: UUID | None = None,
+) -> Budget:
+    """Add up the approved, enrolled, and confirmed enrollments of a year, also of one section."""
+    access.require(section_id)
+    races = entries(db, access.team.id, date(year, 1, 1), date(year, 12, 31), section_id)
     by_race: defaultdict[UUID, list[Enrollment]] = defaultdict(list)
     by_person: defaultdict[UUID, list[Enrollment]] = defaultdict(list)
     athletes: dict[UUID, User] = {}

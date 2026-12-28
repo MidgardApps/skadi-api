@@ -16,7 +16,7 @@ from skadi.season.models import Enrollment
 from skadi.season.progress import move
 from skadi.season.queries import get_enrollment, get_entry, people
 from skadi.season.views import EnrollmentView, Payment, Status, enrollment_view
-from skadi.teams.access import Admin
+from skadi.teams.access import Lead
 from skadi.teams.queries import lock_team
 from skadi.vault.audit import lock_athletes
 from skadi.vault.sharing import sharing_of
@@ -44,9 +44,10 @@ class Progress(Body):
 
 
 @router.get("/season/{race_id}/enrollments")
-def enrollments(race_id: UUID, access: Admin, app: App, db: Db) -> list[EnrollmentView]:
+def enrollments(race_id: UUID, access: Lead, app: App, db: Db) -> list[EnrollmentView]:
     """List everybody who signed up for a race."""
     entry, race = get_entry(db, access.team.id, race_id)
+    access.require(entry.section_id)
     facts, now = race.facts, app.now()
     rows = people(db, [entry.id])
     sharing = sharing_of(db, [row.id for row, _ in rows])
@@ -55,11 +56,12 @@ def enrollments(race_id: UUID, access: Admin, app: App, db: Db) -> list[Enrollme
 
 @router.patch("/enrollments/{enrollment_id}")
 def change(
-    enrollment_id: UUID, body: EnrollmentChange, access: Admin, app: App, db: Db
+    enrollment_id: UUID, body: EnrollmentChange, access: Lead, app: App, db: Db
 ) -> EnrollmentView:
     """Change the state, the costs, or the bib number."""
     lock_team(db, access.team.id)
     row, entry = get_enrollment(db, access.team.id, enrollment_id)
+    access.require(entry.section_id)
     race, sent = db.get_one(Race, entry.race_id), body.model_fields_set
     if body.status is not None:
         move(app, db, access, race, row, body.status)
@@ -78,7 +80,7 @@ def change(
 
 
 @router.post("/enrollments/progress", status_code=204)
-def progress(body: Progress, access: Admin, app: App, db: Db) -> None:
+def progress(body: Progress, access: Lead, app: App, db: Db) -> None:
     """Move several enrollments, or none of them when one cannot move."""
     lock_team(db, access.team.id)
     athletes = select(Enrollment.user_id).where(Enrollment.id.in_(body.enrollment_ids))
@@ -86,6 +88,7 @@ def progress(body: Progress, access: Admin, app: App, db: Db) -> None:
     lock_athletes(db, db.scalars(athletes).all())
     for enrollment_id in sorted(set(body.enrollment_ids)):
         row, entry = get_enrollment(db, access.team.id, enrollment_id)
+        access.require(entry.section_id)
         move(app, db, access, db.get_one(Race, entry.race_id), row, body.status)
         share_cost(row, entry)
     db.commit()
