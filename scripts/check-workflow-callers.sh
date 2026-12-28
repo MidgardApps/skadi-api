@@ -37,7 +37,6 @@ require .github/workflows/ci.yml "python-quality.yml@c062711dfefb96233b34f7ed4cd
 require .github/workflows/ci.yml "uv sync --all-groups --all-extras --no-install-project"
 require .github/workflows/images.yml "container-lint.yml@${CONTAINER}"
 require .github/workflows/images.yml "container-build.yml@${CONTAINER}"
-require .github/workflows/images.yml "container-scan.yml@${CONTAINER}"
 require .github/workflows/images.yml "container-publish.yml@${CONTAINER}"
 require .github/workflows/images.yml "container-compose-smoke.yml@${CONTAINER}"
 require .github/workflows/images.yml "image_name: skadi-api"
@@ -49,4 +48,13 @@ require .github/workflows/ops.yml "common-restore-check.yml@${COMMON}"
 require .github/workflows/rescan.yml "container-published-rescan.yml@${CONTAINER}"
 require .github/workflows/rescan.yml "common-eol-watch.yml@${COMMON}"
 require .github/workflows/rescan.yml "common-deviation-reminder.yml@${COMMON}"
+# DOCKER-SEC-001: every job that builds an image scans it too.
+for file in .github/workflows/images.yml .github/workflows/release.yml; do
+	builds="$(grep -c 'container-build.yml@' "${file}" || true)"
+	scans="$(grep -c '^      scan_local: true$' "${file}" || true)"
+	if [ "${builds}" != "${scans}" ]; then
+		echo "${file} builds ${builds} images and scans ${scans}" >&2
+		exit 1
+	fi
+done
 echo "workflow callers ok"
