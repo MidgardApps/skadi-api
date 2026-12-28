@@ -3,7 +3,7 @@
 import pytest
 
 from log import check, read_log
-from refund import accept, ask, decide, listed, request
+from refund import accept, ask, decide, document, listed, request
 from scene import Scene
 
 
@@ -18,13 +18,25 @@ def test_only_admins_of_the_team_read_and_decide(scene: Scene) -> None:
     ):
         assert athlete.refused(method, path, {"state": "approved"}) == "admin_only"
     assert "sealed" not in athlete.call("GET", "/me/refunds").text
-    ident = refund.rpartition("/")[2]
-    assert stranger.refused("DELETE", f"/me/refunds/{ident}", status=404) == "not_found"
-    other = scene.town.team(stranger)
-    assert stranger.refused("POST", f"{other}/refunds/{ident}/open", status=404) == "not_found"
     assert b"not_found" in stranger.post_json("/me/refunds", request(scene), 404)
     wrong = request(scene, athlete_id=str(stranger.id))
     assert b"not_found" in athlete.post_json("/me/refunds", wrong, 404)
+
+
+def test_an_outsider_reaches_no_request(scene: Scene) -> None:
+    """Neither as its athlete, nor in its team, nor through a team of their own."""
+    refund = ask(scene)
+    ident, stranger = refund.rpartition("/")[2], scene.town.person("Eva")
+    other = scene.town.team(stranger)
+    own = f"/me/refunds/{ident}"
+    assert stranger.refused("DELETE", own, status=404) == "not_found"
+    sealed = document(scene, ident, 1850)
+    assert b"not_found" in stranger.put_json(f"{own}/document", sealed, 404)
+    for path in (refund, f"{other}/refunds/{ident}"):
+        assert stranger.refused("POST", f"{path}/open", status=404) == "not_found"
+        assert stranger.refused("PUT", f"{path}/state", {"state": "paid"}, 404) == "not_found"
+    kept = listed(scene.athlete.person, "/me/refunds")[0]
+    assert (kept.state, kept.fields) == ("requested", ["holder", "iban"])
 
 
 def test_there_has_to_be_something_to_pay(scene: Scene) -> None:
