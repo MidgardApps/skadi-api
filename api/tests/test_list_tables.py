@@ -22,3 +22,12 @@ def test_a_list_without_titles_has_none() -> None:
     assert found is not None
     assert [column.title for column in found.columns] == ["", ""]
     assert table_of("<p>nada</p>") is None
+
+
+def test_a_runner_is_not_a_title() -> None:
+    """A club with the name of a title does not turn the first runner into the titles."""
+    row = f"<tr><td>{runner(1)}</td><td>Geral</td><td>48:10</td></tr>"
+    found = table_of(f"<table>{row}{row}</table>")
+    assert found is not None
+    assert [column.title for column in found.columns] == ["", "", ""]
+    assert len(found.rows) == 2

@@ -1,11 +1,12 @@
 """Which column of a list holds what, from its titles."""
 
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
 from skadi.lists.names import fold
-from skadi.lists.table import Column, Table, flatten, read_rows
+from skadi.lists.table import Cell, Column, Table, flatten, read_rows
 
 # The first title of a list that the table has wins. `resultList.ts` has the same words.
 TITLES: dict[str, tuple[str, ...]] = {
@@ -32,6 +33,7 @@ TITLES: dict[str, tuple[str, ...]] = {
 KNOWN = frozenset(title for titles in TITLES.values() for title in titles)
 
 _HEAD_ROWS = 5
+_VALUE = re.compile(r"\d+(?:[:h]\d{2}.*)?")
 
 
 class ColumnRoles(BaseModel):
@@ -73,14 +75,16 @@ def roles_by_title(columns: list[Column]) -> ColumnRoles | None:
     return ColumnRoles.model_validate({"name": [name], "time": time, **others})
 
 
+def _is_head(row: list[Cell]) -> bool:
+    """Tell whether a row holds titles. A row with a time or a plain number is a runner."""
+    texts = [cell.text() for cell in row]
+    return any(fold(text) in KNOWN for text in texts) and not any(map(_VALUE.fullmatch, texts))
+
+
 def table_of(page: str) -> Table | None:
     """Return the list of a page, or nothing when it has no rows."""
     rows = [row for row in read_rows(page) if len(row) > 1]
-    heads = (
-        at
-        for at, row in enumerate(rows[:_HEAD_ROWS])
-        if any(fold(cell.text()) in KNOWN for cell in row)
-    )
+    heads = (at for at, row in enumerate(rows[:_HEAD_ROWS]) if _is_head(row))
     at = next(heads, -1)
     body = rows[at + 1 :]
     return flatten(rows[at] if at >= 0 else [], body) if body else None
