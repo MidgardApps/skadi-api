@@ -54,7 +54,7 @@ def season(
     return [
         SeasonCard(
             race=card(race),
-            terms=terms(entry),
+            terms=terms(entry, race.facts),
             going=going[entry.id],
             mine=mine(entry, race),
         )
@@ -76,7 +76,7 @@ def _show(app: App, db: Db, access: Access, entry: TeamRace, race: Race) -> Seas
     sharing = sharing_of(db, [row.id for row, _ in mine])
     return SeasonRace(
         race_id=race.id,
-        terms=terms(entry),
+        terms=terms(entry, race.facts),
         runners=[runner(row, user) for row, user in rows if row.status != "cancelled"],
         mine=enrollment_view(*mine[0], race.facts, app.now(), sharing) if mine else None,
     )

@@ -33,6 +33,9 @@ LOGIN_PAIR_HOUR = Limit("login-pair-hour", 20, timedelta(hours=1))
 LOGIN_IP = Limit("login-ip", 30, timedelta(minutes=15))
 MAIL_ADDRESS = Limit("mail-address", 5, timedelta(hours=1))
 MAIL_IP = Limit("mail-ip", 20, timedelta(hours=1))
+# Invitations have limits of their own, so an admin cannot use up the password resets of an address.
+INVITE_ADDRESS = Limit("invite-address", 5, timedelta(days=1))
+INVITE_SENDER = Limit("invite-sender", 100, timedelta(hours=1))
 
 
 type Network = IPv4Network | IPv6Network
@@ -97,6 +100,12 @@ def caller_address(request: Request, settings: Settings) -> str:
 
 def spend(app: Context, db: Session, limit: Limit, value: str) -> None:
     """Count one attempt and refuse it above the limit."""
+    if not within(app, db, limit, value):
+        raise ApiError(429, "too_many_attempts", "Demasiadas tentativas. Tenta mais tarde.")
+
+
+def within(app: Context, db: Session, limit: Limit, value: str) -> bool:
+    """Count one attempt and tell whether the limit allows it."""
     now = app.now()
     key = digest(app.settings, limit.name, value.casefold())
     fresh = insert(Throttle).values(key=key, resets_at=now + limit.window, attempts=1)
@@ -111,8 +120,7 @@ def spend(app: Context, db: Session, limit: Limit, value: str) -> None:
         ).returning(Throttle.attempts)
     )
     db.commit()
-    if attempts is not None and attempts > limit.attempts:
-        raise ApiError(429, "too_many_attempts", "Demasiadas tentativas. Tenta mais tarde.")
+    return attempts is None or attempts <= limit.attempts
 
 
 def spend_mail(request: Request, app: Context, db: Session, email: str) -> None:

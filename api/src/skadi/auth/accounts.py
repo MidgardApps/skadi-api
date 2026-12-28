@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from skadi.auth.models import AuthSession, MailToken, User
 from skadi.auth.passwords import hash_password, password_matches
 from skadi.auth.sessions import close_all
+from skadi.auth.throttle import MAIL_ADDRESS, within
 from skadi.deps import Context
 from skadi.errors import ApiError
 from skadi.mailing import queue_mail, queue_token_mail
@@ -74,10 +75,11 @@ def sign_in(app: Context, db: Session, email: str, password: str) -> User:
     if user.disabled_at is not None:
         raise ApiError(403, "disabled", "Esta conta está desativada.")
     if user.email_verified_at is None:
-        send_link(app, db, user, "verify")
-        db.commit()
+        if within(app, db, MAIL_ADDRESS, user.email):
+            send_link(app, db, user, "verify")
+            db.commit()
         raise ApiError(
-            403, "email_not_verified", "Confirma o teu e-mail. Enviámos uma nova ligação."
+            403, "email_not_verified", "Confirma o teu e-mail com a última ligação que enviámos."
         )
     return user
 

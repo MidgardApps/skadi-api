@@ -17,6 +17,7 @@ from skadi.errors import ApiError, not_found
 from skadi.fields import Body
 from skadi.social.models import Rating
 from skadi.teams.access import Member
+from skadi.vault.audit import lock_athlete
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/races/{race_id}/ratings", tags=["social"])
 
@@ -95,6 +96,8 @@ def rate(race_id: UUID, body: RatingBody, access: Member, app: App, db: Db) -> N
     race = get_race(db, access.team.id, race_id)
     if race.start_date > app.now().date():
         raise ApiError(409, "not_over", "Só podes avaliar depois da prova.")
+    # A second click waits for the first and finds its row.
+    lock_athlete(db, access.user.id)
     row = _own(db, access, race)
     if row is None:
         row = Rating(

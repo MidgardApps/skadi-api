@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `POST /auth/verify` takes an optional `password`. Without one the account has no password, and its owner
   asks for a new one by mail.
 - An invitation takes over an account that nobody confirmed, and a password reset ends older mail links.
+- Invitations and the links of repeated sign-ins have mail limits: 100 invitations per hour for one admin,
+  5 per day to one address, and 5 links per hour.
+- A person has at most 10 browsers that receive pushes, because the worker calls them one after the other.
+- An envelope that expired is no longer written down as exported.
 
 ### Added
 
@@ -43,6 +47,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   corrected distance could lose its enrollments.
 - Moving several enrollments, and deciding about a race, lock the team first and the athletes in one
   order, so two admins cannot block each other.
+- A push tries every address of the push service, IPv4 first. Before, it tried one, often without a route.
+- A mail server on port 465 works, with TLS from the first byte.
+- A distance that a race no longer has leaves the choice of the team. Before, nobody could sign up when the
+  team had chosen only that one.
+- Two clicks on a rating, an import of the history, or the deletion of a race no longer give a 500.
+- A trip needs a time zone, a slash after `PUBLIC_URL` no longer doubles in links, and an odd
+  `Content-Length` no longer gives a 500.
 - Two registrations of one address at the same time both get the usual reply. One of them got a 500.
 - Dependabot can clone the private submodules, so security updates open pull requests again.
 - The mutation job copies the `Dockerfile` that a test reads.

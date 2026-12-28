@@ -9,7 +9,7 @@ import socket
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from ipaddress import ip_address
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 import httpx
 
@@ -70,17 +70,30 @@ def _resolve(host: str) -> list[str]:
         found = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
     except OSError:
         return []
-    return sorted({str(item[4][0]) for item in found})
+    # IPv4 first, because a container often has no route for the other family.
+    return sorted({str(item[4][0]) for item in found}, key=lambda item: (":" in item, item))
 
 
 def http_push(resolve: Resolve = _resolve, public_only: bool = True) -> Push:
     """Return a function that wakes one browser and gives the status of the reply.
 
-    The name is resolved here, every address has to be public, and the request goes to that address
+    The name is resolved here, every address has to be public, and the request goes to one of them
     with the name in the header, so a second lookup cannot lead somewhere else. Only the status of
     the reply is read.
     """
-    client = httpx.Client(timeout=10, follow_redirects=False)
+    client = httpx.Client(timeout=httpx.Timeout(10, connect=3), follow_redirects=False)
+
+    def post(parts: SplitResult, address: str, headers: dict[str, str]) -> int:
+        """Send the request to one address of the service."""
+        host = f"[{address}]" if ":" in address else address
+        netloc = f"{host}:{parts.port}" if parts.port else host
+        with client.stream(
+            "POST",
+            parts._replace(netloc=netloc).geturl(),
+            headers=headers,
+            extensions={"sni_hostname": parts.hostname or ""},
+        ) as reply:
+            return reply.status_code
 
     def push(address: str, header: str) -> int:
         """Send an empty push that waits at most a day for the device."""
@@ -88,16 +101,13 @@ def http_push(resolve: Resolve = _resolve, public_only: bool = True) -> Push:
         found = resolve(parts.hostname or "")
         if not found or (public_only and not all(ip_address(item).is_global for item in found)):
             return REFUSED
-        host = f"[{found[0]}]" if ":" in found[0] else found[0]
-        netloc = f"{host}:{parts.port}" if parts.port else host
-        wanted = parts.hostname or ""
         headers = {"authorization": header, "ttl": "86400", "host": parts.netloc.rsplit("@", 1)[-1]}
-        with client.stream(
-            "POST",
-            parts._replace(netloc=netloc).geturl(),
-            headers=headers,
-            extensions={"sni_hostname": wanted},
-        ) as reply:
-            return reply.status_code
+        for item in found[:-1]:
+            try:
+                return post(parts, item, headers)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                # Nothing was sent, so the next address cannot repeat the push.
+                continue
+        return post(parts, found[-1], headers)
 
     return push

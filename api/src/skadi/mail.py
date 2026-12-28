@@ -9,6 +9,8 @@ from email.message import EmailMessage
 from skadi.config import Settings
 
 _TIMEOUT = 20
+# The port where a mail server expects TLS from the first byte (RFC 8314).
+_IMPLICIT_TLS = 465
 
 
 @dataclass(frozen=True)
@@ -34,13 +36,22 @@ def to_message(mail: Mail, sender: str) -> EmailMessage:
     return message
 
 
+def _connect(settings: Settings) -> smtplib.SMTP:
+    """Open a connection, with TLS from the first byte on the port that expects it."""
+    host, port = settings.smtp_host, settings.smtp_port
+    if settings.smtp_tls and port == _IMPLICIT_TLS:
+        trusted = ssl.create_default_context()
+        return smtplib.SMTP_SSL(host, port, timeout=_TIMEOUT, context=trusted)
+    return smtplib.SMTP(host, port, timeout=_TIMEOUT)
+
+
 def smtp_sender(settings: Settings) -> Sender:
     """Return a function that sends one mail through the configured server."""
 
     def send(mail: Mail) -> None:
         """Open a connection, sign in when configured, and send."""
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=_TIMEOUT) as server:
-            if settings.smtp_tls:
+        with _connect(settings) as server:
+            if settings.smtp_tls and settings.smtp_port != _IMPLICIT_TLS:
                 server.starttls(context=ssl.create_default_context())
             if settings.smtp_user:
                 server.login(settings.smtp_user, settings.smtp_password.get_secret_value())

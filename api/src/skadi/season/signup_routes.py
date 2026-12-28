@@ -12,7 +12,7 @@ from skadi.fields import Body
 from skadi.season.ledger import share_cost, take_quote
 from skadi.season.models import Enrollment, TeamRace
 from skadi.season.queries import get_entry, own_enrollment
-from skadi.season.views import EnrollmentView, enrollment_view
+from skadi.season.views import EnrollmentView, enrollment_view, offered
 from skadi.teams.access import Member
 from skadi.teams.queries import lock_team
 from skadi.vault.drops import close
@@ -43,14 +43,11 @@ def _check_open(entry: TeamRace, facts: Facts, now: datetime) -> None:
 
 def _distance_name(entry: TeamRace, facts: Facts, distance_id: UUID | None) -> str:
     """Return the name of an allowed distance."""
-    offered = [
-        item
-        for item in facts.active_distances()
-        if not entry.distance_ids or item.id in entry.distance_ids
-    ]
-    if distance_id is None and not offered:
+    allowed = offered(entry, facts)
+    choices = [item for item in facts.active_distances() if not allowed or item.id in allowed]
+    if distance_id is None and not choices:
         return ""
-    for item in offered:
+    for item in choices:
         if item.id == distance_id:
             return item.name
     raise ApiError(422, "unknown_distance", "Escolhe uma das distâncias da equipa.")

@@ -30,7 +30,7 @@ class BodyLimit:
             return
         declared = Headers(scope=scope).get("content-length", "0")
         refused = problem(413, "too_large", "O pedido é demasiado grande.")
-        if declared.isdigit() and int(declared) > MAX_BODY:
+        if declared.isdecimal() and int(declared) > MAX_BODY:
             await refused(scope, receive, send)
             return
         seen, answered = 0, False
