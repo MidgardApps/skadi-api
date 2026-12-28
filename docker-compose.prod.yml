@@ -23,7 +23,7 @@ x-hardened: &hardened
 
 x-api: &api
   <<: *hardened
-  image: ghcr.io/pirlruc/skadi-api:${SKADI_API_VERSION:?}@${SKADI_API_DIGEST:?}
+  image: ghcr.io/midgardapps/skadi-api:${SKADI_API_VERSION:?}@${SKADI_API_DIGEST:?}
   tmpfs: [/tmp]
   environment:
     DATABASE_URL: postgresql+psycopg://skadi:${POSTGRES_PASSWORD:?}@postgres:5432/skadi
@@ -121,7 +121,7 @@ services:
   # Serves the app and passes /api/ to the API.
   web:
     <<: *hardened
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.7.0@sha256:c3edb65cce4156a93a87b1aa4babd3e18959555aad7fc8a10048ddea39c61801}
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.8.0@sha256:b155c76106f9355fece228e5a9ddf9ce98f3d9fc97354c44b0bfe707ae4bf700}
     networks:
       proxy:
         ipv4_address: ${WEB_ADDRESS:-10.213.78.10}

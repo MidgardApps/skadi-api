@@ -46,3 +46,8 @@ def test_an_unknown_account_still_costs_a_hash() -> None:
     with patch.object(passwords, "_HASHER", hasher):
         assert passwords.password_matches(None, "anything") is False
     assert hasher.hashes == [passwords.NOBODY]
+
+
+def test_the_service_hashes_with_the_parameters_of_the_policy(service_hash: str) -> None:
+    """The tests hash with less work, so this reads a hash made before they changed that."""
+    assert service_hash.startswith("$argon2id$v=19$m=65536,t=3,p=4$")

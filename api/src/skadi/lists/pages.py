@@ -13,7 +13,7 @@ from skadi import __version__
 # Read on 2026-12-28: their robots.txt and their terms allow it, and their pages have the rows.
 # stopandgo.net and acorrer.pt forbid it. lap2go.com loads its rows with a script.
 ALLOWED_HOSTS = frozenset({"recordepessoal.pt", "trilhoperdido.com", "xistarca.pt"})
-_AGENT = f"skadi/{__version__} (+https://github.com/pirlruc/skadi-api)"
+_AGENT = f"skadi/{__version__} (+https://github.com/MidgardApps/skadi-api)"
 _MAX_BYTES = 4 * 1024 * 1024
 _MAX_REDIRECTS = 3
 _PAUSE_SECONDS = 2.0

@@ -2,9 +2,10 @@
 # it can change without a code change (CI-029). The floor is `mutation_score_min` of the guardrails
 # profile. pydevops python-mutation.yml cannot start Postgres, which the tests need, so this
 # workflow runs mutmut from the project lock with a database service. A mutant that survives runs
-# every test that reaches it, so the code is cut into parts. Nearly every test signs in, so the
-# sign-in code is in three of them. api/tests/test_mutation_parts.py fails when a module is in no
-# part. The `gate` job adds the counts and checks the floor.
+# every test that reaches it, so the code is cut into parts of about the same time. A pattern that
+# ends with `.x_r*` takes the functions of a module whose names start with `r`.
+# api/tests/test_mutation_parts.py fails when a function is in no part, or in two. The `gate` job
+# adds the counts and checks the floor.
 
 name: mutation-python
 
@@ -32,15 +33,22 @@ jobs:
         include:
           - part: root
             names: >-
-              skadi.app.* skadi.db.* skadi.deps.* skadi.errors.* skadi.fields.* skadi.health.*
-              skadi.logging.* skadi.mail.* skadi.mailing.* skadi.main.* skadi.models.*
-              skadi.config.* skadi.signing.* skadi.tables.* skadi.tokens.*
+              skadi.app.* skadi.config.* skadi.db.* skadi.deps.* skadi.errors.* skadi.health.*
+              skadi.logging.* skadi.mail.* skadi.main.* skadi.models.* skadi.signing.*
+              skadi.tokens.*
+          - part: mailing
+            names: skadi.mailing.*
           - part: middleware
             names: skadi.middleware.* skadi.paging.*
           - part: auth-accounts
             names: >-
-              skadi.auth.accounts.* skadi.auth.console.* skadi.auth.hash_pool.* skadi.auth.labels.*
-              skadi.auth.models.* skadi.auth.passwords.* skadi.auth.schemas.*
+              skadi.auth.accounts.x_c* skadi.auth.accounts.x_f* skadi.auth.accounts.x_r*
+              skadi.auth.accounts.x_se*
+          - part: auth-sign-in
+            names: >-
+              skadi.auth.accounts.x_si* skadi.auth.accounts.x_u* skadi.auth.accounts.x_v*
+              skadi.auth.console.* skadi.auth.hash_pool.* skadi.auth.labels.*
+              skadi.auth.passwords.*
           - part: auth-sessions
             names: skadi.auth.caller.* skadi.auth.refresh.* skadi.auth.sessions.*
           - part: auth-routes
@@ -48,29 +56,34 @@ jobs:
               skadi.auth.me_routes.* skadi.auth.password_routes.* skadi.auth.routes.*
               skadi.auth.throttle.*
           - part: catalog
-            names: skadi.catalog.*
-          - part: circuits
-            names: skadi.circuits.*
-          - part: history
-            names: skadi.history.*
+            names: >-
+              skadi.catalog.client.* skadi.catalog.custom.* skadi.catalog.distances.*
+              skadi.catalog.facts.* skadi.catalog.merge.* skadi.catalog.merge_entries.*
+              skadi.catalog.merge_moves.* skadi.catalog.merge_rows.* skadi.catalog.merge_twins.*
+              skadi.catalog.models.* skadi.catalog.names.* skadi.catalog.queries.*
+              skadi.catalog.routes.* skadi.catalog.source.* skadi.catalog.views.*
+          - part: catalog-copy
+            names: skadi.catalog.sync.x__*
+          - part: catalog-refresh
+            names: skadi.catalog.sync.x_r*
           - part: jobs
             names: skadi.jobs.*
-          - part: league
-            names: skadi.league.*
-          - part: lists
-            names: skadi.lists.*
+          - part: small
+            names: >-
+              skadi.circuits.* skadi.history.* skadi.league.* skadi.lists.* skadi.results.*
+              skadi.social.*
           - part: notices
-            names: skadi.notices.*
-          - part: refunds
-            names: skadi.refunds.*
-          - part: results
-            names: skadi.results.*
+            names: skadi.notices.* skadi.refunds.*
           - part: scoring
             names: skadi.scoring.*
-          - part: season
-            names: skadi.season.*
-          - part: social
-            names: skadi.social.*
+          - part: season-money
+            names: >-
+              skadi.season.budget_routes.* skadi.season.ledger.* skadi.season.pricing.*
+              skadi.season.signup_routes.* skadi.season.terms.*
+          - part: season-races
+            names: >-
+              skadi.season.enrollment_routes.* skadi.season.progress.* skadi.season.queries.*
+              skadi.season.race_routes.* skadi.season.section_rules.* skadi.season.views.*
           - part: teams
             names: skadi.teams.*
           - part: vault
@@ -106,7 +119,7 @@ jobs:
         working-directory: api
         run: uv sync --locked --all-groups
 
-      # One child: the database tests share one Postgres.
+      # One child for each processor of the runner. Each has a database of its own (tests/databases.py).
       - name: Run mutation testing
         working-directory: api
         env:
@@ -114,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           read -ra names <<< "${NAMES}"
-          uv run --no-sync mutmut run --max-children 1 "${names[@]}"
+          uv run --no-sync mutmut run --max-children 4 "${names[@]}"
           uv run --no-sync mutmut export-cicd-stats
 
       - name: Upload the counts

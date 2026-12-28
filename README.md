@@ -2,8 +2,8 @@
 
 API for running and trail running teams in Portugal. A team ranks races, plans a season, and enrolls
 its athletes. The public race facts come from
-[sports-scraper](https://github.com/pirlruc/sports-scraper).
-[skadi-web](https://github.com/pirlruc/skadi-web) is the web client.
+[sports-scraper](https://github.com/MidgardApps/sports-scraper).
+[skadi-web](https://github.com/MidgardApps/skadi-web) is the web client.
 
 **Personal data:** names, identity numbers, and medical dates are encrypted on the athlete's device.
 This service stores only ciphertext that it cannot open.
@@ -18,7 +18,7 @@ docker compose up --wait --build
 ```
 
 Open <http://127.0.0.1:5183>. The API is on port 8010. With `SKADI_API_IMAGE` set to a released image,
-such as `ghcr.io/pirlruc/skadi-api:1.0.0`, leave out `--build`.
+such as `ghcr.io/midgardapps/skadi-api:1.0.0`, leave out `--build`.
 
 The example file starts a test mail server. Read its mail at <http://127.0.0.1:8025>.
 
