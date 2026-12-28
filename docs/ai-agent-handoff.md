@@ -133,5 +133,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave close: `SKA-014` (resume cursor) and `SKA-015` (Dependabot git registry) added to the backlog.
 
 - Wave 10 (packages A and B, 1.2.0 on 2026-12-28): shared workflow pins, weekly rescan, proven restore, and the fixes of the 1.1.0 review (SKA-014 to SKA-018).
+- Wave 10, package F (1.4.0 on 2026-12-28): owner, sections, and the shown name and photo (SKA-020). A photo travels as base64url without padding, like every binary field.
 
 *Last updated: 2026-12-28 — SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*

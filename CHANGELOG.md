@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-28
+## [1.4.0] - 2026-12-28
 
 ### Added
 
@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the team. A race without a section belongs to the whole team.
 - A member can show a name and a photo to one team, after reading what that means, and take both back at any
   time. The server refuses a photo with metadata.
+
+## [1.3.0] - 2026-12-28
+
+### Added
+
 - `AUDIT_SECRET` can change. With the old value in `AUDIT_SECRET_PREVIOUS`, the service signs the new key
   with the old one, and `GET /me/audit` lists every change in `handovers` (protocol 1.1, 7.8).
 - `docker-compose.prod.yml` runs Skadi behind a Cloudflare tunnel without an open port, and

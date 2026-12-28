@@ -1,12 +1,11 @@
 """A shown name and photo are deleted."""
 
-import base64
-
 from pydantic import TypeAdapter
 
 from kit import Town
 from people import Json, Person
 from photos import LOSSY
+from skadi.signing import b64
 from skadi.teams.profile_routes import ProfileView
 
 _PROFILES = TypeAdapter(list[ProfileView])
@@ -20,7 +19,7 @@ def _shown(person: Person, team: str) -> list[ProfileView]:
 def _body(name: str, photo: bytes | None = None) -> Json:
     """Accept the text of today."""
     body: Json = {"name": name, "consent_version": 1}
-    return {**body, "photo": base64.b64encode(photo).decode()} if photo else body
+    return {**body, "photo": b64(photo)} if photo else body
 
 
 def test_taking_it_back_deletes_both(town: Town) -> None:
