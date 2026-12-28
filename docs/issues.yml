@@ -719,7 +719,7 @@ milestones:
               - The restore table of docs/production.md has its first row
 
       - id: SKA-020
-        status: done
+        status: open
         title: Give a team an owner, sections with their own admins, and an optional shown profile
         overview:
           problem: >-
