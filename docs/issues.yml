@@ -1039,7 +1039,7 @@ milestones:
             verification: [sh scripts/check-production.sh]
 
       - id: SKA-029
-        status: open
+        status: done
         title: Move the project to the organisation MidgardApps
         overview:
           problem: >-

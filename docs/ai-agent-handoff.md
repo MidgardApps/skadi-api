@@ -33,7 +33,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-027` Stored ranking | Done in 1.8.0. `scoring/stored.py` |
 | `SKA-028` AGPL and the closed tunnel | Done in 1.8.0 |
 | `SKA-029` Move to MidgardApps | Done in 1.8.1 and 1.8.2. The images are private packages of the organisation |
-| `SKA-016` Mutation run | Open. 14 of 19 parts passed on 2026-12-28, five met the time limit. 1.8.1 tests four mutants at once. It closes when one dispatch passes |
+| `SKA-016` Mutation run | Open. 14 of 19 parts passed on 2026-12-28, five met the time limit. 1.8.1 tests four mutants at once. Its first run failed in every part, because `test_mutation_parts.py` read the copy that holds the mutants. It closes when one dispatch passes |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
@@ -130,7 +130,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   `cd api && uv run mutmut run --max-children 4 'skadi.tokens.*'`.
 - The tests hash passwords with little work (`service_hash` in `tests/conftest.py`). That fixture gives a hash
   with the real parameters to the test that checks them.
-- mutmut runs the tests from a copy in `api/mutants/`. A test that reads a file next to it needs that file in `[tool.mutmut] also_copy`, or every shard fails at the first run (openapi.json, then the Dockerfile, on 2026-12-23; SKA-016). A local run leaves `api/mutants/`, which mypy then reads as a duplicate module: delete it before the gate.
+- mutmut runs the tests from a copy in `api/mutants/`. A test that reads a file next to it needs that file in `[tool.mutmut] also_copy`, or every shard fails at the first run (openapi.json, then the Dockerfile, on 2026-12-23; SKA-016). A local run leaves `api/mutants/`, which mypy then reads as a duplicate module: delete it before the gate. The source in that copy also holds the mutants (`..._mutmut_3`), so a test that reads the source must read `api/src` of the repository. `main` passed every check and the mutation run still failed, so start one part locally after a change of such a test.
 - The licence gate of python-quality matches every installed package, also this one. So `ci.yml` installs only the
   dependencies and adds `src` as a path. The deny list keeps AGPL-3.0, because SC-LIC-005 asks for the org list.
 - A test that moves the schema takes the fixture `migrations`. It closes the pool, because a statement prepared
@@ -167,4 +167,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 11 (1.8.0 on 2026-12-28): the review of wave 10 (SKA-025), optional name and address (SKA-024), link of the own result (SKA-026), stored ranking (SKA-027), AGPL-3.0-only and the tunnel profile (SKA-028).
 - Move to MidgardApps (1.8.1 on 2026-12-28): links, image names, and the access to the CI images (SKA-029).
 
-*Last updated: 2026-12-28 — next: one passing mutation dispatch (SKA-016), and the stack on the test VM.*
+*Last updated: 2026-12-28 — next: one passing mutation dispatch (SKA-016). The test VM runs 1.8.2 with the tunnel off and no accounts.*
