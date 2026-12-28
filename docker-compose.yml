@@ -104,7 +104,7 @@ services:
   # Serves the app and passes /api/ to the API. Put an HTTPS proxy in front of this port.
   web:
     <<: *limits
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/pirlruc/skadi-web:1.8.0@sha256:b155c76106f9355fece228e5a9ddf9ce98f3d9fc97354c44b0bfe707ae4bf700}
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/midgardapps/skadi-web:1.8.1@sha256:d15bba948a78605dd8b36454f313e308cc6e65a774044888aa0d8a1a4520d33e}
     networks:
       default:
         ipv4_address: ${WEB_ADDRESS:-172.29.58.10}
