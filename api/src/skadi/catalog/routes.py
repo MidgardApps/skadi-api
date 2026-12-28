@@ -16,6 +16,7 @@ from skadi.catalog.source import Elevation, read_elevation
 from skadi.catalog.views import RaceCard, RaceView, card, view
 from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
+from skadi.league.models import Run
 from skadi.paging import NEXT_HEADER, Paging, Position, encode
 from skadi.results.models import Result
 from skadi.season.queries import find_entry
@@ -88,7 +89,12 @@ def delete_race(race_id: UUID, access: Admin, db: Db) -> None:
     lock_team(db, access.team.id)
     race = own_race(db, access.team.id, race_id)
     results = db.scalars(select(Result.id).where(Result.race_id == race_id)).first()
-    if results is not None or find_entry(db, access.team.id, race_id) is not None:
+    runs = db.scalars(select(Run.id).where(Run.race_id == race_id)).first()
+    if (
+        results is not None
+        or runs is not None
+        or find_entry(db, access.team.id, race_id) is not None
+    ):
         raise ApiError(409, "race_in_use", "A prova está na época ou tem resultados.")
     db.delete(race)
     db.commit()

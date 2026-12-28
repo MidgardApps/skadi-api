@@ -17,6 +17,7 @@ from skadi.catalog.merge_moves import move_children, take_over
 from skadi.catalog.merge_twins import Twins, published, twins
 from skadi.catalog.models import Race, RaceChange
 from skadi.deps import Context
+from skadi.league.models import Run
 from skadi.notices.notify import notify
 from skadi.results.models import Result
 from skadi.season.models import Enrollment, TeamRace
@@ -40,7 +41,13 @@ def _by_source(db: Session, source_id: UUID) -> Race | None:
 
 def _used(db: Session, race_id: UUID) -> bool:
     """Tell whether a team keeps anything on a race."""
-    for column in (TeamRace.race_id, Vote.race_id, Result.race_id, Envelope.race_id):
+    for column in (
+        TeamRace.race_id,
+        Vote.race_id,
+        Result.race_id,
+        Run.race_id,
+        Envelope.race_id,
+    ):
         if db.scalar(select(func.count()).where(column == race_id)):
             return True
     return False

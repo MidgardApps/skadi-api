@@ -3,8 +3,8 @@
 APP-TENANT-002: the job calls every route as a member of one team and as somebody of another.
 It needs real identifiers, so this script makes them through the public routes, as a person does:
 three accounts verified with the mail that Mailpit catches, a team for each of two admins, an
-athlete in the first team, a race of that team, a sign-up, a trip, a row of history, a section, and
-a photo.
+athlete in the first team, a race of that team, a sign-up, a trip, a row of history, a section, a
+photo, and a training in the league.
 
     python api/scripts/tenant_seed.py --api http://127.0.0.1:8010 --mail http://127.0.0.1:8025 \
         --out .cache/tenant-seeds.json
@@ -183,6 +183,12 @@ def race_body() -> Json:
     }
 
 
+def training_body() -> Json:
+    """Return a training of 10 kilometres in 50 minutes."""
+    numbers = {"distance_m": 10_000, "climb_m": 80, "seconds": 3000}
+    return {"day": "2026-12-20", "surface": "road", **numbers}
+
+
 def teams(stack: Stack, ana: str, rui: tuple[str, str], ze: str) -> dict[str, str]:
     """Make the teams, the athlete, the race, and the rows that hang from them.
 
@@ -210,10 +216,13 @@ def teams(stack: Stack, ana: str, rui: tuple[str, str], ze: str) -> dict[str, st
     section = key(stack.call("POST", f"/teams/{team}/sections", {"name": "Trail"}, ana), "id")
     shown = {"name": "Rui Lobo", "photo": PHOTO, "consent_version": 1}
     stack.call("PUT", f"/teams/{team}/profiles/me", shown, rui[1])
+    stack.call("PUT", f"/teams/{team}/league/me", {"consent_version": 1}, rui[1])
+    training = stack.call("POST", f"/teams/{team}/league/runs", training_body(), rui[1])
     return {
         **ids,
         "invitation_id": key(invitations[0], "id"),
         "past_id": key(past[0], "id"),
+        "run_id": key(training, "id"),
         "section_id": section,
     }
 
@@ -263,8 +272,9 @@ def seeds(stack: Stack) -> Json:
         "params": params,
         "routes": {
             f"GET /api/v1/teams/{{team_id}}/{name}": {"query": {"year": 2027}}
-            for name in ("season", "budget")
-        },
+            for name in ("season", "budget", "league/runs")
+        }
+        | {"GET /api/v1/teams/{team_id}/league/boards": {"query": {"kind": "training"}}},
     }
 
 

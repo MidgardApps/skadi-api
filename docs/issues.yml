@@ -800,6 +800,31 @@ milestones:
               files: [docs/production.md]
             verification: [The first race after it shows its results without an import]
 
+      - id: SKA-022
+        status: done
+        title: Give a team a league of trainings and races
+        overview:
+          problem: A team wants to compare kilometres, climbs, and best times, and has only the results of races.
+          goal: Members who want to take part see who ran most, highest, and fastest, by month, by year, and in all.
+        decision: >-
+          In the context of a team that wants a league, facing files that hold the home, the heart rate, and
+          the habits of a person, we decided to work out the numbers on the device and to keep the league as
+          a module of this service with tables of its own, to achieve boards over the same members, sections,
+          and races, accepting that a number of a training can only be checked for being possible.
+        acceptance_criteria:
+          - Nothing is stored before the member accepted the text, and leaving deletes everything
+          - A training has no map, no start time, and no heart rate, and the contract refuses them
+          - A map needs a sign-up in the race, its day, its place, and its length
+          - The boards come from one query, and equal values share a place
+        guardrail_refs: [APP-TENANT-001, APP-TENANT-002, APP-SQL-003, SQL-MIG-001]
+        tasks:
+          - id: SKA-022-T1
+            status: done
+            title: Join, bring runs, and rank them
+            instructions:
+              files: [api/src/skadi/league]
+            verification: [The tests in tests/test_league*.py pass]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

@@ -15,6 +15,8 @@ from skadi.errors import (
     on_invalid_body,
 )
 from skadi.history import routes as history
+from skadi.league import routes as league
+from skadi.league import run_routes
 from skadi.middleware import BodyLimit, SecurityHeaders, Unhandled
 from skadi.notices import feed_routes, settings_routes
 from skadi.notices import routes as notices
@@ -69,6 +71,8 @@ _ROUTERS = (
     layout_routes.router,
     name_routes.router,
     statistics_routes.router,
+    league.router,
+    run_routes.router,
     own_routes.router,
     key_routes.router,
     envelope_routes.router,
