@@ -760,6 +760,46 @@ milestones:
               files: [api/alembic/versions, api/src/skadi/teams/queries.py]
             verification: [Alembic check finds no difference]
 
+      - id: SKA-021
+        status: open
+        title: Read the results of a race without keeping the list
+        overview:
+          problem: >-
+            An admin has to find, download, and import the list of each race. A list names every runner,
+            most of them outside the team.
+          goal: >-
+            The result of an athlete arrives on its own, and nobody else is stored, logged, or sent to a model.
+        decision: >-
+          In the context of result lists with other columns on every site, facing lists that name people who
+          never used Skadi, we decided to let a model see only column titles and masked values and to read the
+          rows in the worker, to achieve results without imports, accepting that sites that forbid automated
+          reading, and lists in PDF, still need an upload.
+        acceptance_criteria:
+          - Only athletes who gave a name for result lists are looked for
+          - No name and no bib of a list is in a question about its layout
+          - A list whose rank and time do not agree stores nothing, and an admin gets a notice
+          - The job is off by default, and it reads only the listed sites
+        guardrail_refs: [APP-TEST-002, APP-TENANT-001]
+        tasks:
+          - id: SKA-021-T1
+            status: done
+            title: Read, check, and match the lists in the worker
+            instructions:
+              files: [api/src/skadi/lists]
+            verification: [The tests in tests/test_list_*.py pass]
+          - id: SKA-021-T2
+            status: done
+            title: Answer the question of the browser about an uploaded list
+            instructions:
+              files: [api/src/skadi/results/layout_routes.py]
+            verification: [tests/test_list_job_edges.py passes]
+          - id: SKA-021-T3
+            status: open
+            title: Turn it on in the test deployment, after the maintainer sets a daily limit for the model
+            instructions:
+              files: [docs/production.md]
+            verification: [The first race after it shows its results without an import]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

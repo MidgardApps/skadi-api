@@ -42,10 +42,22 @@ This stack is for your own computer. To run Skadi for other people, follow
 | `PASSWORD_HASH_SLOTS` | Password hashes that may run at once, 64 MiB each. Without a value: a quarter of the memory, at most one per processor, 1 to 16 | derived |
 | `PASSWORD_HASH_WAIT_SECONDS` | How long a request waits for a slot before `503 busy` | `2` |
 | `CATALOG_SYNC` | With `false`, the scheduler does not read the calendar | `true` |
+| `RESULTS_FETCH` | With `true`, the worker reads public result lists after a race, as described below | `false` |
 | `MAIL_FROM` | Sender of every mail | `Skadi <skadi@localhost>` |
 | `REGISTRATION_OPEN` | With `false`, only an invited address can create an account | `true` |
 | `SKADI_API_IMAGE`, `SKADI_WEB_IMAGE` | Images to run | a local build, and the released web app |
 | `WEB_PORT`, `API_PORT`, `MAILPIT_PORT` | Local ports of the app, the API, and the test mail server | `5183`, `8010`, `8025` |
+
+### Results of a race
+
+An athlete can give the names that result lists use for them (`PUT /me/result-names`). With `RESULTS_FETCH=true`, the
+worker opens the results page of a race 1, 2, 4, 7, and 14 days after it and looks for these names among the
+athletes who signed up. Somebody without a name is never looked for.
+
+- **What is kept:** the rows of those athletes. The list names everybody who ran, so it stays in memory and is neither stored nor logged.
+- **Which sites:** recordepessoal.pt, trilhoperdido.com, and xistarca.pt. Their `robots.txt` and terms allowed it on 2026-12-28, and each request follows the current `robots.txt`. The worker waits 2 seconds between requests and reads at most 40 pages of a race. Read the terms again before you add a site to `ALLOWED_HOSTS` in `lists/pages.py`.
+- **Unknown lists:** known column titles need no help. For others, sports-scraper 2.1.0 asks a language model which column holds what. It gets the titles and masked values, such as `Aaaa Aaaaa` for a name and `9:99:99` for a time.
+- **Checks:** most rows must be readable, and rank and time must agree. If not, nothing is stored, and the admins get a notice to import the file by hand. A match that is not certain waits for the athlete.
 
 ### Change `AUDIT_SECRET`
 

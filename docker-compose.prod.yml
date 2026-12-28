@@ -36,6 +36,7 @@ x-api: &api
     REGISTRATION_OPEN: "false"
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:-http://sports-api:8000}
     SCRAPER_API_TOKEN: ${SCRAPER_API_TOKEN:-}
+    RESULTS_FETCH: ${RESULTS_FETCH:-false}
     # APP-HTTP-007: a request passes cloudflared and then the web app. Both have a fixed address, and
     # the entry before theirs in X-Forwarded-For is the visitor, as Cloudflare saw it.
     TRUSTED_PROXY_NETWORKS: ${WEB_ADDRESS:-10.213.78.10}/32,${TUNNEL_ADDRESS:-10.213.78.26}/32
