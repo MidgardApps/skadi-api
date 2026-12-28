@@ -1,0 +1,1 @@
+{"stores": {"database": "skadi.dump", "volume:skadi_pg": "skadi_pg.tgz", "secrets:.env": "env"}}

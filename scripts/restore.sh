@@ -45,7 +45,8 @@ if [ -n "${RESTORE_VOLUME:-}" ]; then
 	fi
 	docker run --rm -i --entrypoint sh -v "$RESTORE_VOLUME:/data" \
 		"${RESTORE_IMAGE:?set RESTORE_IMAGE to the postgres image of the stack}" \
-		-c 'test -z "$(ls -A /data)" && tar xzf - -C /data' <"$DIR/skadi_pg.tgz"
+		-c 'test -z "$(ls -A /data)" && data="/data${PGDATA#/var/lib/postgresql}" && mkdir -p "$data" &&
+			tar xzf - -C "$data" && chown -R postgres:postgres /data && chmod 700 "$data"' <"$DIR/skadi_pg.tgz"
 fi
 
 echo "==> secrets: $ENV_FILE"

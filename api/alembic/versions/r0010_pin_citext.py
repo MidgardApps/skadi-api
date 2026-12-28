@@ -5,7 +5,7 @@ from alembic import op
 revision = "0010"
 down_revision = "0009"
 
-# The version of citext in postgres:18.6-alpine. A new image that ships another one needs a new
+# The version of citext in postgres:18.7-alpine. A new image that ships another one needs a new
 # revision that moves the extension on purpose.
 CITEXT_VERSION = "1.8"
 

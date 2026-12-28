@@ -28,7 +28,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 `sh scripts/check-ci-local.sh` runs every gate. Only its last line, `check-ci-local passed`, means
 success. The test database is on port 54331 (`api/docker-compose.test.yml`).
 
-Pinned reusable workflows: `commondevops` v6.31.0, `containerdevops` 6.26.0, `pydevops` 4.0.3.
+Pinned reusable workflows: `commondevops` v6.33.0, `containerdevops` 6.27.0, `pydevops` 4.1.0.
 
 Jobs and where they run:
 
@@ -47,10 +47,11 @@ Jobs and where they run:
 - `ops.yml` also calls `common-tenant-outsider` (APP-TENANT-002). `scripts/tenant-start.sh` starts the
   stack and `api/scripts/tenant_seed.py` writes `.cache/tenant-seeds.json` through the public routes.
   Open and unproven routes, each with a reason, are the inputs of the job in `ops.yml`; the local gate
-  runs the job through `scripts/run-ops-local.sh` and then frees ports 8010 and 8025. A new route needs a seed or a reason. Cases that need two identities in one
+  runs the job through `scripts/run-ops-local.sh` on ports 18010 and 18011 and its own subnet. A new route needs a seed or a reason. Cases that need two identities in one
   request are in `tests/test_isolation.py`.
 - Backup: `scripts/backup.sh DIR` and `scripts/restore.sh DIR` (`RESTORE_DB=name` restores into a scratch
-  database). `scripts/check-backup-restore.sh` fails when a store of Compose is not in them.
+  database). `scripts/check-backup-restore.sh` fails when a store of Compose is not in them, and the
+  `backup` job (`scripts/restore-check.sh`) restores all three stores and compares the rows.
 
 The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, and prints
 `skipped: <job> (reason)` for each job that only GitHub can run.
