@@ -43,26 +43,28 @@ def test_a_change_that_names_no_known_race_is_ignored(scene: Scene) -> None:
 def test_a_merge_waits_when_the_kept_event_is_not_in_the_calendar(scene: Scene) -> None:
     """The old race stays as it is until the kept event can be read."""
     old = source_of(scene.town, id_of(scene.race))
-    assert not _apply(scene, _change(scene, str(old), uuid4()))
+    with pytest.raises(merging.MergeDeferred):
+        _apply(scene, _change(scene, str(old), uuid4()))
     assert [race.id for race in races(scene.town)] == [id_of(scene.race)]
 
 
 def _patched(
     scene: Scene, monkeypatch: pytest.MonkeyPatch, lock: Callable[[Session, list[UUID]], bool]
-) -> bool:
+) -> None:
     """Apply a merge into a new event while the lock step is replaced."""
     town = scene.town
     old = source_of(town, id_of(scene.race))
     keep = town.world.calendar.put(make_facts("Trail da Serra 2"), town.world.now)
     monkeypatch.setattr(merging, "lock_rows", lock)
-    return _apply(scene, _change(scene, str(old), keep))
+    with pytest.raises(merging.MergeDeferred):
+        _apply(scene, _change(scene, str(old), keep))
 
 
 def test_a_merge_that_cannot_lock_every_team_changes_nothing(
     scene: Scene, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The change is tried again at the next read."""
-    assert not _patched(scene, monkeypatch, lambda _db, _ids: False)
+    _patched(scene, monkeypatch, lambda _db, _ids: False)
     with scene.town.app.sessions() as db:
         (race,) = db.scalars(select(Race)).all()
     assert race.id == id_of(scene.race)
@@ -82,4 +84,5 @@ def test_a_merge_gives_up_when_the_old_race_is_gone_after_the_lock(
     town.sync()
     keep = town.world.calendar.put(make_facts("Trail da Serra 2"), town.world.now)
     monkeypatch.setattr(merging, "lock_rows", vanish)
-    assert not _apply(scene, _change(scene, str(old), keep))
+    with pytest.raises(merging.MergeDeferred):
+        _apply(scene, _change(scene, str(old), keep))

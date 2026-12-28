@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from skadi.auth.caller import Caller
+from skadi.auth.throttle import INVITE_ADDRESS, INVITE_SENDER, spend
 from skadi.deps import App, Db
 from skadi.errors import not_found
 from skadi.fields import Address, Body, Line, Password, Secret
@@ -60,7 +61,10 @@ class InvitationPreview(BaseModel):
 @router.post("/teams/{team_id}/invitations", status_code=201)
 def create_invitation(body: InvitationBody, access: Admin, app: App, db: Db) -> InvitationView:
     """Invite somebody by mail."""
-    row = invitations.invite(app, db, access.team.id, body.email, body.role)
+    team_id = access.team.id
+    spend(app, db, INVITE_SENDER, str(access.user.id))
+    spend(app, db, INVITE_ADDRESS, body.email)
+    row = invitations.invite(app, db, team_id, body.email, body.role)
     db.commit()
     return _invitation(row)
 

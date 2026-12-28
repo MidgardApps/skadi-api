@@ -14,7 +14,7 @@ from skadi.catalog import source
 from skadi.catalog.client import SourceMissing
 from skadi.catalog.facts import Facts
 from skadi.catalog.merge_moves import move_children, take_over
-from skadi.catalog.merge_twins import Twins, twins
+from skadi.catalog.merge_twins import Twins, published, twins
 from skadi.catalog.models import Race, RaceChange
 from skadi.deps import Context
 from skadi.notices.notify import notify
@@ -26,6 +26,10 @@ from skadi.vault.audit import lock_athletes
 from skadi.vault.models import Envelope
 
 _TRIES = 3
+
+
+class MergeDeferred(Exception):
+    """The merge cannot run now. Nothing was written, and the change has to be read again."""
 
 
 def _by_source(db: Session, source_id: UUID) -> Race | None:
@@ -43,20 +47,22 @@ def _used(db: Session, race_id: UUID) -> bool:
 
 
 def lock_rows(db: Session, race_ids: list[UUID]) -> bool:
-    """Lock the teams, the races, and the athletes in the order of the vault. Tell if it held."""
-    held: set[UUID] = set()
+    """Lock the teams, the races, and the athletes in the order of the vault. Tell if it held.
+
+    A team that comes in between ends the transaction, because its lock would come after the races.
+    """
     for _ in range(_TRIES):
         teams = set(db.scalars(select(TeamRace.team_id).where(TeamRace.race_id.in_(race_ids))))
-        for team_id in sorted(teams - held):
+        for team_id in sorted(teams):
             lock_team(db, team_id)
-        held |= teams
         db.scalars(
             select(Race.id).where(Race.id.in_(race_ids)).order_by(Race.id).with_for_update()
         ).all()
         again = set(db.scalars(select(TeamRace.team_id).where(TeamRace.race_id.in_(race_ids))))
-        if again <= held:
+        if again <= teams:
             lock_athletes(db, _athletes(db, race_ids))
             return True
+        db.rollback()
     return False
 
 
@@ -72,7 +78,10 @@ def _athletes(db: Session, race_ids: list[UUID]) -> set[UUID]:
 
 
 def merge(app: Context, db: Session, change: source.Change) -> bool:
-    """Apply one `merged` change in one transaction. Tell whether anything was written."""
+    """Apply one `merged` change in one transaction. Tell whether anything was written.
+
+    The caller commits its own work first. A merge that has to wait raises `MergeDeferred`.
+    """
     old = _uuid(change.old_value)
     if old is None:
         return False
@@ -81,13 +90,10 @@ def merge(app: Context, db: Session, change: source.Change) -> bool:
         stored = _note(db, change, kept)
         db.commit()
         return stored
-    held = _hold(app, db, gone, kept, change)
-    if held is None:
-        return False
-    gone, facts = held
+    gone, kept, facts = _hold(app, db, gone, kept, change)
     ids = [gone.id, *_ids(kept)]
     teams = set(db.scalars(select(TeamRace.team_id).where(TeamRace.race_id.in_(ids))))
-    mapping = twins(gone.facts, facts)
+    mapping = twins(gone.facts, facts, published(change.new_value))
     survivor = _combine(app, db, (gone, kept), facts, change, mapping)
     db.flush()
     _note(db, change, survivor)
@@ -129,20 +135,21 @@ def _ids(race: Race | None) -> list[UUID]:
 
 def _hold(
     app: Context, db: Session, gone: Race, kept: Race | None, change: source.Change
-) -> tuple[Race, Facts] | None:
-    """Read the facts of the kept event and lock both races. None means nothing to do now."""
+) -> tuple[Race, Race | None, Facts]:
+    """Read the facts of the kept event, lock both races, and read them again."""
     try:
         facts = kept.facts if kept else source.read_facts(app.fetch, change.event_id)
     except SourceMissing:
-        return None
-    if not lock_rows(db, [gone.id, *_ids(kept)]):
+        raise MergeDeferred("the kept event is not in the calendar") from None
+    gone_id, kept_id = gone.id, kept.id if kept else None
+    if not lock_rows(db, [gone_id, *_ids(kept)]):
         db.rollback()
-        return None
-    locked = db.get(Race, gone.id, populate_existing=True)
+        raise MergeDeferred("the teams of the race keep changing")
+    locked = db.get(Race, gone_id, populate_existing=True)
     if locked is None:
         db.rollback()
-        return None
-    return locked, facts
+        raise MergeDeferred("the old race went away")
+    return locked, db.get(Race, kept_id, populate_existing=True) if kept_id else None, facts
 
 
 def _note(db: Session, change: source.Change, race: Race | None) -> bool:

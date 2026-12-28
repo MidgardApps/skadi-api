@@ -1,15 +1,18 @@
 """Limits that a stranger can reach: body size, mail login, push targets, and session age."""
 
+import asyncio
 from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from starlette.types import Message, Receive, Scope, Send
 
 from jsonkit import code
 from kit import Town
 from people import Json
 from skadi.config import Settings, validate_settings
+from skadi.middleware import BodyLimit
 
 SECRET = SecretStr("s" * 32)
 
@@ -49,3 +52,23 @@ def test_mail_credentials_are_not_sent_without_tls() -> None:
         validate_settings(plain)
     validate_settings(_settings(user="", tls=False))
     validate_settings(_settings(user="skadi", tls=True))
+
+
+def test_a_length_that_is_no_number_is_not_read() -> None:
+    """A superscript is a digit for `isdigit`, and `int` cannot read it. The body still counts."""
+    seen: list[str] = []
+
+    async def app(scope: Scope, _receive: Receive, _send: Send) -> None:
+        """Note that the request arrived."""
+        seen.append(scope["path"])
+
+    async def receive() -> Message:
+        """Send an empty body."""
+        return {"type": "http.request"}
+
+    async def send(_message: Message) -> None:
+        """Drop the reply."""
+
+    scope: Scope = {"type": "http", "path": "/", "headers": [(b"content-length", b"\xb2")]}
+    asyncio.run(BodyLimit(app)(scope, receive, send))
+    assert seen == ["/"]

@@ -20,8 +20,9 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-011` Review fixes of 1.0.0 | Done in 1.1.0 |
 | `SKA-012` Merged races | Done in 1.1.0. `catalog/merge*.py` |
 | `SKA-013` Protocol 1.1 | T1 done in 1.1.0. T2 (the API publishes the audit-key handover) is open |
-| `SKA-014` Feed resume cursor | Open |
-| `SKA-015` Dependabot git registry | Open |
+| `SKA-014` Feed resume cursor | T2 (movable subnet) done. T1 waits for the scraper release that takes `since` out of its cursor |
+| `SKA-015` Dependabot git registry | Done. `.github/dependabot.yml` |
+| `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
 
@@ -110,9 +111,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Protocol 1.1 lives in `protocol/README.md` section 7 and `api/tests/vectors_1_1.py`. Regenerate the
   file with `cd api && PYTHONPATH=tests uv run python tests/vectors_1_1.py`. The handover of the audit
   key (7.8) is specified, and the API does not publish it yet (SKA-013-T2).
-- Dependabot cannot clone the private submodules: no updates entry attaches a git registry, so security updates fail with "Cloning of submodule failed" (`SKA-015`). Until then, fix an advisory by hand.
 - The catalog sync reads the scraper feed by time, minus a one hour overlap. The scraper (1.6.0 and later) stamps changes at commit and returns a `resume_cursor`; using it is `SKA-014`.
-- The Compose subnet `172.29.58.0/24` is pinned, so only one stack per Compose file can run on a machine: the tenant-outsider job of the gate fails with "Pool overlaps with other one" while a local stack is up. Take that stack down (volumes stay) before the gate until `SKA-014-T2`.
 - Behind a proxy, set `TRUSTED_PROXY_NETWORKS`. Compose pins the subnet `172.29.58.0/24`; the web app
   has `172.29.58.10`.
 
@@ -124,4 +123,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   outsider job) and published protocol 1.1. Released as 1.1.0. The tag push publishes the image.
 - Wave close: `SKA-014` (resume cursor) and `SKA-015` (Dependabot git registry) added to the backlog.
 
-*Last updated: 2026-12-23 — SKA-016: the Dockerfile copy for mutmut waits on a local gate that Docker on this machine cannot finish yet.*
+- Wave 10 (packages A and B, 1.2.0 on 2026-12-28): shared workflow pins, weekly rescan, proven restore, and the fixes of the 1.1.0 review (SKA-014 to SKA-018).
+
+*Last updated: 2026-12-28 — SKA-018. The ranking still scores every race in the process, because the score comes from the settings of the team (APP-SQL-003). A deviation or a stored score needs a decision.*

@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Security
 
 - The image no longer contains SQLite, which has two new High advisories without a fix (CVE-2026-154739 and
   CVE-2026-154740). The service never used it.
+- Whoever proves an address chooses the password of its account. Before, a stranger could register the
+  address of somebody else, and the password of the stranger worked once the owner opened the mail link.
+  `POST /auth/verify` takes an optional `password`. Without one the account has no password, and its owner
+  asks for a new one by mail.
+- An invitation takes over an account that nobody confirmed, and a password reset ends older mail links.
+- Invitations and the links of repeated sign-ins have mail limits: 100 invitations per hour for one admin,
+  5 per day to one address, and 5 links per hour.
+- A person has at most 10 browsers that receive pushes, because the worker calls them one after the other.
+- An envelope that expired is no longer written down as exported.
 
 ### Added
 
@@ -22,17 +33,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The race list is cut into pages by the database. The cursors of races and of the ranking name the last
+  race of the page and belong to one filter, so a race that appears between two pages repeats nothing.
 - The backup of the volume is a `pg_basebackup`, which is consistent while the database runs. Before, it
   was a `tar` of the files. `restore.sh` reads only the new format.
 - Every service has a process limit, a log limit, and an init process. Postgres starts as its own user,
   with a read-only root and no capability (DOCKER-COMPOSE-005, DOCKER-COMPOSE-007).
+- FastAPI 0.168.4 and smaller development updates. Dependabot proposes no new Python or major Postgres,
+  because each is a migration of its own.
 - Postgres 18.7. Reusable workflows moved to commondevops v6.33.0, containerdevops 6.27.0, and pydevops
   4.1.0.
 
 ### Fixed
 
+- A merge of two races that cannot run yet is read again for up to a week. Before, the sync moved past it
+  after an hour, and the teams stayed on a race that the calendar no longer had. A merge that rolls back
+  no longer drops the news that came before it.
+- A merge uses the distances that the calendar names. Before, it compared names and lengths, so a
+  corrected distance could lose its enrollments.
+- Moving several enrollments, and deciding about a race, lock the team first and the athletes in one
+  order, so two admins cannot block each other.
+- A push tries every address of the push service, IPv4 first. Before, it tried one, often without a route.
+- A mail server on port 465 works, with TLS from the first byte.
+- A distance that a race no longer has leaves the choice of the team. Before, nobody could sign up when the
+  team had chosen only that one.
+- Two clicks on a rating, an import of the history, or the deletion of a race no longer give a 500.
+- A trip needs a time zone, a slash after `PUBLIC_URL` no longer doubles in links, and an odd
+  `Content-Length` no longer gives a 500.
+- Two registrations of one address at the same time both get the usual reply. One of them got a 500.
 - Dependabot can clone the private submodules, so security updates open pull requests again.
-- The mutation job copies the `Dockerfile` that a test reads.
+- The mutation job copies the `Dockerfile` that a test reads, runs on Python 3.13 as every other gate, and
+  no longer fails on a mail test that kept the record of its first run.
 
 ## [1.1.0] - 2026-12-23
 

@@ -5,7 +5,8 @@ from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
@@ -14,8 +15,12 @@ from skadi.fields import Body
 from skadi.notices.models import CalendarFeed, NoticeSettings, PushAddress
 from skadi.notices.push import is_push_service, push_key
 from skadi.tokens import link_token
+from skadi.vault.audit import lock_athlete
 
 router = APIRouter(prefix="/api/v1/me/notices", tags=["notices"])
+
+# The worker calls every address of a person one after the other.
+MOST_BROWSERS = 10
 
 
 class Channels(Body):
@@ -72,8 +77,19 @@ def add_browser(body: Browser, caller: Caller, db: Db) -> None:
     """Wake this browser when there is a notice. It may have belonged to another account."""
     if not is_push_service(body.address):
         raise ApiError(422, "unknown_push_service", "Este navegador não é suportado.")
-    db.execute(delete(PushAddress).where(PushAddress.address == body.address))
-    db.add(PushAddress(user_id=caller.user.id, address=body.address))
+    user_id = caller.user.id
+    lock_athlete(db, user_id)
+    others = db.scalar(
+        select(func.count()).where(
+            PushAddress.user_id == user_id, PushAddress.address != body.address
+        )
+    )
+    if (others or 0) >= MOST_BROWSERS:
+        raise ApiError(409, "too_many_browsers", "Já tens avisos em 10 dispositivos. Desliga um.")
+    row = insert(PushAddress).values(user_id=user_id, address=body.address)
+    db.execute(
+        row.on_conflict_do_update(index_elements=[PushAddress.address], set_={"user_id": user_id})
+    )
     db.commit()
 
 

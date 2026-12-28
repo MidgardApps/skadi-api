@@ -37,3 +37,13 @@ def test_a_changed_entry_breaks_the_chain(scene: Scene) -> None:
     changed = line.entry.replace("shared", "opened").encode()
     text = b"skadi/audit/1\n" + b"0" * 64 + b"\n" + changed
     assert hashlib.sha256(text).hexdigest() != line.hash
+
+
+def test_an_expired_envelope_is_not_exported(scene: Scene) -> None:
+    """The worker may not have deleted it yet, and nobody could open it any more."""
+    scene.athlete.share(scene.race, scene.mine, hours=1)
+    scene.town.pass_time(hours=2)
+    path = f"{scene.team}/envelopes/exported"
+    scene.admin.person.call("POST", path, scene.chosen, 204)
+    actions = [entry.action for entry in check(read_log(scene.athlete.person))]
+    assert "exported" not in actions

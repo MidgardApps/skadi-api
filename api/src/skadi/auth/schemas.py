@@ -27,10 +27,14 @@ class Login(Body):
     device: Line = "Navegador"
 
 
-class LinkToken(Body):
-    """The token of a mail link."""
+class Confirmation(Body):
+    """The token of a confirmation mail, and the password of the new account.
+
+    Without a password the account has none, and its owner asks for a new one by mail.
+    """
 
     token: Secret
+    password: Password | None = None
 
 
 class AddressOnly(Body):

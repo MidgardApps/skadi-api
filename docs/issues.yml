@@ -638,3 +638,72 @@ milestones:
             instructions:
               files: [.github/workflows/, docker-compose.yml, scripts/backup.sh, scripts/restore.sh, scripts/restore-check.sh]
             verification: [sh scripts/check-ci-local.sh]
+
+      - id: SKA-018
+        status: done
+        title: Close the account takeover, the lost merges, and the unbounded requests
+        overview:
+          problem: >-
+            A review of 1.1.0 found that a stranger could register the address of somebody else and keep a
+            working password after the owner confirmed it. A race merge that could not run was forgotten
+            after an hour. Season changes locked rows in another order than the vault. Invitations, repeated
+            sign-ins, and push addresses had no limit, and the race list was cut into pages in the process.
+          goal: Each finding of the review that holds has a test that failed before its fix.
+        decision: >-
+          In the context of accounts that anybody can register for any address, facing a password that the
+          registrant chose, we decided to let only the person with the mail link choose the password, to
+          achieve that a proven address belongs to its owner alone, accepting that an app which sends no
+          password at the confirmation leads its user through a password reset.
+        acceptance_criteria:
+          - The password of a registration never works after the owner of the address confirms it
+          - A merge that has to wait is read again for up to seven days, and rolls back only its own work
+          - Season changes lock the team, then the athletes in one order
+          - Invitations, links of repeated sign-ins, and push addresses have limits
+          - The database cuts the race list, and a cursor of another filter is refused
+        guardrail_refs: [APP-SQL-003, APP-PAGE-002, APP-PIPE-002, SQL-KEY-003]
+        tasks:
+          - id: SKA-018-T1
+            status: done
+            title: Let the owner of an address choose the password, and take over unconfirmed accounts
+            instructions:
+              files: [api/src/skadi/auth/accounts.py, api/src/skadi/teams/invitations.py, api/tests/test_accounts.py]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKA-018-T2
+            status: done
+            title: Hold the change feed for a waiting merge, and use the distances that it names
+            instructions:
+              files: [api/src/skadi/catalog/merge.py, api/src/skadi/catalog/sync.py, api/tests/test_merged_waiting.py]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKA-018-T3
+            status: done
+            title: Bound mails and pushes, fix the lock order, and page in the database
+            instructions:
+              files: [api/src/skadi/auth/throttle.py, api/src/skadi/season/, api/src/skadi/paging.py]
+            verification: [sh scripts/check-ci-local.sh]
+
+      - id: PYDEVOPS-002
+        status: open
+        title: Run the weekly mutation testing with the shared python-mutation workflow
+        overview:
+          problem: >-
+            mutation-python.yml copies what pydevops python-mutation does. pydevops 4.1.0 adds
+            test_compose_file and test_compose_services, and their absence was the reason for the copy.
+          goal: mutation-python.yml calls the shared workflow, and the local score reader is gone if nothing else uses it.
+        decision: >-
+          In the context of weekly mutation testing with tests that need Postgres, facing a local
+          workflow with its own service, score reader and guardrails checkout because the shared one
+          could not start a database, we decided to call python-mutation with test_compose_file, to
+          achieve one mutation gate for every repository, accepting that the move waits for shards in
+          the shared workflow (pydevops PDO-MUTSHARD-001).
+        acceptance_criteria:
+          - mutation-python.yml calls python-mutation.yml of pydevops 4.1.0 or later with test_compose_file
+          - The floor still comes from the guardrails profile at the pinned commit
+          - The parts of today still run in parallel, and one floor covers their sum
+        guardrail_refs: [PY-TEST-005, CI-029]
+        tasks:
+          - id: PYDEVOPS-002-T1
+            status: open
+            title: Replace the local job with the call
+            instructions:
+              files: [.github/workflows/mutation-python.yml]
+            verification: [A dispatched run scores within one point of the last run of the local workflow]

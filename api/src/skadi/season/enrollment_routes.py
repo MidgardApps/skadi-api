@@ -5,16 +5,20 @@ from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from skadi.auth.models import User
 from skadi.catalog.models import Race
 from skadi.deps import App, Db
 from skadi.fields import Body
 from skadi.season.ledger import share_cost
+from skadi.season.models import Enrollment
 from skadi.season.progress import move
 from skadi.season.queries import get_enrollment, get_entry, people
 from skadi.season.views import EnrollmentView, Payment, Status, enrollment_view
 from skadi.teams.access import Admin
+from skadi.teams.queries import lock_team
+from skadi.vault.audit import lock_athletes
 from skadi.vault.sharing import sharing_of
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}", tags=["season"])
@@ -54,6 +58,7 @@ def change(
     enrollment_id: UUID, body: EnrollmentChange, access: Admin, app: App, db: Db
 ) -> EnrollmentView:
     """Change the state, the costs, or the bib number."""
+    lock_team(db, access.team.id)
     row, entry = get_enrollment(db, access.team.id, enrollment_id)
     race, sent = db.get_one(Race, entry.race_id), body.model_fields_set
     if body.status is not None:
@@ -75,7 +80,11 @@ def change(
 @router.post("/enrollments/progress", status_code=204)
 def progress(body: Progress, access: Admin, app: App, db: Db) -> None:
     """Move several enrollments, or none of them when one cannot move."""
-    for enrollment_id in sorted(body.enrollment_ids):
+    lock_team(db, access.team.id)
+    athletes = select(Enrollment.user_id).where(Enrollment.id.in_(body.enrollment_ids))
+    # The enrollments come in the order of their own ids, which is not the one of the athletes.
+    lock_athletes(db, db.scalars(athletes).all())
+    for enrollment_id in sorted(set(body.enrollment_ids)):
         row, entry = get_enrollment(db, access.team.id, enrollment_id)
         move(app, db, access, db.get_one(Race, entry.race_id), row, body.status)
         share_cost(row, entry)

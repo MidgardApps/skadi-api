@@ -11,15 +11,16 @@ from skadi.catalog.client import SourceDown, SourceMissing
 from skadi.catalog.custom import to_facts
 from skadi.catalog.custom_body import CustomRace
 from skadi.catalog.models import Race, RaceChange
-from skadi.catalog.queries import get_race, own_race, races_between
+from skadi.catalog.queries import get_race, own_race, race_page
 from skadi.catalog.source import Elevation, read_elevation
 from skadi.catalog.views import RaceCard, RaceView, card, view
 from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
-from skadi.paging import NEXT_HEADER, Paging, cut
+from skadi.paging import NEXT_HEADER, Paging, Position, encode
 from skadi.results.models import Result
 from skadi.season.queries import find_entry
 from skadi.teams.access import Admin, Member
+from skadi.teams.queries import lock_team
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/races", tags=["races"])
 
@@ -45,10 +46,13 @@ def list_races(
 ) -> list[RaceCard]:
     """List the races from today on, or of a period, a page at a time."""
     begin = first or app.now().date()
-    races = races_between(db, access.team.id, begin, last)
-    page, after = cut(races, paging)
-    if after is not None:
-        response.headers["x-next-cursor"] = after
+    scope = ("races", first, last)
+    # One more than the page tells whether another one follows.
+    races = race_page(db, access.team.id, (begin, last), paging.limit + 1, paging.after(scope))
+    page = races[: paging.limit]
+    if len(races) > paging.limit:
+        end = Position(0, page[-1].start_date, page[-1].id)
+        response.headers["x-next-cursor"] = encode(end, scope)
     return [card(race) for race in page]
 
 
@@ -71,6 +75,7 @@ def show_race(race_id: UUID, access: Member, db: Db) -> RaceView:
 @router.put("/{race_id}")
 def change_race(race_id: UUID, body: CustomRace, access: Admin, app: App, db: Db) -> RaceView:
     """Change a race that the team added."""
+    lock_team(db, access.team.id)
     race = own_race(db, access.team.id, race_id)
     race.describe(to_facts(body, race.facts), app.now())
     db.commit()
@@ -80,6 +85,7 @@ def change_race(race_id: UUID, body: CustomRace, access: Admin, app: App, db: Db
 @router.delete("/{race_id}", status_code=204)
 def delete_race(race_id: UUID, access: Admin, db: Db) -> None:
     """Delete a race that the team added and does not use."""
+    lock_team(db, access.team.id)
     race = own_race(db, access.team.id, race_id)
     results = db.scalars(select(Result.id).where(Result.race_id == race_id)).first()
     if results is not None or find_entry(db, access.team.id, race_id) is not None:

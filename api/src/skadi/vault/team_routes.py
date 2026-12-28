@@ -49,26 +49,24 @@ def ask_athletes(body: Question, access: Admin, app: App, db: Db) -> None:
     db.commit()
 
 
-def _chosen(db: Db, team_id: UUID, ids: list[UUID]) -> list[Envelope]:
-    """Find the envelopes of some enrollments, in the order that the log locks."""
-    return list(
-        db.scalars(
-            select(Envelope)
-            .where(Envelope.team_id == team_id, Envelope.enrollment_id.in_(ids))
-            .order_by(Envelope.user_id)
-        )
-    )
+def _chosen(app: App, db: Db, team_id: UUID, ids: list[UUID]) -> list[Envelope]:
+    """Lock and return the envelopes of some enrollments that did not expire."""
+    lock_team(db, team_id)
+    found = db.execute(
+        select(Envelope.id, Envelope.user_id)
+        .where(Envelope.team_id == team_id, Envelope.enrollment_id.in_(ids))
+        .order_by(Envelope.user_id)
+    ).all()
+    lock_athletes(db, [user_id for _, user_id in found])
+    locked = lock_envelopes(db, (ident for ident, _ in found))
+    return [row for row in locked if row.expires_at > app.now()]
 
 
 @router.post("/open")
 def open_envelopes(body: Chosen, access: Admin, app: App, db: Db) -> list[EnvelopeBody]:
     """Send envelopes to an admin. The log of each athlete says who got it."""
-    lock_team(db, access.team.id)
     now = app.now()
-    chosen = _chosen(db, access.team.id, body.enrollment_ids)
-    lock_athletes(db, [row.user_id for row in chosen])
-    locked = lock_envelopes(db, (row.id for row in chosen))
-    rows = [row for row in locked if row.expires_at > now]
+    rows = _chosen(app, db, access.team.id, body.enrollment_ids)
     for row in rows:
         row.opened_at = row.opened_at or now
         record(app, db, event_of(row, "opened", access.user.id))
@@ -94,7 +92,6 @@ def open_envelopes(body: Chosen, access: Admin, app: App, db: Db) -> list[Envelo
 @router.post("/exported", status_code=204)
 def report_export(body: Chosen, access: Admin, app: App, db: Db) -> None:
     """Write down that the browser of an admin made a file. The server cannot prove it."""
-    lock_team(db, access.team.id)
-    for row in _chosen(db, access.team.id, body.enrollment_ids):
+    for row in _chosen(app, db, access.team.id, body.enrollment_ids):
         record(app, db, event_of(row, "exported", access.user.id))
     db.commit()

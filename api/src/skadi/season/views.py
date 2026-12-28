@@ -86,12 +86,21 @@ class SeasonRace(BaseModel):
     mine: EnrollmentView | None
 
 
-def terms(entry: TeamRace) -> Terms:
+def offered(entry: TeamRace, facts: Facts) -> list[UUID]:
+    """Return the distances of the team that the race still has. None means every distance.
+
+    The row keeps the others, because a distance that the calendar withdrew can come back.
+    """
+    active = {item.id for item in facts.active_distances()}
+    return [ident for ident in entry.distance_ids if ident in active]
+
+
+def terms(entry: TeamRace, facts: Facts) -> Terms:
     """Show the decision of a team."""
     return Terms(
         stage=entry.stage,
         deadline=entry.deadline,
-        distance_ids=entry.distance_ids,
+        distance_ids=offered(entry, facts),
         subsidy_kind=entry.subsidy_kind,
         subsidy_value=entry.subsidy_value,
         priority=entry.priority,

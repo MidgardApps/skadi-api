@@ -87,7 +87,8 @@ class Town:
         somebody.email = f"{name.lower()}@example.org"
         body: Json = {"email": somebody.email, "alias": name, "password": PHRASE}
         somebody.call("POST", "/auth/register", body, 202)
-        somebody.call("POST", "/auth/verify", {"token": self.link(somebody.email)}, 204)
+        proof: Json = {"token": self.link(somebody.email), "password": PHRASE}
+        somebody.call("POST", "/auth/verify", proof, 204)
         somebody.sign_in()
         return somebody
 

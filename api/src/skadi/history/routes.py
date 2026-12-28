@@ -18,6 +18,7 @@ from skadi.history.lines import (
 from skadi.history.matching import known_series
 from skadi.history.models import PastRace
 from skadi.teams.access import Admin, Member
+from skadi.teams.queries import lock_team
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/history", tags=["history"])
 
@@ -37,6 +38,7 @@ def history(access: Member, db: Db) -> list[PastRaceView]:
 @router.post("", status_code=204)
 def import_rows(body: Import, access: Admin, app: App, db: Db) -> None:
     """Import past races."""
+    lock_team(db, access.team.id)
     known = {
         (row.year, row.name): row
         for row in db.scalars(select(PastRace).where(PastRace.team_id == access.team.id))

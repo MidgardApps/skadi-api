@@ -7,6 +7,7 @@ from custom import cards, custom
 from kit import START, Town
 from people import Json
 from skadi.catalog.views import RaceView
+from skadi.season.views import EnrollmentView, SeasonRace
 
 
 def test_a_team_adds_its_own_race(town: Town) -> None:
@@ -59,3 +60,17 @@ def test_refuses_an_address_that_runs_code(town: Town) -> None:
     team = town.team(ana)
     body = custom(official_url="javascript:alert(1)")
     assert ana.refused("POST", f"{team}/races", body, 422) == "invalid_request"
+
+
+def test_a_removed_distance_leaves_the_choice_of_the_team(town: Town) -> None:
+    """The team chose only that distance, so athletes can sign up for any other."""
+    ana = town.person("Ana")
+    team = town.team(ana)
+    race = ana.send("POST", f"{team}/races", custom(), RaceView, 201)
+    path = f"{team}/season/{race.id}"
+    ana.call("PUT", path, {"distance_ids": [str(race.facts.distances[0].id)]})
+    other: dict[str, str] = {"name": "Caminhada", "distance_km": "5"}
+    changed = ana.send("PUT", f"{team}/races/{race.id}", custom(distances=[other]), RaceView)
+    assert ana.get(path, SeasonRace).terms.distance_ids == []
+    body: Json = {"distance_id": str(changed.facts.distances[0].id)}
+    assert ana.send("PUT", f"{path}/me", body, EnrollmentView).distance_name == "Caminhada"

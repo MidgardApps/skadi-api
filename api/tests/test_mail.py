@@ -50,6 +50,12 @@ class _Server:
         self.said.append(str(message))
 
 
+@pytest.fixture(autouse=True)
+def _quiet() -> None:
+    """Forget the conversation of the test before, which can be this one: mutmut runs it twice."""
+    _Server.said.clear()
+
+
 def test_mail_goes_out_encrypted(monkeypatch: pytest.MonkeyPatch) -> None:
     """STARTTLS comes before the password."""
     monkeypatch.setattr("skadi.mail.smtplib.SMTP", _Server)
@@ -65,3 +71,29 @@ def test_a_header_cannot_be_injected() -> None:
     """A line break in an address is refused."""
     with pytest.raises(ValueError, match="linefeed"):
         to_message(Mail("a@example.org\nBcc: b@example.org", "Olá", "Texto"), "s@example.org")
+
+
+def test_port_465_is_encrypted_from_the_first_byte(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No STARTTLS follows, because the connection is already encrypted (RFC 8314)."""
+
+    class _Encrypted(_Server):
+        """Stand-in for `smtplib.SMTP_SSL`."""
+
+        said: list[str] = []
+
+        def __init__(self, host: str, port: int, timeout: int, context: object) -> None:
+            """Record the connection and that it was encrypted."""
+            super().__init__(host, port, timeout)
+            assert context is not None
+
+    monkeypatch.setattr("skadi.mail.smtplib.SMTP_SSL", _Encrypted)
+    settings = Settings(
+        smtp_host="mail", smtp_port=465, smtp_user="u", smtp_password=SecretStr("p")
+    )
+    smtp_sender(settings)(Mail("ana@example.org", "Olá", "Texto"))
+    assert _Encrypted.said[:2] == ["connect mail 465 20", "login u p"]
+
+
+def test_a_slash_after_the_public_address_does_not_double() -> None:
+    """The paths of the links start with one."""
+    assert Settings(public_url="https://example.org/").public_url == "https://example.org"

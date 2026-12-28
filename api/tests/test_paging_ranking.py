@@ -5,6 +5,7 @@ from datetime import date
 from calendar_kit import make_facts
 from kit import START, Town
 from people import Person
+from skadi.scoring.presets import presets
 from skadi.scoring.routes import Ranking
 
 
@@ -17,6 +18,15 @@ def _team(town: Town) -> tuple[Person, str]:
         town.world.calendar.put(facts, START)
     town.sync()
     return ana, team
+
+
+def test_a_cursor_of_other_settings_is_refused(town: Town) -> None:
+    """New weights give a new order, and the page before no longer says where to go on."""
+    ana, team = _team(town)
+    first = ana.get(f"{team}/ranking?limit=1", Ranking)
+    ana.call("PUT", f"{team}/scoring", presets()[1].model_dump(mode="json"))
+    path = f"{team}/ranking?limit=1&cursor={first.next_cursor}"
+    assert ana.refused("GET", path, status=422) == "invalid_cursor"
 
 
 def test_the_ranking_comes_in_pages(town: Town) -> None:

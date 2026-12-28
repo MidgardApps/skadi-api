@@ -4,11 +4,13 @@ from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from skadi.auth.models import AuthSession, MailToken, User
 from skadi.auth.passwords import hash_password, password_matches
 from skadi.auth.sessions import close_all
+from skadi.auth.throttle import MAIL_ADDRESS, within
 from skadi.deps import Context
 from skadi.errors import ApiError
 from skadi.mailing import queue_mail, queue_token_mail
@@ -42,13 +44,23 @@ def send_link(app: Context, db: Session, user: User, purpose: str) -> None:
 
 
 def register(app: Context, db: Session, email: str, alias: str, password: str) -> None:
-    """Create an account, or tell its owner by mail that it already exists."""
+    """Create an account, or tell its owner by mail that it already exists.
+
+    Nobody has proved the address yet, so the password counts only when `verify` gets one too.
+    """
     user = find_user(db, email)
     if user is None:
-        send_link(app, db, create_user(app, db, email, alias, password), "verify")
-        return
-    # Takes the time of a new account, so the reply does not tell the two cases apart.
-    hash_password(password)
+        try:
+            with db.begin_nested():
+                user = create_user(app, db, email, alias, password)
+        except IntegrityError:
+            # Another request created the account after the look above.
+            user = find_user(db, email)
+    else:
+        # Takes the time of a new account, so the reply does not tell the two cases apart.
+        hash_password(password)
+    if user is None:
+        raise ApiError(503, "busy", "O serviço está ocupado. Tenta daqui a pouco.", retry_after=5)
     if user.email_verified_at is None:
         send_link(app, db, user, "verify")
     else:
@@ -63,10 +75,11 @@ def sign_in(app: Context, db: Session, email: str, password: str) -> User:
     if user.disabled_at is not None:
         raise ApiError(403, "disabled", "Esta conta está desativada.")
     if user.email_verified_at is None:
-        send_link(app, db, user, "verify")
-        db.commit()
+        if within(app, db, MAIL_ADDRESS, user.email):
+            send_link(app, db, user, "verify")
+            db.commit()
         raise ApiError(
-            403, "email_not_verified", "Confirma o teu e-mail. Enviámos uma nova ligação."
+            403, "email_not_verified", "Confirma o teu e-mail com a última ligação que enviámos."
         )
     return user
 
@@ -86,17 +99,28 @@ def use_link(app: Context, db: Session, purpose: str, token: str) -> User:
     return user
 
 
-def verify(app: Context, db: Session, token: str) -> None:
-    """Mark the address of an account as proved."""
+def verify(app: Context, db: Session, token: str, password: str | None) -> None:
+    """Mark the address of an account as proved, with the password that its owner chooses now.
+
+    Whoever registered the address may be a stranger. So the password of the registration never
+    survives, and without a new one the owner asks for a reset.
+    """
     user = use_link(app, db, "verify", token)
-    user.email_verified_at = app.now()
+    claim(app, db, user, password)
+
+
+def claim(app: Context, db: Session, user: User, password: str | None) -> None:
+    """Give an account to the person who proved its address."""
+    user.password_hash = hash_password(password) if password else None
+    user.email_verified_at = user.email_verified_at or app.now()
+    # An older link would clear or replace the password that was just chosen.
+    db.execute(delete(MailToken).where(MailToken.user_id == user.id))
 
 
 def reset_password(app: Context, db: Session, token: str, password: str) -> None:
     """Set a password from a mail link and end every session. The vault is not involved."""
     user = use_link(app, db, "reset", token)
-    user.password_hash = hash_password(password)
-    user.email_verified_at = user.email_verified_at or app.now()
+    claim(app, db, user, password)
     close_all(db, user)
 
 

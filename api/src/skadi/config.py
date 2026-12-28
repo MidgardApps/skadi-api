@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from pydantic import BeforeValidator, Field, IPvAnyNetwork, SecretStr
+from pydantic import AfterValidator, BeforeValidator, Field, IPvAnyNetwork, SecretStr
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from skadi.logging import log
@@ -18,6 +18,11 @@ def _split(value: object) -> object:
     return value
 
 
+def _bare(address: str) -> str:
+    """Drop the slash at the end, because every path starts with one."""
+    return address.rstrip("/")
+
+
 class Settings(BaseSettings):
     """Runtime configuration."""
 
@@ -29,7 +34,7 @@ class Settings(BaseSettings):
     # Derives the key that signs the audit logs. A new value breaks the check of old entries.
     audit_secret: SecretStr = SecretStr("")
     # Address people open in a browser. Links in mail point at it.
-    public_url: str = "http://127.0.0.1:5183"
+    public_url: Annotated[str, AfterValidator(_bare)] = "http://127.0.0.1:5183"
     # Off only for a local stack without HTTPS.
     cookie_secure: bool = True
     scraper_api_base_url: str = "http://127.0.0.1:8000"
@@ -39,7 +44,7 @@ class Settings(BaseSettings):
     smtp_port: int = 1025
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
-    # STARTTLS. Off only for a local test server.
+    # TLS from the first byte on port 465, else STARTTLS. Off only for a local test server.
     smtp_tls: bool = True
     mail_from: str = "Skadi <skadi@localhost>"
     # With false, only an invited address can create an account.

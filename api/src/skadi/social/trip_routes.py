@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import select
 
 from skadi.auth.models import User
@@ -26,7 +26,7 @@ class TripBody(Body):
     kind: Literal["car", "lodging"]
     # Where the car leaves, or where the beds are.
     place: Line
-    starts_at: datetime | None = None
+    starts_at: AwareDatetime | None = None
     places: Annotated[int, Field(ge=1, le=50)]
     notes: Annotated[str, Field(max_length=500)] = ""
 
@@ -55,15 +55,16 @@ class TripView(BaseModel):
 def trips(race_id: UUID, access: Member, db: Db) -> list[TripView]:
     """List the offers for a race."""
     entry, _ = get_entry(db, access.team.id, race_id)
-    offers = db.scalars(
-        select(Trip)
+    offers = db.execute(
+        select(Trip, User)
+        .join(User, User.id == Trip.user_id)
         .where(Trip.team_race_id == entry.id)
         .order_by(Trip.kind, Trip.starts_at, Trip.id)
     ).all()
     taken = db.execute(
         select(TripPlace.trip_id, User)
         .join(User, User.id == TripPlace.user_id)
-        .where(TripPlace.trip_id.in_([offer.id for offer in offers]))
+        .where(TripPlace.trip_id.in_([offer.id for offer, _ in offers]))
         .order_by(User.alias)
     ).all()
     return [
@@ -74,10 +75,10 @@ def trips(race_id: UUID, access: Member, db: Db) -> list[TripView]:
             starts_at=offer.starts_at,
             places=offer.places,
             notes=offer.notes,
-            host=_person(db.get_one(User, offer.user_id)),
+            host=_person(host),
             guests=[_person(user) for trip_id, user in taken if trip_id == offer.id],
         )
-        for offer in offers
+        for offer, host in offers
     ]
 
 
