@@ -1,7 +1,6 @@
-"""The owner of a team goes, or was never written down."""
+"""The owner of a team goes."""
 
 from pydantic import TypeAdapter
-from sqlalchemy import Engine, text
 
 from kit import Town
 from people import PHRASE, Json, Person
@@ -41,15 +40,9 @@ def test_an_owner_who_leaves_gives_the_team_to_the_oldest_admin(town: Town) -> N
     assert _owners(ana, team) == ["Eva"]
 
 
-def test_a_team_without_a_written_owner_belongs_to_its_oldest_admin(
-    town: Town, clean: Engine
-) -> None:
-    """The release before this one makes such teams while the new one starts."""
+def test_the_last_admin_cannot_leave(town: Town) -> None:
+    """The team would have nobody to own it."""
     ana, rui, team = _two_admins(town)
-    with clean.begin() as link:
-        link.execute(text("UPDATE teams SET owner_id = NULL"))
-    assert _owners(rui, team) == ["Ana"]
-    assert rui.refused("DELETE", f"{team}/members/{ana.id}") == "owner_only"
     ana.call("PUT", f"{team}/members/{rui.id}", _ATHLETE, 204)
     assert ana.refused("DELETE", f"{team}/members/{ana.id}", status=409) == "last_admin"
 

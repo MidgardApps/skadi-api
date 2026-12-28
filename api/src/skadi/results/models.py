@@ -44,6 +44,8 @@ class Result(Base):
     category_rank: Mapped[int | None]
     category: Mapped[str]
     finishers: Mapped[int | None]
+    # A page that the athlete chose to show with the result. The server never opens it.
+    link: Mapped[str | None]
     # False while the athlete or an admin has to check a match.
     confirmed: Mapped[bool]
     created_at: Mapped[datetime]

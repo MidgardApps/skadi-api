@@ -32,7 +32,7 @@ def test_athletes_do_not_see_addresses(town: Town) -> None:
     """Members know each other by alias."""
     ana, rui = town.person("Ana"), town.person("Rui")
     team = town.team(ana, rui)
-    assert _members(ana, team)["Rui"].email == "rui@example.org"
+    assert _members(ana, team)["Rui"].email is None
     assert _members(rui, team)["Ana"].email is None
 
 

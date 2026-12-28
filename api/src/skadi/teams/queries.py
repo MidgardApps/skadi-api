@@ -51,11 +51,6 @@ def oldest_admin(rows: list[Membership]) -> UUID | None:
     return first.user_id if first else None
 
 
-def owner_of(db: Session, team: Team) -> UUID | None:
-    """Return who owns a team."""
-    return team.owner_id or oldest_admin(members_with(db, team.id, "admin"))
-
-
 def get_section(db: Session, team_id: UUID, section_id: UUID) -> Section:
     """Return a section of a team."""
     row = db.get(Section, section_id)

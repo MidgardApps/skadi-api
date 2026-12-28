@@ -14,14 +14,14 @@ from skadi.fields import Body
 from skadi.teams.access import Access, Admin, Member, owner_only
 from skadi.teams.closing import hand_over
 from skadi.teams.models import Membership
-from skadi.teams.queries import Role, lock_team, owner_of
+from skadi.teams.queries import Role, lock_team
 from skadi.vault.team_keys import member_left, retire
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
 
 
 class MemberView(BaseModel):
-    """A member, by alias. Only admins see addresses."""
+    """A member, by alias. Admins see the address of a member who agreed to it."""
 
     user_id: UUID
     alias: str
@@ -46,15 +46,14 @@ def members(access: Member, db: Db) -> list[MemberView]:
         .where(Membership.team_id == access.team.id)
         .order_by(User.alias)
     )
-    admin, owner = access.role == "admin", owner_of(db, access.team)
     return [
         MemberView(
             user_id=user.id,
             alias=user.alias,
             role=row.role,
             joined_at=row.joined_at,
-            email=user.email if admin else None,
-            owner=user.id == owner,
+            email=user.email if access.role == "admin" and row.address_shown_at else None,
+            owner=user.id == access.team.owner_id,
         )
         for row, user in rows
     ]
@@ -72,7 +71,7 @@ def _membership(db: Db, team_id: UUID, user_id: UUID) -> Membership:
 def _end_admin(db: Db, access: Access, user_id: UUID) -> None:
     """Check that the caller may take the rights of an admin away. An owner passes the team on."""
     db.refresh(access.team)
-    if access.user.id not in (user_id, owner_of(db, access.team)):
+    if access.user.id not in (user_id, access.team.owner_id):
         raise owner_only()
     hand_over(db, access.team.id, user_id)
 

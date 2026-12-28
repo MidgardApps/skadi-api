@@ -43,10 +43,10 @@ class InvitationToken(Body):
 
 
 class InvitedAccount(Body):
-    """An account for an invited address that has none."""
+    """An account for an invited address that has none. The alias is optional."""
 
     token: Secret
-    alias: Line
+    alias: Line | None = None
     password: Password
 
 

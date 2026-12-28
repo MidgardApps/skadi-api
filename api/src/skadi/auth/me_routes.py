@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from skadi.auth import accounts
 from skadi.auth.caller import Caller, clear_cookie
+from skadi.auth.labels import set_alias
 from skadi.auth.models import AuthSession, User
 from skadi.auth.schemas import AccountChange, Me, PasswordOnly, SessionView
 from skadi.auth.sessions import csrf_token
@@ -34,6 +35,7 @@ def _me(user: User, session: AuthSession, app: App, db: Db) -> Me:
         id=user.id,
         email=user.email,
         alias=user.alias,
+        alias_chosen=user.alias_chosen,
         teams=teams_of(db, user.id),
         csrf_token=csrf_token(app.settings, session),
     )
@@ -41,8 +43,8 @@ def _me(user: User, session: AuthSession, app: App, db: Db) -> Me:
 
 @router.patch("/me")
 def change_me(body: AccountChange, caller: Caller, app: App, db: Db) -> Me:
-    """Change the alias."""
-    caller.user.alias = body.alias
+    """Change the alias, or take it back and get a label."""
+    set_alias(db, caller.user, body.alias)
     db.commit()
     return _me(caller.user, caller.session, app, db)
 

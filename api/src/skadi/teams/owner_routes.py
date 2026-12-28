@@ -14,7 +14,7 @@ from skadi.fields import Body
 from skadi.refunds.keep import drop_documents, refunds_of
 from skadi.teams.access import Access, Owner, owner_only
 from skadi.teams.models import Membership
-from skadi.teams.queries import lock_team, owner_of
+from skadi.teams.queries import lock_team
 from skadi.vault.drops import drop
 from skadi.vault.models import Envelope
 
@@ -31,7 +31,7 @@ def _lock(db: Db, access: Access) -> None:
     """Lock the team, and check that nobody passed it on in the meantime."""
     lock_team(db, access.team.id)
     db.refresh(access.team)
-    if owner_of(db, access.team) != access.user.id:
+    if access.team.owner_id != access.user.id:
         raise owner_only()
 
 

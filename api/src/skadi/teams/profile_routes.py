@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from skadi.deps import App, Db
-from skadi.errors import ApiError, not_found
+from skadi.errors import not_found
 from skadi.fields import Body, Line
 from skadi.teams import consent
 from skadi.teams.access import Member
@@ -71,8 +71,7 @@ def consent_text(access: Member) -> consent.Consent:
 @router.put("/me", status_code=204)
 def show_me(body: ProfileBody, access: Member, app: App, db: Db) -> None:
     """Show the own name, and a photo, to the team."""
-    if body.consent_version != consent.CURRENT:
-        raise ApiError(409, "consent_changed", "O texto mudou. Lê-o outra vez antes de aceitares.")
+    consent.require(body.consent_version, consent.CURRENT)
     picture = None if body.photo is None else read_photo(body.photo)
     lock_team(db, access.team.id)
     row = db.get(TeamProfile, (access.team.id, access.user.id), populate_existing=True)

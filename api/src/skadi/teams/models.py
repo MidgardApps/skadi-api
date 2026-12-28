@@ -26,9 +26,8 @@ class Team(Base):
     home_lat: Mapped[float]
     home_lon: Mapped[float]
     created_at: Mapped[datetime]
-    # One of the admins. Empty means the oldest one, as in a team that release 1.3.0 made.
-    # No cascade: the team goes to another admin before the account goes.
-    owner_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
+    # One of the admins. No cascade: the team goes to another admin before the account goes.
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
 
 
 class Membership(Base):
@@ -45,6 +44,9 @@ class Membership(Base):
     )
     role: Mapped[str]
     joined_at: Mapped[datetime]
+    # Which text the member accepted to show the address to the admins, and when. Empty hides it.
+    address_consent: Mapped[int | None]
+    address_shown_at: Mapped[datetime | None]
 
 
 class Invitation(Base):

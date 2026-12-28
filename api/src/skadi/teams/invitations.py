@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from skadi.auth.accounts import claim, create_user, find_user
+from skadi.auth.labels import set_alias
 from skadi.auth.models import User
 from skadi.deps import Context
 from skadi.errors import ApiError
@@ -49,7 +50,9 @@ def join(app: Context, db: Session, row: Invitation, user: User) -> None:
     db.delete(row)
 
 
-def join_as_new(app: Context, db: Session, row: Invitation, alias: str, password: str) -> User:
+def join_as_new(
+    app: Context, db: Session, row: Invitation, alias: str | None, password: str
+) -> User:
     """Create the account of an invited address. The link already proved the address.
 
     An account that nobody confirmed may come from a stranger, so the invited person takes it over.
@@ -59,7 +62,7 @@ def join_as_new(app: Context, db: Session, row: Invitation, alias: str, password
         user = create_user(app, db, row.email, alias, password)
         user.email_verified_at = app.now()
     elif user.email_verified_at is None:
-        user.alias = alias
+        set_alias(db, user, alias)
         claim(app, db, user, password)
     else:
         raise ApiError(409, "account_exists", "Já tens conta. Entra para aceitares o convite.")
