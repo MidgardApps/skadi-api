@@ -35,6 +35,27 @@ skipped() {
 	SKIPPED="${SKIPPED} $1"
 }
 
+# Parts that share no file, port, or database run together. Each writes its own log, and
+# finish_parts prints every log in order and fails when one part failed.
+PARTS=""
+start_part() {
+	"$1" >"$REPORTS/$1.log" 2>&1 &
+	PARTS="${PARTS} $1:$!"
+}
+finish_parts() {
+	broken=""
+	for part in $PARTS; do
+		wait "${part##*:}" || broken="${broken} ${part%%:*}"
+		echo "==> ${part%%:*}"
+		cat "$REPORTS/${part%%:*}.log"
+	done
+	PARTS=""
+	if [ -n "$broken" ]; then
+		echo "failed:${broken}" >&2
+		exit 1
+	fi
+}
+
 cleanup() {
 	$COMPOSE down -v --remove-orphans >/dev/null 2>&1 || true
 	docker compose -p skadi-tenant --env-file .env.example -f docker-compose.yml -f docker-compose.smoke.yml down -v --remove-orphans >/dev/null 2>&1 || true
@@ -105,23 +126,6 @@ echo "==> suppressions"
 python3 scripts/check_suppressions.py --base origin/main
 ran suppressions
 
-echo "==> ops.yml and release.yml: the jobs of commondevops that run here"
-# The pinned run-ops-local runs docs, policy, migration, backup, tenant-outsider (the stack of
-# scripts/tenant-start.sh, project skadi-tenant), pins, scaffold-verify, threshold-drift, and
-# suppressions of ops.yml, and the version check of release.yml. It names the others.
-sh scripts/run-ops-local.sh .github/workflows/ops.yml
-ran docs policy migration backup tenant-outsider pins scaffold-verify threshold-drift
-# The job leaves its stack up. The compose step below needs the same ports.
-cleanup
-sh scripts/run-ops-local.sh .github/workflows/release.yml
-ran version-preflight
-skipped version "a one-line output of the tag, which only a tag push has"
-skipped supply-chain "needs the SBOM and code scanning upload of a tag run"
-skipped release "needs contents: write on a tag"
-skipped release-digests "needs the published image and contents: write"
-skipped images "the same jobs run below as api-lint, api-build, api-scan, and compose-smoke"
-skipped required "an aggregate of GitHub job results"
-
 echo "==> openapi breaking changes"
 # openapi.yml runs the pinned script, and so does this.
 base="$(git merge-base origin/main HEAD)"
@@ -134,11 +138,15 @@ else
 fi
 ran openapi-diff
 
-echo "==> api gates"
-mkdir -p "$REPORTS"
-(
+# The pinned run-ops-local runs docs, policy, migration, backup, tenant-outsider (the stack of
+# scripts/tenant-start.sh, project skadi-tenant), pins, scaffold-verify, threshold-drift, and
+# suppressions of ops.yml, and the version check of release.yml. It names the others.
+ops_and_release() {
+	sh scripts/run-ops-local.sh .github/workflows/ops.yml
+	sh scripts/run-ops-local.sh .github/workflows/release.yml
+}
+static_gates() {
 	cd api
-	uv sync --frozen
 	uv run ruff check .
 	uv run ruff format --check .
 	# Same tree CI typechecks. pydevops 4.1.0 High mypy_any_per_kloc_lt is 1.0, with strict mypy.
@@ -161,8 +169,11 @@ mkdir -p "$REPORTS"
 	# hypothesis_profile: ci (PY-TEST-004) has to be registered with derandomize=True.
 	PYTHONPATH=. uv run python "$PYDEVOPS/scripts/hypothesis_profile_check.py" ci tests
 	uv run python scripts/export_openapi.py --check
+}
+test_gates() {
+	cd api
 	# Measured as pydevops does (cov_source=src), with the line and the branch floor apart.
-	uv run pytest -q --hypothesis-profile ci --cov-report="json:$REPORTS/coverage.json"
+	uv run pytest -q -n 4 --hypothesis-profile ci --cov-report="json:$REPORTS/coverage.json"
 	python3 - "$REPORTS/coverage.json" <<'PY'
 import json
 import os
@@ -178,22 +189,43 @@ for name, (value, floor) in found.items():
 if any(value < floor for value, floor in found.values()):
     sys.exit("coverage is below a floor")
 PY
-	# PY-API-004: the models and the migrations agree. The tests leave the test database at head.
-	DATABASE_URL=postgresql+psycopg://skadi:skadi@127.0.0.1:54331/skadi uv run alembic check
-)
+	# PY-API-004: the models and the migrations agree. Each test process has a database of its own.
+	export DATABASE_URL=postgresql+psycopg://skadi:skadi@127.0.0.1:54331/skadi
+	uv run alembic upgrade head
+	uv run alembic check
+}
+# hadolint, base age, size, dive, dockle, trivy, syft, and grype as the build and scan jobs run them
+image_gates() {
+	docker build -q -t "$IMAGE" api
+	# By its tag: dockle cannot read a bare image id.
+	bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/api/Dockerfile" --context "$ROOT/api" --size-class application --image "$IMAGE"
+	size="$(docker image inspect "$IMAGE" --format '{{.Size}}')"
+	echo "$IMAGE $size bytes (limit $MAX_BYTES)"
+	test "$size" -le "$MAX_BYTES"
+}
+
+echo "==> ops, static checks, tests, and the image, at the same time"
+mkdir -p "$REPORTS"
+(cd api && uv sync --frozen)
+start_part ops_and_release
+start_part static_gates
+start_part test_gates
+start_part image_gates
+finish_parts
+ran docs policy migration backup tenant-outsider pins scaffold-verify threshold-drift
+ran version-preflight
+skipped version "a one-line output of the tag, which only a tag push has"
+skipped supply-chain "needs the SBOM and code scanning upload of a tag run"
+skipped release "needs contents: write on a tag"
+skipped release-digests "needs the published image and contents: write"
+skipped images "the same jobs run below as api-lint, api-build, api-scan, and compose-smoke"
+skipped required "an aggregate of GitHub job results"
 ran python-quality
+ran api-lint api-build api-scan
 echo "note: python-quality runs the tools of api/uv.lock here and the ci-python image in CI, so a tool release can differ"
 
-echo "==> image: hadolint, base age, size, dive, trivy, syft, and grype as the build and scan jobs run them"
-bash "$CONTAINER/scripts/check-container-local.sh" --dockerfile "$ROOT/api/Dockerfile" --context "$ROOT/api" --size-class application --image "$(docker build -q -t "$IMAGE" api)"
-size="$(docker image inspect "$IMAGE" --format '{{.Size}}')"
-echo "$IMAGE $size bytes (limit $MAX_BYTES)"
-test "$size" -le "$MAX_BYTES"
-# dockle with no exemption, as api-build runs it.
-sh "$CONTAINER/scripts/dockle-image.sh" "$IMAGE"
-ran api-lint api-build api-scan
-
 echo "==> compose"
+# The tenant job leaves its stack up, on the ports of this one.
 cleanup
 $COMPOSE up --wait --build --quiet-pull
 curl -fsS "http://127.0.0.1:${API_PORT:-8010}/api/v1/health"
