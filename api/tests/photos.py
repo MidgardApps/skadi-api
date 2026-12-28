@@ -37,3 +37,9 @@ def jpeg(*extra: bytes, width: int = 16, after: bytes = b"") -> bytes:
         segment(0xDA, b"\x01\x01\0\0\x3f\0"),
     )
     return b"\xff\xd8" + b"".join(parts) + b"\x12\x34\xff\xd9" + after
+
+
+def scans(between: bytes = b"") -> bytes:
+    """Build a progressive JPEG file: two scans, with something between them."""
+    scan = segment(0xDA, b"\x01\x01\0\0\x3f\0") + b"\x12\xff\0\x34\xff\xd0\x56"
+    return jpeg()[:-2] + between + scan + b"\xff\xd9"

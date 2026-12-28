@@ -7,9 +7,10 @@ import pytest
 from pydantic import BaseModel, TypeAdapter
 
 from skadi.lists.lines import Line, parse_time
-from skadi.lists.mask import MaskedColumn, shape
+from skadi.lists.mask import MaskedColumn, masked, shape
 from skadi.lists.match import Wanted, match_lines
 from skadi.lists.names import likeness
+from skadi.lists.table import Column, Table
 
 
 class _Certain(BaseModel):
@@ -22,12 +23,20 @@ class _Certain(BaseModel):
     certain: bool
 
 
+class _Codes(BaseModel):
+    """The cells of a column, and the codes that may leave."""
+
+    cells: list[str]
+    codes: list[str]
+
+
 class _Cases(BaseModel):
     """Everything in the file."""
 
     likeness: list[tuple[str, str, float]]
     times: list[tuple[str, int | None]]
     shapes: list[tuple[str, str]]
+    codes: list[_Codes]
     certain: list[_Certain]
 
 
@@ -63,6 +72,13 @@ def test_a_shape_hides_the_text(text: str, form: str) -> None:
     """The server refuses what is not a shape."""
     assert shape(text) == form
     assert MaskedColumn(shapes=[form]).shapes == [form]
+
+
+@pytest.mark.parametrize("case", CASES.codes)
+def test_only_known_codes_of_two_rows_leave(case: _Codes) -> None:
+    """A bib and a club look like an age group. One row alone could be somebody."""
+    (column,) = masked(Table([Column("Esc")], [[cell] for cell in case.cells]))
+    assert column.codes == case.codes
 
 
 @pytest.mark.parametrize("case", CASES.certain)

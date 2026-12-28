@@ -2,12 +2,14 @@
 
 import pytest
 
-from photos import ALPHA, CAMERA, LOSSLESS, LOSSY, WIDE, jpeg, segment
+from photos import ALPHA, CAMERA, LOSSLESS, LOSSY, WIDE, jpeg, scans, segment
 from skadi.errors import ApiError
 from skadi.teams.photo import MAX_BYTES, check_photo, media_type
 
 
-@pytest.mark.parametrize("raw", [LOSSY, LOSSLESS, ALPHA, jpeg(), jpeg(width=512)])
+@pytest.mark.parametrize(
+    "raw", [LOSSY, LOSSLESS, ALPHA, jpeg(), jpeg(width=512), scans(), scans(segment(0xC4, b"\0"))]
+)
 def test_a_small_still_picture_is_fine(raw: bytes) -> None:
     """In each form that a browser writes."""
     check_photo(raw)
@@ -32,6 +34,10 @@ def test_a_small_still_picture_is_fine(raw: bytes) -> None:
         jpeg(width=513),
         jpeg(width=0),
         jpeg(after=b"hidden\xff\xd9"),
+        scans(segment(0xE1, b"Exif\0\0")),
+        scans(segment(0xFE, b"a comment")),
+        scans()[:-2],
+        scans(b"\xff\xc4\xff\xff"),
         jpeg()[:-2],
         jpeg()[:9],
         b"\xff\xd8\xff\xdb\0\0",

@@ -1,5 +1,6 @@
 """Find the results of the athletes of a race some days after it, and tell them."""
 
+from dataclasses import replace
 from datetime import timedelta
 from uuid import UUID
 
@@ -12,7 +13,6 @@ from skadi.deps import Context
 from skadi.jobs.queue import enqueue
 from skadi.lists.keep import keep, tell_leads
 from skadi.lists.match import Wanted
-from skadi.lists.pages import is_allowed
 from skadi.lists.reader import Found, RaceReader, Reading
 from skadi.lists.wanted import find_wanted
 from skadi.logging import log
@@ -50,10 +50,19 @@ def fetch(app: Context, db: Session, payload: dict[str, str]) -> None:
     db.commit()
     reading = _read(app, facts, wanted)
     teams = sorted({item.team_id for item in wanted})
-    if reading.unread and not reading.found:
-        tell_leads(app, db, race_id, teams)
+    if reading.unread:
+        tell_leads(app, db, race_id, _still_waiting(wanted, reading.found))
     for team_id in teams:
         keep(app, db, race_id, team_id, facts, reading.found)
+    if reading.failed is not None:
+        # What was found is stored. The queue runs the job again for the rest.
+        raise reading.failed
+
+
+def _still_waiting(wanted: list[Wanted], found: list[Found]) -> list[UUID]:
+    """List the teams with an athlete who is in no list that was read."""
+    seen = {(item.match.wanted.team_id, item.match.wanted.user_id) for item in found}
+    return sorted({item.team_id for item in wanted if (item.team_id, item.user_id) not in seen})
 
 
 def _read(app: Context, facts: Facts, wanted: list[Wanted]) -> Reading:
@@ -63,18 +72,21 @@ def _read(app: Context, facts: Facts, wanted: list[Wanted]) -> Reading:
         reader.read(address, length)
     found = _best(reader.reading.found)
     log("results read", count=len(found), kind="unread" if reader.reading.unread else "read")
-    return Reading(found, reader.reading.unread)
+    return replace(reader.reading, found=found)
 
 
 def _addresses(facts: Facts) -> list[tuple[str, float | None]]:
-    """List the pages to read, each with the length of its distance when it has only one."""
+    """List the pages of a race, each with the length of its distance when it has only one.
+
+    Also those on a site that nobody may read, so that the leads hear about them.
+    """
     found: dict[str, float | None] = {}
     for distance in facts.active_distances():
         if distance.results_url and distance.results_url != facts.results_url:
             found[distance.results_url] = distance.distance_km
     if facts.results_url:
         found[facts.results_url] = None
-    return [(address, length) for address, length in found.items() if is_allowed(address)]
+    return list(found.items())
 
 
 def _best(found: list[Found]) -> list[Found]:

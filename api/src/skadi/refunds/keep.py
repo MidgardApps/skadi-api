@@ -5,7 +5,7 @@ athlete, and athletes are locked by id, as in the vault.
 """
 
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -45,14 +45,22 @@ def put_document(
 
 
 def drop_documents(
-    app: Context, db: Session, refunds: Iterable[Refund], action: Action, actor_id: UUID | None
+    app: Context,
+    db: Session,
+    refunds: Iterable[Refund],
+    action: Action,
+    actor_id: UUID | None,
+    ended_by: datetime | None = None,
 ) -> list[Refund]:
-    """Delete the documents of some requests. Return the requests that had one."""
+    """Delete the documents of some requests. Return the requests that had one.
+
+    With `ended_by`, a document that ends later stays: the athlete sent it before the lock.
+    """
     dropped = []
     for row in sorted(refunds, key=lambda refund: (refund.user_id, refund.id)):
         lock_athlete(db, row.user_id)
         document = db.get(RefundDocument, row.id, populate_existing=True)
-        if document is None:
+        if document is None or (ended_by is not None and document.delete_at > ended_by):
             continue
         record(app, db, event_about(row, action, document.fields, actor_id))
         db.delete(document)
@@ -101,6 +109,6 @@ def expire_documents(app: Context, db: Session) -> None:
         .join(RefundDocument, RefundDocument.refund_id == Refund.id)
         .where(RefundDocument.delete_at <= now)
     ).all()
-    for row in drop_documents(app, db, ended, "expired", None):
+    for row in drop_documents(app, db, ended, "expired", None, ended_by=now):
         if row.state in OPEN:
             tell_again(app, db, row.team_id, now.isoformat())

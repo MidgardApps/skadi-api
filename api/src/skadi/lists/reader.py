@@ -9,6 +9,7 @@ from skadi.lists.lines import Line, is_sound, read_lines
 from skadi.lists.mask import MAX_COLUMNS, masked
 from skadi.lists.match import Match, Wanted, match_lines, near
 from skadi.lists.names import fold
+from skadi.lists.pages import PageRefused, is_allowed
 from skadi.lists.roles import ColumnRoles, roles_by_title, table_of
 from skadi.lists.sites import Listing, host_of, lists_of, pages_of
 from skadi.lists.source import ListSource
@@ -33,8 +34,10 @@ class Reading:
     """What one race gave."""
 
     found: list[Found] = field(default_factory=list)
-    # A page had a list whose columns nobody understood.
+    # Nobody understood the columns of a list, or its page may never be read.
     unread: bool = False
+    # The last page that failed and may work later.
+    failed: PageRefused | None = None
 
 
 class RaceReader:
@@ -54,12 +57,13 @@ class RaceReader:
     def read(self, address: str, kilometres: float | None = None) -> None:
         """Read every list behind an address that can hold somebody who is still missing."""
         page = self._get(address)
-        for listing in lists_of(address, page):
+        for listing in lists_of(address, page) if page is not None else []:
             length = kilometres or self._length(listing)
             wanted = [item for item in self._left if _may_run(item, length)]
             if wanted and self._pages < _MAX_PAGES:
                 first = page if listing.address == address else self._get(listing.address)
-                self._take(listing, first, wanted, length)
+                if first is not None:
+                    self._take(listing, first, wanted, length)
 
     def _length(self, listing: Listing) -> float | None:
         """Read the length in a title, or the name of a distance, such as "Trail Longo"."""
@@ -68,11 +72,21 @@ class RaceReader:
         longest = max(named, key=lambda item: len(item.name), default=None)
         return listing.kilometres() or (longest.distance_km if longest else None)
 
-    def _get(self, address: str) -> str:
-        """Read a page, and say that the worker is alive."""
+    def _get(self, address: str) -> str | None:
+        """Read a page, and say that the worker is alive. A page that fails leaves the others."""
+        if not is_allowed(address):
+            self.reading.unread = True
+            return None
         self._pages += 1
         beat()
-        return self._source.read(address)
+        try:
+            return self._source.read(address)
+        except PageRefused as refused:
+            if refused.final:
+                self.reading.unread = True
+            else:
+                self.reading.failed = refused
+            return None
 
     def _take(
         self, listing: Listing, first: str, wanted: list[Wanted], length: float | None
@@ -89,10 +103,12 @@ class RaceReader:
     ) -> tuple[list[Line], int | None]:
         """Read a list page by page until everybody is found, and count who finished."""
         lines = self._lines(listing, first)
-        waiting = pages_of(listing, first) if lines else []
+        waiting, whole = pages_of(listing, first) if lines else [], True
         while waiting and self._may_go_on(lines, wanted):
-            lines += self._lines(listing, self._get(waiting.pop(0)))
-        return lines, None if waiting else _count_finishers(lines)
+            page = self._get(waiting.pop(0))
+            more = self._lines(listing, page) if page is not None else []
+            lines, whole = lines + more, whole and bool(more)
+        return lines, _count_finishers(lines) if whole and not waiting else None
 
     def _may_go_on(self, lines: list[Line], wanted: list[Wanted]) -> bool:
         """Stop at the budget, or when nobody is missing or in doubt."""

@@ -3,6 +3,7 @@
 Safari cannot write WebP, so its photos are JPEG files.
 """
 
+import re
 from collections.abc import Iterator
 
 from skadi.errors import ApiError
@@ -14,10 +15,13 @@ MAX_SIDE = 512
 # The browser re-encodes the photo, so a file with anything else was not made by the app. EXIF and
 # XMP can hold the place and the camera, and ANIM and ANMF an animation.
 _ALLOWED = {b"VP8 ", b"VP8L", b"VP8X", b"ALPH"}
-# JFIF, the tables, the restart interval, and the frame. No comment and no other APP segment.
-_SEGMENTS = {0xE0, 0xDB, 0xC4, 0xDD, 0xC0, 0xC2}
-_FRAMES = {0xC0, 0xC2}
+# JFIF, the tables, the restart interval, the frame, and the scans. No comment, no other APP part.
 _SCAN = 0xDA
+_SEGMENTS = {0xE0, 0xDB, 0xC4, 0xDD, 0xC0, 0xC2, _SCAN}
+_FRAMES = {0xC0, 0xC2}
+# The next segment after the data of a scan. FF00 is data, and FFD0 to FFD7 are restart marks.
+_MARKER = re.compile(rb"\xff[^\x00\xd0-\xd7]", re.DOTALL)
+_END = b"\xff\xd9"
 _JPEG = b"\xff\xd8"
 
 
@@ -49,9 +53,9 @@ def media_type(raw: bytes) -> str:
 
 
 def _jpeg_size(raw: bytes) -> tuple[int, int]:
-    """Read every segment before the picture, and return the width and the height."""
+    """Read every segment up to the end, and return the width and the height."""
     at, found = 2, (0, 0)
-    while raw[at + 1] != _SCAN:
+    while raw[at : at + 2] != _END:
         marker, size = raw[at + 1], int.from_bytes(raw[at + 2 : at + 4])
         if raw[at] != 0xFF or marker not in _SEGMENTS or size < 2:
             raise ValueError("a segment that the app does not write")
@@ -61,8 +65,11 @@ def _jpeg_size(raw: bytes) -> tuple[int, int]:
                 int.from_bytes(raw[at + 5 : at + 7]),
             )
         at += 2 + size
+        if marker == _SCAN:
+            following = _MARKER.search(raw, at)
+            at = following.start() if following else len(raw)
     # Nothing may hide after the end of the picture.
-    if raw.find(b"\xff\xd9", at) != len(raw) - 2:
+    if at != len(raw) - 2:
         raise ValueError("the picture does not end the file")
     return found
 
