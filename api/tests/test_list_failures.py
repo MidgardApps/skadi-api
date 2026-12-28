@@ -3,7 +3,7 @@
 from list_kit import Web, clock, read, record_list, runner, table, who
 from list_race import LIST, ListRace
 from season import join
-from skadi.lists.reader import Reading
+from skadi.lists.visits import Reading
 
 RECORD = "https://recordepessoal.pt/resultados?class=5"
 OTHER = "https://xistarca.pt/lista"

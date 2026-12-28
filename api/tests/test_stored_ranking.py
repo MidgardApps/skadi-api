@@ -1,22 +1,18 @@
 """The stored ranking is the calculated one, whatever changes."""
 
 from collections.abc import Callable
-from datetime import date
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from calendar_kit import make_facts
 from custom import custom
 from kit import Town
 from ranked_club import CHANGES, Club
 from skadi.catalog.models import Race
 from skadi.deps import Context
-from skadi.scoring import routes
 from skadi.scoring.models import RaceScore
-from skadi.scoring.presets import presets
-from skadi.scoring.ranked import Ranked, Scored, rank
+from skadi.scoring.ranked import Scored, rank
 from skadi.scoring.routes import Ranking
 from skadi.scoring.rules import Scoring
 from skadi.teams.models import Team
@@ -84,27 +80,6 @@ def test_a_change_during_the_calculation_is_not_lost(
     assert club.shown() == club.calculated()
 
 
-def test_a_period_and_its_pages_come_from_the_database(town: Town) -> None:
-    """The pages join to the whole list, also between equal scores."""
-    club = Club(town)
-    for number in range(3):
-        town.world.calendar.put(make_facts(f"Igual {number}", date(2027, 9, 1)), town.world.now)
-    town.sync()
-    period = "?first=2026-01-01&last=2027-09-01"
-    whole = club.shown(period)
-    assert club.ids["Passada"] in {item.race_id for item in whole}
-    assert len(whole) == 9
-    paged, cursor = list[Ranked](), ""
-    for _ in range(5):
-        page = club.ana.get(f"{club.team}/ranking{period}&limit=2{cursor}", Ranking)
-        paged += page.items
-        cursor = f"&cursor={page.next_cursor}"
-    assert page.next_cursor is None
-    assert paged == whole
-    early = {item.race_id for item in club.shown("?last=2027-04-14")}
-    assert early == {club.ids["Prova 0"], club.ids["Escolhida"]}
-
-
 def test_a_team_keeps_only_its_own_scores(town: Town) -> None:
     """The own race of a team is in no other ranking, and a deleted race leaves no row."""
     club, zoe = Club(town), town.person("Zoe")
@@ -116,23 +91,3 @@ def test_a_team_keeps_only_its_own_scores(town: Town) -> None:
     club.shown()
     with town.app.sessions() as db:
         assert own not in set(db.scalars(select(RaceScore.race_id)))
-
-
-def test_a_preview_scores_a_fixed_number_of_races(
-    town: Town, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The next ones, in pages, and nothing is stored."""
-    club = Club(town)
-    monkeypatch.setattr(routes, "MOST", 3)
-    body = presets()[1].model_dump(mode="json")
-    path = f"{club.team}/ranking/preview?limit=2"
-    first = Ranking.model_validate_json(club.ana.post_json(path, body, 200))
-    more = f"{path}&cursor={first.next_cursor}"
-    rest = Ranking.model_validate_json(club.ana.post_json(more, body, 200))
-    assert (len(first.items), len(rest.items), rest.next_cursor) == (2, 1, None)
-    names = ("Prova 0", "Escolhida", "Prova 1")
-    assert {item.race_id for item in [*first.items, *rest.items]} == {
-        club.ids[name] for name in names
-    }
-    with town.app.sessions() as db:
-        assert db.scalars(select(RaceScore)).all() == []

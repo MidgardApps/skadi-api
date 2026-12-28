@@ -9,7 +9,7 @@ from skadi.catalog.distances import Distance
 from skadi.catalog.facts import Facts
 from skadi.deps import Context
 from skadi.lists.match import near
-from skadi.lists.reader import Found
+from skadi.lists.visits import Found
 from skadi.notices.notify import notify
 from skadi.results.entry import Entry
 from skadi.results.models import Result, ResultRefusal

@@ -22,16 +22,23 @@ def test_an_admin_sees_an_address_only_after_the_member_agrees(town: Town) -> No
     team = town.team(ana, rui, eva)
     path = f"{team}/profiles/me/address"
     assert "example.org" not in ana.call("GET", f"{team}/members").text
-    before = rui.get(path, AddressView)
-    assert not before.shown and "e-mail" in before.consent.text
-    accepted: Json = {"consent_version": before.consent.version}
-    rui.call("PUT", path, accepted, 204)
-    assert rui.get(path, AddressView).shown
+    rui.call("PUT", path, {"consent_version": 1}, 204)
     assert _addresses(ana, team) == {"Ana": None, "Eva": None, "Rui": rui.email}
     assert _addresses(eva, team) == {"Ana": None, "Eva": None, "Rui": None}
     rui.call("DELETE", path, status=204)
-    assert not rui.get(path, AddressView).shown
     assert _addresses(ana, team)["Rui"] is None
+
+
+def test_a_member_reads_the_text_and_the_own_choice(town: Town) -> None:
+    """The choice starts as no, and the number of the text is the one to send back."""
+    rui = town.person("Rui")
+    path = f"{town.team(town.person('Ana'), rui)}/profiles/me/address"
+    before = rui.get(path, AddressView)
+    assert not before.shown and "e-mail" in before.consent.text
+    rui.call("PUT", path, {"consent_version": before.consent.version}, 204)
+    assert rui.get(path, AddressView).shown
+    rui.call("DELETE", path, status=204)
+    assert not rui.get(path, AddressView).shown
 
 
 def test_the_choice_is_about_one_team_and_one_text(town: Town) -> None:

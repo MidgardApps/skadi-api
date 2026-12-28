@@ -1,8 +1,8 @@
 """Lists with titles that no rule knows."""
 
 from list_kit import Web, clock, read, runner, table, who
-from skadi.lists.reader import Reading
 from skadi.lists.roles import ColumnRoles
+from skadi.lists.visits import Reading
 
 OTHER = "https://xistarca.pt/lista"
 

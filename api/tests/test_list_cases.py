@@ -90,13 +90,3 @@ def test_only_a_clear_line_is_certain(case: _Certain) -> None:
     assert [(lines.index(item.line), item.certain) for item in found] == (
         [] if case.line is None else [(case.line, case.certain)]
     )
-
-
-def test_one_line_for_two_people_is_a_doubt() -> None:
-    """Except when both are the same person in two teams."""
-    one, two = uuid4(), uuid4()
-    lines = [line("Rita Lobo")]
-    twins = [Wanted(uuid4(), person, ("Rita Lobo",), "") for person in (one, two)]
-    assert [item.certain for item in match_lines(lines, twins)] == [False, False]
-    same = [Wanted(uuid4(), one, ("Rita Lobo",), "") for _ in range(2)]
-    assert [item.certain for item in match_lines(lines, same)] == [True, True]

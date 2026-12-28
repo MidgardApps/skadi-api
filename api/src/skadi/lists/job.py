@@ -13,7 +13,8 @@ from skadi.deps import Context
 from skadi.jobs.queue import enqueue
 from skadi.lists.keep import keep, tell_leads
 from skadi.lists.match import Wanted
-from skadi.lists.reader import Found, RaceReader, Reading
+from skadi.lists.reader import RaceReader
+from skadi.lists.visits import Found, Reading
 from skadi.lists.wanted import find_wanted
 from skadi.logging import log
 from skadi.season.models import TeamRace

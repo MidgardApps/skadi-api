@@ -71,17 +71,20 @@ def _title(text: str) -> str:
     return "" if _LONG_NUMBER.search(text) else text[:_WIDTH].strip()
 
 
+def _codes(values: list[str]) -> list[str]:
+    """Find the known codes that are in two rows or more. One row alone could be somebody."""
+    rows = Counter(word for value in values for word in set(value.split()))
+    return sorted(word for word, count in rows.items() if count > 1 and _is_code(word))[:_CODES]
+
+
 def _column(column: Column, values: list[str]) -> MaskedColumn:
     """Describe one column with a few of its values."""
     filled = [value for value in values if value.strip()]
-    # In how many rows a word is. One row alone could be somebody.
-    rows = Counter(word for value in filled for word in set(value.split()))
-    codes = sorted(word for word, count in rows.items() if count > 1 and _is_code(word))
     return MaskedColumn(
         header=_title(column.title),
         hint=_title(column.part),
         shapes=list(dict.fromkeys(shape(value) for value in filled))[:_SHAPES],
-        codes=codes[:_CODES],
+        codes=_codes(filled),
     )
 
 

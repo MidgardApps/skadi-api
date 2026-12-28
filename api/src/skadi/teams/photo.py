@@ -52,6 +52,14 @@ def media_type(raw: bytes) -> str:
     return "image/jpeg" if raw[:2] == _JPEG else "image/webp"
 
 
+def _after(raw: bytes, marker: int, end: int) -> int:
+    """Return where the next segment starts. The picture itself follows the segment of a scan."""
+    if marker != _SCAN:
+        return end
+    following = _MARKER.search(raw, end)
+    return following.start() if following else len(raw)
+
+
 def _jpeg_size(raw: bytes) -> tuple[int, int]:
     """Read every segment up to the end, and return the width and the height."""
     at, found = 2, (0, 0)
@@ -60,14 +68,8 @@ def _jpeg_size(raw: bytes) -> tuple[int, int]:
         if raw[at] != 0xFF or marker not in _SEGMENTS or size < 2:
             raise ValueError("a segment that the app does not write")
         if marker in _FRAMES:
-            found = (
-                int.from_bytes(raw[at + 7 : at + 9]),
-                int.from_bytes(raw[at + 5 : at + 7]),
-            )
-        at += 2 + size
-        if marker == _SCAN:
-            following = _MARKER.search(raw, at)
-            at = following.start() if following else len(raw)
+            found = int.from_bytes(raw[at + 7 : at + 9]), int.from_bytes(raw[at + 5 : at + 7])
+        at = _after(raw, marker, at + 2 + size)
     # Nothing may hide after the end of the picture.
     if at != len(raw) - 2:
         raise ValueError("the picture does not end the file")
