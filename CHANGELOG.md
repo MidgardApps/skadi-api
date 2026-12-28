@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The image no longer contains SQLite, which has two new High advisories without a fix (CVE-2026-154739 and
+  CVE-2026-154740). The service never used it.
+
 ### Added
 
 - `rescan.yml`: every week it scans the released image, checks its signature, and reads the end-of-life
