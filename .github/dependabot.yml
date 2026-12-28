@@ -58,6 +58,8 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     # Security updates ignore the multi-ecosystem group. One group per ecosystem.
     groups:
       security-updates:
@@ -68,6 +70,8 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     groups:
       security-updates:
         applies-to: security-updates
@@ -77,6 +81,8 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     ignore:
       # reason: PY-RUN-003 pins Python 3.13 until its review in 2027-04.
       - dependency-name: python
@@ -90,6 +96,8 @@ updates:
     registries: [github-private]
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     # A new major of Postgres cannot read the volume of the old one. Do not merge one from here: it
     # needs a dump, a restore, and a runbook first.
     groups:

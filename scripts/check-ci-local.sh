@@ -204,10 +204,16 @@ image_gates() {
 	test "$size" -le "$MAX_BYTES"
 }
 
-echo "==> ops, static checks, tests, and the image, at the same time"
+# The licence of every file, and the licence gate of release.yml
+license_gates() {
+	sh scripts/check-licenses.sh
+}
+
+echo "==> ops, licences, static checks, tests, and the image, at the same time"
 mkdir -p "$REPORTS"
 (cd api && uv sync --frozen)
 start_part ops_and_release
+start_part license_gates
 start_part static_gates
 start_part test_gates
 start_part image_gates
@@ -215,7 +221,7 @@ finish_parts
 ran docs policy migration backup tenant-outsider pins scaffold-verify threshold-drift
 ran version-preflight
 skipped version "a one-line output of the tag, which only a tag push has"
-skipped supply-chain "needs the SBOM and code scanning upload of a tag run"
+skipped supply-chain "needs the code scanning upload of a tag run. Its licence gate ran above"
 skipped release "needs contents: write on a tag"
 skipped release-digests "needs the published image and contents: write"
 skipped release-env "needs the published image and contents: write"
@@ -266,7 +272,7 @@ skipped api-publish "pushes and signs the image, which needs the registry and a 
 skipped dependency-review "needs the pull request diff from the GitHub API"
 skipped codeql "needs the code scanning upload"
 skipped scorecard "needs the GitHub API and runs on the default branch"
-skipped mutation "weekly, about 5,500 mutants. The gate script and its tests run in pytest above. Run one package by hand: cd api && uv run mutmut run 'skadi.tokens.*'"
+skipped mutation "weekly, and takes hours. The gate script and its tests run in pytest above. Run one package by hand: cd api && uv run mutmut run 'skadi.tokens.*'"
 skipped gate "adds the counts of the mutation jobs, which did not run"
 skipped rescan-api "weekly: scans the released image, which needs the registry and the code scanning upload"
 skipped eol-python "weekly: reads endoflife.date and writes issues"

@@ -31,7 +31,7 @@ COPY --from=build /src/alembic.ini /opt/skadi/alembic.ini
 FROM scratch
 LABEL org.opencontainers.image.title="skadi-api" \
       org.opencontainers.image.source="https://github.com/pirlruc/skadi-api" \
-      org.opencontainers.image.licenses="GPL-3.0-only"
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 COPY --from=runtime /lib /lib
 COPY --from=runtime /usr/lib /usr/lib
 COPY --from=runtime /usr/local /usr/local
