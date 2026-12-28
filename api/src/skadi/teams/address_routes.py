@@ -40,7 +40,7 @@ def _own(db: Db, access: Access) -> Membership:
 def address(access: Member, db: Db) -> AddressView:
     """Tell whether the admins see the own address. It starts hidden."""
     row = db.get_one(Membership, (access.team.id, access.user.id))
-    return AddressView(shown=row.address_shown_at is not None, consent=consent.current_address())
+    return AddressView(shown=row.address_consent is not None, consent=consent.current_address())
 
 
 @router.put("", status_code=204)
