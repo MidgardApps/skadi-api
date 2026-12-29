@@ -3,7 +3,10 @@
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
+from sqlalchemy.exc import DataError
 from starlette.responses import JSONResponse
+
+from skadi.logging import log
 
 # A reply whose body is `null`. The document says so, so the contract check can see inside it.
 NOTHING: dict[int | str, dict[str, object]] = {
@@ -52,4 +55,13 @@ def on_api_error(_request: Request, error: ApiError) -> JSONResponse:
 
 def on_invalid_body(_request: Request, _error: RequestValidationError) -> JSONResponse:
     """Report an invalid request without repeating any submitted value."""
+    return problem(422, "invalid_request", "O pedido não é válido.")
+
+
+def on_unstorable(_request: Request, _error: DataError) -> JSONResponse:
+    """Report a value that no column can hold, such as a text with a NUL character.
+
+    The line in the log has no value, because the error of the database repeats it.
+    """
+    log("unstorable_value")
     return problem(422, "invalid_request", "O pedido não é válido.")

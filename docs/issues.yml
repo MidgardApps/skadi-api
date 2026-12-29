@@ -1143,24 +1143,24 @@ milestones:
         overview:
           problem: >-
             Two scanners and hand-written attacks ran against a local copy of the production stack. A number
-            above the range of the database ended in an internal error, at twelve fields of the contract.
-          goal: No request can cause an internal error with a number, and a new field cannot bring it back.
+            above the range of the database, or a NUL character in a text, ended in an internal error.
+          goal: No value of a request can cause an internal error, and a new field cannot bring it back.
         decision: >-
-          In the context of numbers that a stranger can choose, facing database errors for a value that does
-          not fit, we decided to give every integer of a request a lower and an upper limit and to check this
-          in the published document, to achieve a clear refusal and an honest contract, accepting a limit
-          that no real value reaches.
+          In the context of values that a stranger can choose, facing database errors for a value that does
+          not fit, we decided to give every integer of a request a lower and an upper limit and to answer any
+          other value that the database refuses in one place, to achieve a clear refusal and an honest contract,
+          accepting that a mistake of the service with such a value also answers 422, which the log shows.
         acceptance_criteria:
           - Every integer of a request has both limits in api/openapi.json
-          - A number that is too large gets 422 and never reaches the database
+          - A number that is too large, and a text with a NUL character, get 422, and nothing is stored
         guardrail_refs: [APP-HTTP-004, APP-DATA-001]
         tasks:
           - id: SKA-032-T1
             status: done
-            title: Limit every integer of a request
+            title: Limit every integer of a request, and refuse a text that cannot be stored
             instructions:
-              files: [api/src/skadi/fields.py, api/tests/test_number_limits.py]
-            verification: [uv run pytest tests/test_number_limits.py]
+              files: [api/src/skadi/fields.py, api/src/skadi/errors.py, api/tests/test_value_limits.py]
+            verification: [uv run pytest tests/test_value_limits.py]
 
       - id: PYDEVOPS-002
         status: open

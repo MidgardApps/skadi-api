@@ -35,7 +35,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-029` Move to MidgardApps | Done in 1.8.1 and 1.8.2. The images are private packages of the organisation |
 | `SKA-030` Hardening before the address opens | Done in 1.9.0. `flood.py` (all requests), `auth/throttle.py` (`one_caller`), `scripts/watch-refusals.sh` |
 | `SKA-031` Second factor | T1 done in 1.10.0. `auth/factor.py`, `auth/challenges.py`, `teams/access.py` (`make_access`). T2 turns `ADMIN_SECOND_FACTOR` on in the production stack, after skadi-web 1.9.0 |
-| `SKA-032` Attack test | Done in 1.10.0. Two scanners and hand-written attacks against a local copy; one finding, fixed (`tests/test_number_limits.py`) |
+| `SKA-032` Attack test | Done in 1.10.0. Two scanners and hand-written attacks against a local copy; two findings, both an internal error without a leak, fixed (`tests/test_value_limits.py`, `on_unstorable` in `errors.py`) |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 

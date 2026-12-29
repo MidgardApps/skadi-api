@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A number in a request that no column can hold gets 422. Before, `GET /me/audit?after=9223372036854775808` ended
   in an internal error.
+- A text with a NUL character, which PostgreSQL cannot store, gets 422 instead of an internal error. An address
+  has no control characters.
 
 ## [1.9.0] - 2026-12-29
 

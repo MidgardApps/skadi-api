@@ -39,7 +39,7 @@ def _admin_routes(town: Town) -> Iterator[tuple[str, str]]:
     for context in iter_route_contexts(town.http_app.routes):
         route = context.route
         if isinstance(route, APIRoute) and _needs(route.dependant):
-            for method in route.methods:
+            for method in route.methods or ():
                 yield method, route.path.removeprefix("/api/v1")
 
 
