@@ -2,6 +2,8 @@
 
 python -m skadi.auth.console invite ana@example.org
 python -m skadi.auth.console invite ana@example.org Ana
+python -m skadi.auth.console allow-teams ana@example.org
+python -m skadi.auth.console deny-teams ana@example.org
 python -m skadi.auth.console disable ana@example.org
 python -m skadi.auth.console enable ana@example.org
 python -m skadi.auth.console reset-factor ana@example.org
@@ -22,15 +24,22 @@ from skadi.deps import Context, make_context
 
 _USAGE = (
     "usage: python -m skadi.auth.console "
-    "invite EMAIL [NAME] | disable EMAIL | enable EMAIL | reset-factor EMAIL"
+    "invite EMAIL [NAME] | allow-teams EMAIL | deny-teams EMAIL | "
+    "disable EMAIL | enable EMAIL | reset-factor EMAIL"
 )
 
 
 def invite(app: Context, email: str, alias: str | None = None) -> str:
-    """Store an account and queue the mail with its link. Its owner chooses the password there."""
+    """Store an account and queue the mail with its link. Its owner chooses the password there.
+
+    The person has no team yet, so a new account may create one.
+    """
     asked = Registration(email=email, alias=alias, password=secrets.token_urlsafe(24))
     with app.sessions() as db:
         accounts.register(app, db, asked.email, asked.alias, asked.password)
+        user = _find(db, asked.email)
+        if user.email_verified_at is None:
+            user.may_create_teams = True
         db.commit()
     return "The worker sends the link in a moment. It works for 48 hours."
 
@@ -68,6 +77,14 @@ def allow(app: Context, email: str, allowed: bool) -> str:
     return "The account works again." if allowed else "The account is disabled and signed out."
 
 
+def allow_teams(app: Context, email: str, allowed: bool) -> str:
+    """Let somebody create teams, or take it back. The teams that exist stay."""
+    with app.sessions() as db:
+        _find(db, email).may_create_teams = allowed
+        db.commit()
+    return "The account may create teams." if allowed else "The account may not create teams."
+
+
 def run(app: Context, words: list[str]) -> str:
     """Run one command and return what to print."""
     match words:
@@ -77,6 +94,8 @@ def run(app: Context, words: list[str]) -> str:
             return invite(app, email, alias)
         case ["disable" | "enable" as command, email]:
             return allow(app, email, command == "enable")
+        case ["allow-teams" | "deny-teams" as command, email]:
+            return allow_teams(app, email, command == "allow-teams")
         case ["reset-factor", email]:
             return reset_factor(app, email)
         case _:

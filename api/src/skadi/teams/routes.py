@@ -5,13 +5,20 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from skadi.auth.accounts import may_create_teams
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
+from skadi.errors import ApiError
 from skadi.fields import Body, Latitude, Line, Longitude
 from skadi.teams.access import Access, Admin, Member, make_access
 from skadi.teams.models import Membership, Team
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
+
+_NOT_ALLOWED = (
+    "Só quem gere a Skadi pode autorizar alguém a criar equipas. "
+    "Pede um convite a quem administra a tua equipa."
+)
 
 
 class TeamBody(Body):
@@ -58,7 +65,9 @@ def _view(access: Access) -> TeamView:
 
 @router.post("/teams", status_code=201)
 def create_team(body: TeamBody, caller: Caller, app: App, db: Db) -> TeamView:
-    """Create a team with the caller as its admin."""
+    """Create a team with the caller as its admin. The operator of the server says who may."""
+    if not may_create_teams(app.settings, caller.user):
+        raise ApiError(403, "team_not_allowed", _NOT_ALLOWED)
     now = app.now()
     team = Team(
         name=body.name,

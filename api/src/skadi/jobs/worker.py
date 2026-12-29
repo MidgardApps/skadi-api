@@ -19,6 +19,7 @@ from skadi.lists import job as lists
 from skadi.logging import configure_logging, log
 from skadi.notices import news
 from skadi.notices.notify import deliver_push
+from skadi.teams import invitations
 from skadi.vault import audit, expiry
 
 type Handler = Callable[[Context, Session, dict[str, str]], None]
@@ -32,6 +33,7 @@ def _clean(app: Context, db: Session, _payload: dict[str, str]) -> None:
     sessions.prune(db, app.now())
     challenges.prune(db, app.now())
     factor_setup.prune(db, app.now())
+    invitations.prune(db, app.now())
     prune(db, app.now())
 
 

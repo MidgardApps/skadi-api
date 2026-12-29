@@ -1176,6 +1176,46 @@ milestones:
                 - api/tests/test_same_instant.py
             verification: [uv run pytest tests/test_same_instant.py]
 
+      - id: SKA-033
+        status: open
+        title: Say who may create a team, and show what happened to an invitation
+        overview:
+          problem: >-
+            Everybody who signed in without a team could create one, also on a server where only invited people
+            have accounts. An admin saw only open invitations, and not that one had expired or that its mail
+            never left.
+          goal: The operator decides who founds a team, and an admin knows which invitation needs a new mail.
+        decision: >-
+          In the context of a server for a few invited teams, facing an app that offered a new team to every
+          member, we decided to make it a permission that the operator gives on the command line, and to read the
+          state of an invitation from the queue of the mails, to achieve that nobody founds a team by accident,
+          accepting that `sent` proves only that the mail server took the mail.
+        acceptance_criteria:
+          - With closed registration, an account without the permission gets 403, and the app can say so before the click
+          - The owner of a team and a new account of the command line have the permission, and an invited member has not
+          - The list says for each invitation whether its mail waits, left, or was given up, and whether it expired
+          - An expired invitation and its address are deleted after 30 days
+        guardrail_refs: [APP-AUTH-003, APP-HTTP-004, APP-SQL-001]
+        tasks:
+          - id: SKA-033-T1
+            status: done
+            title: Add the permission to create a team
+            instructions:
+              files: [api/src/skadi/teams/routes.py, api/src/skadi/auth/console.py, api/alembic/versions/r0023_team_permission.py]
+            verification: [uv run pytest tests/test_team_permission.py]
+          - id: SKA-033-T2
+            status: done
+            title: Add the state of an invitation
+            instructions:
+              files: [api/src/skadi/teams/invitations.py, api/src/skadi/teams/invitation_routes.py, api/src/skadi/jobs/queue.py]
+            verification: [uv run pytest tests/test_invitations.py tests/test_invitation_states.py]
+          - id: SKA-033-T3
+            status: open
+            title: Start the web app that shows both in the production stack
+            instructions:
+              files: [docker-compose.prod.yml, docker-compose.yml]
+            verification: [sh scripts/check-production.sh]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

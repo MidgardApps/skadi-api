@@ -45,7 +45,7 @@ This stack is for your own computer. To run Skadi for other people, follow
 | `CATALOG_SYNC` | With `false`, the scheduler does not read the calendar | `true` |
 | `RESULTS_FETCH` | With `true`, the worker reads public result lists after a race, as described below | `false` |
 | `MAIL_FROM` | Sender of every mail | `Skadi <skadi@localhost>` |
-| `REGISTRATION_OPEN` | With `false`, only an invited address can create an account | `true` |
+| `REGISTRATION_OPEN` | With `false`, only an invited address can create an account, and only an allowed account a team | `true` |
 | `ADMIN_SECOND_FACTOR` | With `true`, an admin of a team or a section needs a second factor for what only an admin may do | `false` |
 | `SKADI_API_IMAGE`, `SKADI_WEB_IMAGE` | Images to run | a local build, and the released web app |
 | `WEB_PORT`, `API_PORT`, `MAILPIT_PORT` | Local ports of the app, the API, and the test mail server | `5183`, `8010`, `8025` |

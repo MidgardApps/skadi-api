@@ -6,6 +6,7 @@ from fastapi import APIRouter, Response
 from sqlalchemy import select
 
 from skadi.auth import factor
+from skadi.auth.accounts import may_create_teams
 from skadi.auth.caller import Caller, clear_cookie
 from skadi.auth.labels import set_alias
 from skadi.auth.models import AuthSession, User
@@ -37,6 +38,7 @@ def _me(user: User, session: AuthSession, app: App, db: Db) -> Me:
         alias=user.alias,
         alias_chosen=user.alias_chosen,
         teams=teams_of(db, user.id, has_rights(app.settings, session)),
+        may_create_teams=may_create_teams(app.settings, user),
         csrf_token=csrf_token(app.settings, session),
     )
 

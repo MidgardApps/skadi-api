@@ -98,7 +98,10 @@ monitoring service.
   account too. `ADMIN_SECOND_FACTOR=false` in `.env` turns the rule off, for example while a lost factor is
   replaced.
 - **Add:** invite the address from the team page. For somebody without a team, use the command above. Send them
-  the [text for testers](tester-notice.md) first.
+  the [text for testers](tester-notice.md) first. The team page says whether the mail left, failed, or expired.
+- **New teams:** only somebody whom you allow creates a team. An account from the command above is allowed, and so
+  is everybody who owned a team before 1.12.0. For anybody else, run `... skadi.auth.console allow-teams
+  ana@example.org`. `deny-teams` takes it back, and the teams that exist stay.
 - **Lost phone:** a recovery code replaces the code of the app once. Without one, talk to the person by a way that is
   not their mail, then run `... skadi.auth.console reset-factor ana@example.org`. It removes the second factor and
   ends every session.
@@ -110,6 +113,8 @@ monitoring service.
 1. Run `sh scripts/backup-offsite.sh`.
 2. Keep the old `release.env` as `release.env.old`, and download the new one.
 3. Run the `up` command of step 4. The `migrate` container updates the database first.
+
+A release before 1.12.0 lets everybody with an account create a team.
 
 To go back, stop the stack, put the old `release.env` in place, and restore the backup from before the upgrade
 ([restore](#restore)). An older release cannot read a newer database.
@@ -167,3 +172,4 @@ Do it once before the first tester joins, and then every three months, with `RES
 
 | Date | Backup | Result |
 |---|---|---|
+| 2026-12-29 | `skadi-20261229T163220Z` from the bucket | Opened and restored into a throwaway database. The data equals the server |

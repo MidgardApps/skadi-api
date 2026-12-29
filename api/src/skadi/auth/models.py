@@ -3,7 +3,16 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, UniqueConstraint, text, true
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    UniqueConstraint,
+    false,
+    text,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from skadi.models import Base, Email, Key, UserRef
@@ -27,6 +36,8 @@ class User(Base):
     created_at: Mapped[datetime]
     email_verified_at: Mapped[datetime | None]
     disabled_at: Mapped[datetime | None]
+    # The operator of the server gives it. It counts only while registration is closed.
+    may_create_teams: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class ExternalIdentity(Base):
