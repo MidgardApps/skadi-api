@@ -33,7 +33,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-027` Stored ranking | Done in 1.8.0. `scoring/stored.py` |
 | `SKA-028` AGPL and the closed tunnel | Done in 1.8.0 |
 | `SKA-029` Move to MidgardApps | Done in 1.8.1 and 1.8.2. The images are private packages of the organisation |
-| `SKA-016` Mutation run | Open. 14 of 19 parts passed on 2026-12-28, five met the time limit. 1.8.1 tests four mutants at once. Its first run failed in every part, because `test_mutation_parts.py` read the copy that holds the mutants. It closes when one dispatch passes |
+| `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
 ## Commands / CI
@@ -167,4 +167,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 11 (1.8.0 on 2026-12-28): the review of wave 10 (SKA-025), optional name and address (SKA-024), link of the own result (SKA-026), stored ranking (SKA-027), AGPL-3.0-only and the tunnel profile (SKA-028).
 - Move to MidgardApps (1.8.1 on 2026-12-28): links, image names, and the access to the CI images (SKA-029).
 
-*Last updated: 2026-12-28 — next: one passing mutation dispatch (SKA-016). The test VM runs 1.8.2 with the tunnel off and no accounts.*
+*Last updated: 2026-12-29 — wave 11 is finished. The test VM runs 1.8.2 with the tunnel off and no accounts. Next: a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
