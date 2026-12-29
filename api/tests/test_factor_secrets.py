@@ -8,7 +8,7 @@ from factors import answer, ask, refused, turn_on
 from kit import Town
 from people import PHRASE, Json
 from skadi.auth import factor, factor_keys
-from skadi.auth.schemas import RecoveryCodes
+from skadi.auth.schemas import FactorView, RecoveryCodes
 
 
 def test_new_recovery_codes_replace_the_old_ones(town: Town) -> None:
