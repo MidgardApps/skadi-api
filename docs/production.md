@@ -30,6 +30,11 @@ this page. The local gate calls it.
      check that every other name of the domain answers over HTTPS. A browser remembers HSTS for months.
    - **For this name:** turn off everything that changes pages (Rocket Loader, Email Obfuscation, Web
      Analytics), with a configuration rule, because the content policy blocks it.
+   - **For the login:** a password check takes 64 MB, so add a
+     [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/): block an address after 10
+     requests in 10 seconds. The free plan has one rule for the whole domain, and it can match the path but not
+     the host. So one rule covers Skadi and the login server of sports-scraper:
+     `(http.request.uri.path in {"/api/firstfactor" "/api/v1/auth/login"})`.
 3. Write the token of the tunnel to `secrets/tunnel_token`:
 
    ```sh
@@ -54,7 +59,7 @@ this page. The local gate calls it.
    docker compose -f docker-compose.prod.yml exec api python -m skadi.auth.console invite ana@example.org
    ```
 
-7. Set up the [off-site backup](#backup) before the first other person joins.
+7. Set up the [off-site backup](#backup) and the [alarm](#learn-about-an-attack) before the first other person joins.
 
 ## On a machine in a separate network (DMZ)
 
@@ -62,6 +67,7 @@ The stack fits a small virtual machine, such as one in the DMZ of a Proxmox serv
 
 - **In:** nothing. No service publishes a port. Allow SSH from your own network.
 - **Out:** DNS, port 7844 (TCP and UDP) to Cloudflare for the tunnel, HTTPS (443) to the registry, the push services, and the backup, and the port of your mail server. Refuse everything that leads to your home network.
+- **Between them:** a container with internet access can also reach the SSH port of the machine, and at a cloud provider the metadata service, which can hand out keys. The [firewall for containers](https://github.com/MidgardApps/sports-scraper/blob/main/deploy/container-firewall.sh) of sports-scraper closes both for every stack of the machine.
 - **Users:** no container runs as root, and none can gain rights. The file system of each one is read-only.
 - **Write access** is needed only here, so mount everything else read-only:
 
@@ -70,6 +76,20 @@ The stack fits a small virtual machine, such as one in the DMZ of a Proxmox serv
   | volume `skadi_pg` | user 70 | the database |
   | `/tmp` of the machine | your user | the backup of `scripts/backup-offsite.sh`, until it is sent |
   | `/tmp` in each container, `/var/run/postgresql` | the container | memory only, empty after a restart |
+
+## Learn about an attack
+
+One caller may send 600 requests in a minute (`REQUESTS_PER_MINUTE`), and far fewer sign-ins and mails. A /64
+network of IPv6 is one caller. The API logs each refusal with the name of the limit, and never an address.
+Every hour, `scripts/watch-refusals.sh` counts these lines and sends the number, and nothing else, to a
+monitoring service.
+
+1. Create a check in a service that writes to you when an hourly call does not come, or when the address with
+   `/fail` at the end is called, such as Healthchecks.io.
+2. Copy `.env.watch.example` to `.env.watch` with mode 600, and fill it in. Run
+   `COMPOSE="docker compose -f docker-compose.prod.yml" sh scripts/watch-refusals.sh` once.
+3. Copy the two `skadi-watch` files of `deploy/` to `~/.config/systemd/user/`, then run
+   `systemctl --user enable --now skadi-watch.timer`.
 
 ## Testers
 

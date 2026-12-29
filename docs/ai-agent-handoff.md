@@ -33,6 +33,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-027` Stored ranking | Done in 1.8.0. `scoring/stored.py` |
 | `SKA-028` AGPL and the closed tunnel | Done in 1.8.0 |
 | `SKA-029` Move to MidgardApps | Done in 1.8.1 and 1.8.2. The images are private packages of the organisation |
+| `SKA-030` Hardening before the address opens | Done in 1.9.0. `flood.py` (all requests), `auth/throttle.py` (`one_caller`), `scripts/watch-refusals.sh` |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
@@ -148,6 +149,9 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   day, because a calendar restored from a backup counts again from an older number.
 - `scripts/check-production.sh` runs `docker-compose.prod.yml` with a stand-in at the address of the tunnel.
   A new service there needs a fixed place in one of its networks, and never a port.
+- `scripts/watch-refusals.sh` counts lines of the log by their event name (`login_refused`, `attempts_blocked`,
+  `requests_blocked`). `scripts/check-production.sh` checks the count against a running stack.
+- `RequestLimit` counts in the memory of the process. With a second API process, each one would count alone.
 - Behind a proxy, set `TRUSTED_PROXY_NETWORKS`. Compose pins the subnet `172.29.58.0/24`; the web app
   has `172.29.58.10`.
 
@@ -166,5 +170,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 10, package I (1.7.0 on 2026-12-28): circuits and refunds (SKA-023), and protocol 1.2. The account and the receipt are sealed for the team key, and a new key deletes them. A vector file must not hold a high-entropy `*_key` value: the secret scan reads every branch.
 - Wave 11 (1.8.0 on 2026-12-28): the review of wave 10 (SKA-025), optional name and address (SKA-024), link of the own result (SKA-026), stored ranking (SKA-027), AGPL-3.0-only and the tunnel profile (SKA-028).
 - Move to MidgardApps (1.8.1 on 2026-12-28): links, image names, and the access to the CI images (SKA-029).
+- Wave 12 (1.9.0 on 2026-12-29): limits, refusal log, and alarm before the address opens (SKA-030).
 
-*Last updated: 2026-12-29 — wave 11 is finished. The test VM runs 1.8.2 with the tunnel off and no accounts. Next: a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-29 — wave 12 hardens the public address (1.9.0). The tunnel of the test VM is off, and there are no accounts. Next: the second factor, a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*

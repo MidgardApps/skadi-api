@@ -15,6 +15,7 @@ from skadi.errors import (
     on_api_error,
     on_invalid_body,
 )
+from skadi.flood import RequestLimit
 from skadi.history import routes as history
 from skadi.league import routes as league
 from skadi.league import run_routes
@@ -104,6 +105,7 @@ def create_app(settings: Settings, context: Context | None = None) -> FastAPI:
     hash_pool.POOL.configure(settings)
     app.dependency_overrides[get_context] = lambda: shared
     app.add_middleware(BodyLimit)
+    app.add_middleware(RequestLimit, settings=settings)
     app.add_middleware(Unhandled)
     app.add_middleware(SecurityHeaders)
     app.exception_handler(ApiError)(on_api_error)

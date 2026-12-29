@@ -3,6 +3,7 @@
 !.env.example
 !.env.prod.example
 !.env.backup.example
+!.env.watch.example
 secrets/
 release.env
 backups/

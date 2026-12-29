@@ -63,10 +63,12 @@ fi
 COMPOSE="docker compose -f docker-compose.prod.yml -f $WORK/override.yml"
 export COMPOSE
 helper=""
+stub=""
 cleanup() {
 	$COMPOSE --profile internet down -v --remove-orphans >/dev/null 2>&1 || true
 	docker rm -f skadi-prod-check-s3 >/dev/null 2>&1 || true
 	docker network rm "$CATALOG_NETWORK" >/dev/null 2>&1 || true
+	test -z "$stub" || kill "$stub" 2>/dev/null || true
 	test -z "$helper" || kill "$helper" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -131,6 +133,41 @@ try:
     urllib.request.urlopen(urllib.request.Request("http://api:8000/api/v1/auth/login", body, headers))
 except urllib.error.HTTPError as error:
     assert error.code == 401, "the API believed a service that is no proxy"
+PY
+
+echo "==> the refusals of the last hour reach the monitoring service"
+python3 scripts/ping-stub.py 18032 >"$WORK/pings" &
+stub=$!
+printf 'WATCH_PING_URL=http://127.0.0.1:18032/check\nWATCH_MOST_PER_HOUR=1000\n' >"$WORK/watch"
+sleep 1
+WATCH_SETTINGS="$WORK/watch" sh scripts/watch-refusals.sh
+sed -i 's/=1000$/=30/' "$WORK/watch"
+WATCH_SETTINGS="$WORK/watch" sh scripts/watch-refusals.sh
+kill "$stub"
+# Above: 32 wrong passwords, and two sign-ins that the limit stopped.
+printf '%s\n' '/check 34 refused sign-ins and blocked requests in the last hour' \
+	'/check/fail 34 refused sign-ins and blocked requests in the last hour' | diff - "$WORK/pings"
+
+echo "==> one caller cannot ask without end"
+$COMPOSE exec -T cloudflared python - <<'PY'
+import urllib.error
+import urllib.request
+
+
+def ask(caller):
+    request = urllib.request.Request("http://web:8080/api/v1/health", headers={"X-Forwarded-For": caller})
+    try:
+        with urllib.request.urlopen(request) as reply:
+            return reply.status
+    except urllib.error.HTTPError as error:
+        assert int(error.headers["Retry-After"]) <= 60
+        return error.code
+
+
+# The addresses of one IPv6 network are one caller.
+found = [ask(f"2001:db8:1:2::{number + 1:x}") for number in range(601)]
+assert found == [200] * 600 + [429], (found.count(200), found[-1])
+assert ask("2001:db8:1:3::1") == 200, "another network shares the limit"
 PY
 
 echo "==> an invited account gets its mail"

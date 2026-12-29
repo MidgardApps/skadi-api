@@ -39,7 +39,7 @@ jobs:
           - part: mailing
             names: skadi.mailing.*
           - part: middleware
-            names: skadi.middleware.* skadi.paging.*
+            names: skadi.flood.* skadi.middleware.* skadi.paging.*
           - part: auth-accounts
             names: >-
               skadi.auth.accounts.x_c* skadi.auth.accounts.x_f* skadi.auth.accounts.x_r*

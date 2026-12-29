@@ -1070,6 +1070,39 @@ milestones:
               files: [docker-compose.yml, docker-compose.prod.yml]
             verification: [sh scripts/check-production.sh]
 
+      - id: SKA-030
+        status: done
+        title: Harden the public address before it opens
+        overview:
+          problem: >-
+            Each address of one IPv6 connection had a count of its own, so a limit could be avoided. Only
+            sign-ins, mails, and invitations had a limit. Nobody would notice somebody who guesses passwords.
+          goal: Guessing and flooding are limited, seen, and reported.
+        decision: >-
+          In the context of an address that will be open to the internet, facing guesses that nobody sees, we
+          decided to count a /64 network as one caller, to limit all requests of a caller, to log refusals
+          without an address, and to send their number to a monitoring service every hour, to achieve an alarm
+          without collecting personal data, accepting that the alarm says how many and not who.
+        acceptance_criteria:
+          - Two addresses of one /64 network share every limit, and another network has its own
+          - Request 601 of a caller in a minute gets 429 before a session or the database is touched
+          - A refusal is logged with the name of the limit, and no line holds an address
+          - More refusals than the threshold, and a missing call, both raise the alarm of the service
+        guardrail_refs: [APP-HTTP-007, APP-LOG-001, APP-PII-002, INFRA-OBS-003, INFRA-OBS-006]
+        tasks:
+          - id: SKA-030-T1
+            status: done
+            title: Count a network as one caller, and limit all its requests
+            instructions:
+              files: [api/src/skadi/flood.py, api/src/skadi/auth/throttle.py, api/src/skadi/config.py]
+            verification: [uv run pytest tests/test_flood.py tests/test_limits_login_pair.py]
+          - id: SKA-030-T2
+            status: done
+            title: Log refusals, and report their number every hour
+            instructions:
+              files: [scripts/watch-refusals.sh, deploy/skadi-watch.service, deploy/skadi-watch.timer, .env.watch.example, docs/production.md]
+            verification: [sh scripts/check-production.sh]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow
