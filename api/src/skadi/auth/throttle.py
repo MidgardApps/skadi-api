@@ -14,6 +14,7 @@ from skadi.auth.models import Throttle
 from skadi.config import Settings
 from skadi.deps import Context
 from skadi.errors import ApiError
+from skadi.logging import log
 from skadi.tokens import digest
 
 
@@ -52,6 +53,8 @@ _PRIVATE = tuple(
     )
 )
 _LISTED_HOPS = 10
+# One internet connection gets a whole IPv6 network of this size, so its addresses count together.
+_IPV6_PREFIX = 64
 
 
 def proxy_policy(settings: Settings) -> tuple[list[Network], int]:
@@ -91,16 +94,29 @@ def client_ip(peer: str, header: str, networks: Sequence[Network], max_hops: int
     return last
 
 
+def one_caller(address: str) -> str:
+    """Return what the limits count as one caller: an IPv4 address, or a /64 network of IPv6."""
+    found = _read(address)
+    if not isinstance(found, IPv6Address):
+        return address
+    if found.ipv4_mapped is not None:
+        return str(found.ipv4_mapped)
+    return str(IPv6Network((int(found), _IPV6_PREFIX), strict=False))
+
+
 def caller_address(request: Request, settings: Settings) -> str:
-    """Return the address of the caller of a request."""
+    """Return the caller of a request, as the limits count it."""
     peer = request.client.host if request.client else "unknown"
     networks, hops = proxy_policy(settings)
-    return client_ip(peer, request.headers.get("x-forwarded-for", ""), networks, hops)
+    header = request.headers.get("x-forwarded-for", "")
+    return one_caller(client_ip(peer, header, networks, hops))
 
 
 def spend(app: Context, db: Session, limit: Limit, value: str) -> None:
     """Count one attempt and refuse it above the limit."""
     if not within(app, db, limit, value):
+        # The name of the limit, never the address. scripts/watch-refusals.sh counts these lines.
+        log("attempts_blocked", kind=limit.name)
         raise ApiError(429, "too_many_attempts", "Demasiadas tentativas. Tenta mais tarde.")
 
 

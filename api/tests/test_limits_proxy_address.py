@@ -4,7 +4,7 @@ from ipaddress import ip_network
 
 import pytest
 
-from skadi.auth.throttle import client_ip
+from skadi.auth.throttle import client_ip, one_caller
 
 PROXIES = [ip_network("10.0.0.0/8"), ip_network("fd00::/8")]
 
@@ -37,3 +37,21 @@ def test_a_chain_is_followed_for_a_limited_number_of_hops() -> None:
     """Ten entries at most, and the last proxy that was read is the answer after that."""
     chain = ", ".join(["1.2.3.4", *[f"10.0.1.{number}" for number in range(10)]])
     assert client_ip("10.0.0.1", chain, PROXIES, 10) == "10.0.1.0"
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("1.2.3.4", "1.2.3.4"),
+        # One connection has the whole /64, so its addresses count together.
+        ("2001:db8:1:2::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),
+        # An IPv4 address in the form of an IPv6 one is still one address.
+        ("::ffff:1.2.3.4", "1.2.3.4"),
+        ("unknown", "unknown"),
+    ],
+)
+def test_an_ipv6_network_is_one_caller(address: str, expected: str) -> None:
+    """The limits count what one internet connection has."""
+    assert one_caller(address) == expected

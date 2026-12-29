@@ -1,0 +1,11 @@
+# A user unit: copy both files to ~/.config/systemd/user/. The stack is in ~/skadi.
+[Unit]
+Description=Report the refused sign-ins of Skadi
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/skadi
+Environment=COMPOSE_ENV_FILES=.env,release.env
+Environment="COMPOSE=docker compose -f docker-compose.prod.yml"
+ExecStart=/bin/sh scripts/watch-refusals.sh
+TimeoutStartSec=5min

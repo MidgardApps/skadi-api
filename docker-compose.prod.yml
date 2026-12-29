@@ -35,6 +35,8 @@ x-api: &api
     COOKIE_SECURE: "true"
     # A new account needs an invitation of a team or of the operator (skadi.auth.console).
     REGISTRATION_OPEN: "false"
+    # Requests of one caller in a minute, over all routes.
+    REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-1800}
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:-http://sports-api:8000}
     SCRAPER_API_TOKEN: ${SCRAPER_API_TOKEN:-}
     RESULTS_FETCH: ${RESULTS_FETCH:-false}

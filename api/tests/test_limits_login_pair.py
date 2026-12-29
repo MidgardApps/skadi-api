@@ -59,3 +59,14 @@ def test_strangers_cannot_lock_an_account_out(proxied: Town) -> None:
     own: Json = {"email": ana.email, "password": PHRASE}
     reply = through.post("/api/v1/auth/login", json=own, headers={"x-forwarded-for": "7.7.7.7"})
     assert reply.status_code == 200
+
+
+def test_neighbours_of_one_ipv6_network_share_the_limit(proxied: Town) -> None:
+    """A new address of the same connection does not start a new count."""
+    through = TestClient(proxied.http_app, base_url="https://testserver", client=("10.0.0.1", 1))
+    codes = [
+        _login(through, f"x{number}@example.org", f"2001:db8:1:2::{number + 1:x}")
+        for number in range(31)
+    ]
+    assert codes == [401] * 30 + [429]
+    assert _login(through, "x@example.org", "2001:db8:1:3::1") == 401

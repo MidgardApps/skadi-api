@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     )
     # Deprecated: a number of proxies, which stands for the private networks. Use the list.
     trusted_proxies: Annotated[int, Field(ge=0, le=5)] = 0
+    # Requests of one caller in a minute, over all routes. A page needs 8 on average and 20 at most,
+    # and a club behind one connection shares them. The limits on sign-ins and mails are stricter.
+    # 0 turns this one off.
+    requests_per_minute: Annotated[int, Field(ge=0)] = 1800
     # How many password hashes may run at once. Each one takes 64 MiB. Without a value, a quarter of
     # the memory of the container, at most one per processor.
     password_hash_slots: Annotated[int, Field(ge=1, le=16)] | None = None

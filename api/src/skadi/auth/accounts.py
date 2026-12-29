@@ -14,6 +14,7 @@ from skadi.auth.sessions import close_all
 from skadi.auth.throttle import MAIL_ADDRESS, within
 from skadi.deps import Context
 from skadi.errors import ApiError
+from skadi.logging import log
 from skadi.mailing import queue_mail, queue_token_mail
 from skadi.tokens import read_link_token
 
@@ -72,6 +73,8 @@ def sign_in(app: Context, db: Session, email: str, password: str) -> User:
     """Return the account when the password is right."""
     user = find_user(db, email)
     if not password_matches(user.password_hash if user else None, password) or user is None:
+        # The same line for a missing account, so the log does not tell which addresses exist.
+        log("login_refused", code="invalid_credentials")
         raise ApiError(401, "invalid_credentials", "O e-mail ou a palavra-passe não estão certos.")
     if user.disabled_at is not None:
         raise ApiError(403, "disabled", "Esta conta está desativada.")
