@@ -1085,7 +1085,7 @@ milestones:
           without collecting personal data, accepting that the alarm says how many and not who.
         acceptance_criteria:
           - Two addresses of one /64 network share every limit, and another network has its own
-          - Request 601 of a caller in a minute gets 429 before a session or the database is touched
+          - Request 1801 of a caller in a minute gets 429 before a session or the database is touched
           - A refusal is logged with the name of the limit, and no line holds an address
           - More refusals than the threshold, and a missing call, both raise the alarm of the service
         guardrail_refs: [APP-HTTP-007, APP-LOG-001, APP-PII-002, INFRA-OBS-003, INFRA-OBS-006]

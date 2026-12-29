@@ -151,6 +151,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   A new service there needs a fixed place in one of its networks, and never a port.
 - `scripts/watch-refusals.sh` counts lines of the log by their event name (`login_refused`, `attempts_blocked`,
   `requests_blocked`). `scripts/check-production.sh` checks the count against a running stack.
+- The browser tests of skadi-web send up to 1600 requests in a minute from one address, so their stack sets
+  `REQUESTS_PER_MINUTE` to 0. With 600, most of them failed (2026-12-29).
 - `RequestLimit` counts in the memory of the process. With a second API process, each one would count alone.
 - Behind a proxy, set `TRUSTED_PROXY_NETWORKS`. Compose pins the subnet `172.29.58.0/24`; the web app
   has `172.29.58.10`.

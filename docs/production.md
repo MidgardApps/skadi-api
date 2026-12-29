@@ -79,7 +79,7 @@ The stack fits a small virtual machine, such as one in the DMZ of a Proxmox serv
 
 ## Learn about an attack
 
-One caller may send 600 requests in a minute (`REQUESTS_PER_MINUTE`), and far fewer sign-ins and mails. A /64
+One caller may send 1800 requests in a minute (`REQUESTS_PER_MINUTE`), and far fewer sign-ins and mails. A /64
 network of IPv6 is one caller. The API logs each refusal with the name of the limit, and never an address.
 Every hour, `scripts/watch-refusals.sh` counts these lines and sends the number, and nothing else, to a
 monitoring service.

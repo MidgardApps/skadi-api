@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- One caller may send 600 requests in a minute, over all routes. Above that, the reply is 429 with the code
+- One caller may send 1800 requests in a minute, over all routes. Above that, the reply is 429 with the code
   `too_many_requests` and `Retry-After`. `REQUESTS_PER_MINUTE` changes the number, and 0 turns the limit off.
 - The API logs a refused sign-in and a blocked caller, without the address.
 - `scripts/watch-refusals.sh` and its timer: every hour, the number of refusals goes to your monitoring service.

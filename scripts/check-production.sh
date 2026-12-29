@@ -165,8 +165,8 @@ def ask(caller):
 
 
 # The addresses of one IPv6 network are one caller.
-found = [ask(f"2001:db8:1:2::{number + 1:x}") for number in range(601)]
-assert found == [200] * 600 + [429], (found.count(200), found[-1])
+found = [ask(f"2001:db8:1:2::{number + 1:x}") for number in range(1801)]
+assert found == [200] * 1800 + [429], (found.count(200), found[-1])
 assert ask("2001:db8:1:3::1") == 200, "another network shares the limit"
 PY
 
