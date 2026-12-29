@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from skadi.auth.caller import Caller, CallerInfo
 from skadi.auth.models import User
+from skadi.auth.sessions import has_rights
 from skadi.config import Settings
 from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
@@ -52,7 +53,7 @@ def make_access(
 ) -> Access:
     """Describe what a member may do in a session."""
     decides = role == "admin" or bool(leads)
-    if settings.admin_second_factor and decides and caller.session.factor_at is None:
+    if decides and not has_rights(settings, caller.session):
         return Access(team, caller.user, "athlete", locked=True)
     return Access(team, caller.user, role, team.owner_id == caller.user.id, leads)
 

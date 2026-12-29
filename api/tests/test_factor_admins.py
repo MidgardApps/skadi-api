@@ -57,6 +57,8 @@ def test_every_admin_route_waits_for_the_factor(strict: Town) -> None:
 def _view(person: Person, team: str) -> tuple[str, bool, int, bool]:
     """Return what the team says about the caller."""
     view = person.get(team, TeamView)
+    # The web app reads the role from the account.
+    assert [one.role for one in person.get("/auth/me", Me).teams] == [view.role]
     return view.role, view.owner, len(view.leads), view.second_factor_needed
 
 

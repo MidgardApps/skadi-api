@@ -10,7 +10,7 @@ from skadi.auth.caller import Caller, clear_cookie
 from skadi.auth.labels import set_alias
 from skadi.auth.models import AuthSession, User
 from skadi.auth.schemas import AccountChange, Identity, Me, SessionView
-from skadi.auth.sessions import csrf_token
+from skadi.auth.sessions import csrf_token, has_rights
 from skadi.auth.throttle import (
     LOGIN_PAIR,
     spend,
@@ -36,7 +36,7 @@ def _me(user: User, session: AuthSession, app: App, db: Db) -> Me:
         email=user.email,
         alias=user.alias,
         alias_chosen=user.alias_chosen,
-        teams=teams_of(db, user.id),
+        teams=teams_of(db, user.id, has_rights(app.settings, session)),
         csrf_token=csrf_token(app.settings, session),
     )
 

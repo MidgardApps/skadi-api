@@ -100,6 +100,11 @@ def _alive(session: AuthSession, now: datetime) -> bool:
     return session.token_expires_at > now and not idle
 
 
+def has_rights(settings: Settings, session: AuthSession) -> bool:
+    """Tell whether an admin may use the rights of an admin in this session."""
+    return session.factor_at is not None or not settings.admin_second_factor
+
+
 def close_all(db: Session, user: User, keep: AuthSession | None = None) -> None:
     """End every session of a user but the given one, and the sign-ins that wait for a code."""
     db.execute(delete(LoginChallenge).where(LoginChallenge.user_id == user.id))
