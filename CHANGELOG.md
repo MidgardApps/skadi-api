@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in an internal error.
 - A text with a NUL character, which PostgreSQL cannot store, gets 422 instead of an internal error. An address
   has no control characters.
+- Two equal requests at the same instant, like a double click on a slow line, both get an answer. Before, one of
+  them could end in an internal error for a vote, the calendar address, the mail setting, the names for results,
+  the score settings, an invitation, or the first vault. No data was wrong.
 
 ## [1.9.0] - 2026-12-29
 

@@ -67,6 +67,8 @@ def get_settings(caller: Caller, app: App, db: Db) -> ChannelsView:
 @router.put("/settings")
 def put_settings(body: Channels, caller: Caller, app: App, db: Db) -> ChannelsView:
     """Switch channels on or off."""
+    # A second click waits for the first and finds its row.
+    lock_athlete(db, caller.user.id)
     db.merge(NoticeSettings(user_id=caller.user.id, mail=body.mail))
     db.commit()
     return _view(app, db, caller.user.id)
@@ -107,6 +109,8 @@ def forget_browser(body: Browser, caller: Caller, db: Db) -> None:
 @router.post("/calendar")
 def new_calendar(caller: Caller, app: App, db: Db) -> ChannelsView:
     """Create the calendar address. An older address stops working."""
+    # A second click waits for the first and finds its row.
+    lock_athlete(db, caller.user.id)
     db.execute(delete(CalendarFeed).where(CalendarFeed.user_id == caller.user.id))
     db.add(CalendarFeed(user_id=caller.user.id))
     db.commit()

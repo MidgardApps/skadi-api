@@ -13,6 +13,7 @@ from skadi.deps import Db
 from skadi.fields import Body
 from skadi.social.models import Vote
 from skadi.teams.access import Member
+from skadi.vault.audit import lock_athlete
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}", tags=["social"])
 
@@ -58,6 +59,8 @@ def _count(race_id: UUID, given: dict[UUID, int], user_id: UUID) -> Votes:
 def vote(race_id: UUID, body: VoteBody, access: Member, db: Db) -> None:
     """Vote, change the vote, or take it back."""
     get_race(db, access.team.id, race_id)
+    # A second click waits for the first and finds its row.
+    lock_athlete(db, access.user.id)
     own = db.get(Vote, (access.team.id, race_id, access.user.id))
     if body.value is not None:
         db.merge(

@@ -13,6 +13,7 @@ from skadi.fields import Body, Line
 from skadi.results.models import ResultName
 from skadi.season.queries import get_entry, people
 from skadi.teams.access import Lead
+from skadi.vault.audit import lock_athlete
 
 router = APIRouter(prefix="/api/v1", tags=["results"])
 
@@ -47,6 +48,8 @@ def get_names(caller: Caller, db: Db) -> Names:
 @router.put("/me/result-names", status_code=204)
 def put_names(body: Names, caller: Caller, db: Db) -> None:
     """Replace the own names."""
+    # A second click waits for the first and finds its row.
+    lock_athlete(db, caller.user.id)
     db.execute(delete(ResultName).where(ResultName.user_id == caller.user.id))
     db.add_all(ResultName(user_id=caller.user.id, name=name) for name in set(body.names))
     db.commit()

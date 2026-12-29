@@ -6401,8 +6401,6 @@
             "required": true,
             "schema": {
               "type": "integer",
-              "maximum": 2147483647,
-              "minimum": 1,
               "title": "Version"
             }
           },
@@ -6777,7 +6775,6 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 2147483647,
               "minimum": 0,
               "default": 0,
               "title": "After"
@@ -6839,8 +6836,6 @@
         "properties": {
           "consent_version": {
             "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
             "title": "Consent Version"
           }
         },
@@ -8520,7 +8515,6 @@
         "properties": {
           "team_key_version": {
             "type": "integer",
-            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Team Key Version"
           },
@@ -8806,7 +8800,6 @@
           },
           "team_key_version": {
             "type": "integer",
-            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Team Key Version"
           },
@@ -9472,8 +9465,6 @@
         "properties": {
           "consent_version": {
             "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
             "title": "Consent Version"
           }
         },
@@ -9489,7 +9480,6 @@
         "properties": {
           "version": {
             "type": "integer",
-            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Version"
           },
@@ -10644,8 +10634,6 @@
           },
           "consent_version": {
             "type": "integer",
-            "maximum": 2147483647.0,
-            "minimum": 0.0,
             "title": "Consent Version"
           }
         },
@@ -13510,7 +13498,6 @@
           },
           "revision": {
             "type": "integer",
-            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Revision"
           },
@@ -13559,13 +13546,11 @@
         "properties": {
           "based_on": {
             "type": "integer",
-            "maximum": 2147483647.0,
             "minimum": 0.0,
             "title": "Based On"
           },
           "revision": {
             "type": "integer",
-            "maximum": 2147483647.0,
             "minimum": 1.0,
             "title": "Revision"
           },

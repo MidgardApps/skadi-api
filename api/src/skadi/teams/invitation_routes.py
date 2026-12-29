@@ -15,7 +15,7 @@ from skadi.fields import Address, Body, Line, Password, Secret
 from skadi.teams import invitations
 from skadi.teams.access import Admin
 from skadi.teams.models import Invitation, Team
-from skadi.teams.queries import Role, TeamSummary
+from skadi.teams.queries import Role, TeamSummary, lock_team
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
 
@@ -64,6 +64,8 @@ def create_invitation(body: InvitationBody, access: Admin, app: App, db: Db) -> 
     team_id = access.team.id
     spend(app, db, INVITE_SENDER, str(access.user.id))
     spend(app, db, INVITE_ADDRESS, body.email)
+    # A second click waits for the first and replaces its row.
+    lock_team(db, team_id)
     row = invitations.invite(app, db, team_id, body.email, body.role)
     db.commit()
     return _invitation(row)

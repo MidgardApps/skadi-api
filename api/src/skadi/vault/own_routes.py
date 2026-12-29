@@ -10,7 +10,8 @@ from sqlalchemy import delete
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
 from skadi.errors import ApiError
-from skadi.fields import MAX_NUMBER, Body, Counted
+from skadi.fields import Body
+from skadi.vault.audit import lock_athlete
 from skadi.vault.documents import Digest, FieldName, PublicKey, VaultBackup
 from skadi.vault.models import TeamKeyWrap, UserVault
 
@@ -21,8 +22,8 @@ class VaultBody(Body):
     """The state of the vault after a change on a device."""
 
     # Revision that the device changed. Zero creates the vault.
-    based_on: Annotated[int, Field(ge=0, le=MAX_NUMBER)]
-    revision: Counted
+    based_on: Annotated[int, Field(ge=0)]
+    revision: Annotated[int, Field(ge=1)]
     public_key: PublicKey
     checksum: Digest
     filled_fields: Annotated[list[FieldName], Field(max_length=13)]
@@ -72,6 +73,8 @@ def _check_backup(body: VaultBody, caller: Caller) -> None:
 def put_vault(body: VaultBody, caller: Caller, app: App, db: Db) -> VaultView:
     """Store the state of the vault. A device with an old copy has to read first."""
     _check_backup(body, caller)
+    # Two devices can create the vault at once, and there is no row to lock yet.
+    lock_athlete(db, caller.user.id)
     row = db.get(UserVault, caller.user.id, with_for_update=True)
     if body.based_on != (row.revision if row else 0):
         raise ApiError(409, "vault_changed", "O cofre mudou noutro dispositivo.")

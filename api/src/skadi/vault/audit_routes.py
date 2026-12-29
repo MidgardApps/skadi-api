@@ -8,7 +8,6 @@ from sqlalchemy import select
 
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
-from skadi.fields import MAX_NUMBER
 from skadi.signing import b64, point
 from skadi.vault.audit import lock_athlete
 from skadi.vault.handover import current_key, hand_over, handovers
@@ -48,7 +47,7 @@ _PAGE = 200
 
 @router.get("")
 def audit_log(
-    caller: Caller, app: App, db: Db, after: Annotated[int, Query(ge=0, le=MAX_NUMBER)] = 0
+    caller: Caller, app: App, db: Db, after: Annotated[int, Query(ge=0)] = 0
 ) -> AuditPage:
     """Return the next entries of the own log, and every change of the signing key."""
     if app.settings.audit_secret_previous.get_secret_value():

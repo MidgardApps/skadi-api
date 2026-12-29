@@ -1143,24 +1143,38 @@ milestones:
         overview:
           problem: >-
             Two scanners and hand-written attacks ran against a local copy of the production stack. A number
-            above the range of the database, or a NUL character in a text, ended in an internal error.
-          goal: No value of a request can cause an internal error, and a new field cannot bring it back.
+            above the range of the database, or a NUL character in a text, ended in an internal error. So did
+            one of two equal requests at the same instant, on seven routes that took no lock.
+          goal: No value of a request can cause an internal error, and neither can a double click.
         decision: >-
           In the context of values that a stranger can choose, facing database errors for a value that does
-          not fit, we decided to give every integer of a request a lower and an upper limit and to answer any
-          other value that the database refuses in one place, to achieve a clear refusal and an honest contract,
-          accepting that a mistake of the service with such a value also answers 422, which the log shows.
+          not fit, we decided to answer every value that the database refuses in one place, and not with a limit
+          at each field, to achieve a clear refusal without a breaking change of the contract, accepting that a
+          mistake of the service with such a value also answers 422, which the log shows.
         acceptance_criteria:
-          - Every integer of a request has both limits in api/openapi.json
           - A number that is too large, and a text with a NUL character, get 422, and nothing is stored
-        guardrail_refs: [APP-HTTP-004, APP-DATA-001]
+          - Two equal requests at the same instant both get an answer that the app understands, and one row is stored
+        guardrail_refs: [APP-HTTP-004, APP-LOG-001]
         tasks:
           - id: SKA-032-T1
             status: done
-            title: Limit every integer of a request, and refuse a text that cannot be stored
+            title: Refuse a number or a text that cannot be stored
             instructions:
-              files: [api/src/skadi/fields.py, api/src/skadi/errors.py, api/tests/test_value_limits.py]
+              files: [api/src/skadi/errors.py, api/src/skadi/fields.py, api/tests/test_value_limits.py]
             verification: [uv run pytest tests/test_value_limits.py]
+          - id: SKA-032-T2
+            status: done
+            title: Let the second of two equal requests wait for the first
+            instructions:
+              files:
+                - api/src/skadi/social/vote_routes.py
+                - api/src/skadi/notices/settings_routes.py
+                - api/src/skadi/results/name_routes.py
+                - api/src/skadi/scoring/routes.py
+                - api/src/skadi/teams/invitation_routes.py
+                - api/src/skadi/vault/own_routes.py
+                - api/tests/test_same_instant.py
+            verification: [uv run pytest tests/test_same_instant.py]
 
       - id: PYDEVOPS-002
         status: open
