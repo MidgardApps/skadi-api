@@ -37,6 +37,8 @@ def test_a_text_that_no_column_can_hold_is_an_invalid_request(
     ana = town.person("Ana")
     path = f"{town.team(ana)}/history"
     past = PastRaceBody(year=2025, name="Trail", athletes=3, notes="secret\0")
+    # An earlier test may have turned the log on, and then the steps above are in it.
+    caplog.clear()
     with caplog.at_level(logging.DEBUG):
         reply = ana.http.request(
             "POST",
