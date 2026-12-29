@@ -36,7 +36,7 @@ x-api: &api
     # A new account needs an invitation of a team or of the operator (skadi.auth.console).
     REGISTRATION_OPEN: "false"
     # Admins of a team or a section need a second factor for what only an admin may do.
-    ADMIN_SECOND_FACTOR: ${ADMIN_SECOND_FACTOR:-false}
+    ADMIN_SECOND_FACTOR: ${ADMIN_SECOND_FACTOR:-true}
     # Requests of one caller in a minute, over all routes.
     REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-1800}
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:-http://sports-api:8000}
@@ -125,7 +125,7 @@ services:
   # Serves the app and passes /api/ to the API.
   web:
     <<: *hardened
-    image: ${SKADI_WEB_IMAGE:-ghcr.io/midgardapps/skadi-web:1.8.1@sha256:d15bba948a78605dd8b36454f313e308cc6e65a774044888aa0d8a1a4520d33e}
+    image: ${SKADI_WEB_IMAGE:-ghcr.io/midgardapps/skadi-web:1.9.0@sha256:27c32e8470432dcfcfe108664e4d6079b8839e25585a4bef70a74df3403d6415}
     networks:
       proxy:
         ipv4_address: ${WEB_ADDRESS:-10.213.78.10}

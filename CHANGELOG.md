@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-29
+
+### Changed
+
+- The production stack turns `ADMIN_SECOND_FACTOR` on. An admin of a team or a section without a second factor has
+  the rights of an athlete until the factor is on. `ADMIN_SECOND_FACTOR=false` in `.env` keeps the old rule.
+- Both Compose files start skadi-web 1.9.0, which has the screens for it.
+
 ## [1.10.0] - 2026-12-29
 
 ### Added

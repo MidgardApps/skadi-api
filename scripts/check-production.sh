@@ -2,7 +2,7 @@
 # Run docker-compose.prod.yml with the image of this checkout, with a stand-in for the tunnel and a
 # test mail server, and check what docs/production.md promises: every image has a digest
 # (DOCKER-COMPOSE-001), no port is published, the tunnel waits for its profile, the limits count the visitor and not a proxy (APP-HTTP-007), an account needs
-# an invitation, and an off-site backup can be opened and restored (INFRA-DR-003).
+# an invitation, an admin needs a second factor (APP-AUTH-002), and an off-site backup can be opened and restored (INFRA-DR-003).
 #   IMAGE=skadi-api:local sh scripts/check-production.sh
 set -eu
 
@@ -178,6 +178,38 @@ until $COMPOSE exec -T mailpit wget -qO- http://127.0.0.1:8025/api/v1/messages |
 	test "$tries" -le 20
 	sleep 1
 done
+
+echo "==> an admin needs a second factor (APP-AUTH-002)"
+link="$($COMPOSE exec -T mailpit wget -qO- http://127.0.0.1:8025/api/v1/message/latest |
+	python3 -c 'import json, re, sys; print(re.search(r"#(\S+)", json.load(sys.stdin)["Text"]).group(1))')"
+$COMPOSE exec -T -e "LINK=$link" cloudflared python - <<'PY'
+import json
+import os
+import urllib.error
+import urllib.request
+
+
+def ask(path, body=None, token=""):
+    headers = {"X-Forwarded-For": "198.51.100.9", "Content-Type": "application/json"}
+    headers |= {"Authorization": f"Bearer {token}"} if token else {}
+    data = json.dumps(body).encode() if body else None
+    try:
+        with urllib.request.urlopen(urllib.request.Request("http://web:8080/api/v1" + path, data, headers)) as reply:
+            return json.loads(reply.read() or b"null")
+    except urllib.error.HTTPError as error:
+        return json.load(error)
+
+
+phrase = "three plain words here"
+assert ask("/auth/verify", {"token": os.environ["LINK"], "password": phrase}) is None
+account = {"email": "check@example.org", "password": phrase, "client": "mobile", "device": "check"}
+token = ask("/auth/login", account)["tokens"]["access_token"]
+place = {"name": "Check", "home_label": "Porto", "home_lat": 41.15, "home_lon": -8.61}
+team = ask("/teams", place, token)
+assert (team["role"], team["second_factor_needed"]) == ("athlete", True), team
+found = ask(f"/teams/{team['id']}/invitations", token=token)
+assert found["code"] == "second_factor_needed", found
+PY
 
 echo "==> off-site backup and restore"
 docker run -d --name skadi-prod-check-s3 --user "$(id -u):$(id -g)" -p 127.0.0.1:18030:8080 -v "$WORK/bucket:/data" \
