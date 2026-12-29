@@ -1103,6 +1103,79 @@ milestones:
               files: [scripts/watch-refusals.sh, deploy/skadi-watch.service, deploy/skadi-watch.timer, .env.watch.example, docs/production.md]
             verification: [sh scripts/check-production.sh]
 
+      - id: SKA-031
+        status: open
+        title: Ask for a second factor at the sign-in
+        overview:
+          problem: >-
+            A password is enough to sign in. Somebody who gets the password of an admin sees the members of
+            the team, the addresses that they chose to show, the costs, and the results, and can delete them.
+          goal: A stolen password, or a stolen mailbox, opens no account with rights over other people.
+        decision: >-
+          In the context of admins who see data of other people, facing passwords that are used on several
+          sites, we decided to offer codes of an authenticator app with recovery codes and to require them of
+          the admins of a team or a section, to achieve that a password alone gives no admin rights, accepting
+          that a code does not protect against a fake login page as a passkey would.
+        acceptance_criteria:
+          - With a factor, the right password opens no session, sets no cookie, and gives no token
+          - A code works once, also for two requests at the same time, and guessing ends after 5 and 10 codes
+          - With the rule on, every admin route refuses an admin without a factor, and no other route shows more than an athlete sees
+          - A password reset, an old session, and a refresh token give no way around the code
+          - No secret, code, or recovery code is readable in the database, the logs, or the mails
+        guardrail_refs: [APP-AUTH-001, APP-AUTH-002, APP-AUTH-003, APP-LOG-001, APP-SQL-001]
+        tasks:
+          - id: SKA-031-T1
+            status: done
+            title: Add the second factor, the sign-in in two steps, and the rule for admins, off
+            instructions:
+              files: [api/src/skadi/auth/factor.py, api/src/skadi/auth/factor_keys.py, api/src/skadi/auth/factor_setup.py, api/src/skadi/auth/recovery.py, api/src/skadi/auth/challenges.py, api/src/skadi/auth/factor_routes.py, api/src/skadi/teams/access.py]
+            verification: [uv run pytest tests/test_one_time.py tests/test_factor.py tests/test_factor_admins.py tests/test_factor_codes.py tests/test_factor_endings.py tests/test_factor_login.py tests/test_factor_secrets.py]
+          - id: SKA-031-T2
+            status: open
+            title: Turn the rule for admins on in the production stack
+            instructions:
+              files: [docker-compose.prod.yml, scripts/check-production.sh, docs/production.md]
+            verification: [sh scripts/check-production.sh]
+
+      - id: SKA-032
+        status: done
+        title: Fix what the attack test found
+        overview:
+          problem: >-
+            Two scanners and hand-written attacks ran against a local copy of the production stack. A number
+            above the range of the database, or a NUL character in a text, ended in an internal error. So did
+            one of two equal requests at the same instant, on seven routes that took no lock.
+          goal: No value of a request can cause an internal error, and neither can a double click.
+        decision: >-
+          In the context of values that a stranger can choose, facing database errors for a value that does
+          not fit, we decided to answer every value that the database refuses in one place, and not with a limit
+          at each field, to achieve a clear refusal without a breaking change of the contract, accepting that a
+          mistake of the service with such a value also answers 422, which the log shows.
+        acceptance_criteria:
+          - A number that is too large, and a text with a NUL character, get 422, and nothing is stored
+          - Two equal requests at the same instant both get an answer that the app understands, and one row is stored
+        guardrail_refs: [APP-HTTP-004, APP-LOG-001]
+        tasks:
+          - id: SKA-032-T1
+            status: done
+            title: Refuse a number or a text that cannot be stored
+            instructions:
+              files: [api/src/skadi/errors.py, api/src/skadi/fields.py, api/tests/test_value_limits.py]
+            verification: [uv run pytest tests/test_value_limits.py]
+          - id: SKA-032-T2
+            status: done
+            title: Let the second of two equal requests wait for the first
+            instructions:
+              files:
+                - api/src/skadi/social/vote_routes.py
+                - api/src/skadi/notices/settings_routes.py
+                - api/src/skadi/results/name_routes.py
+                - api/src/skadi/scoring/routes.py
+                - api/src/skadi/teams/invitation_routes.py
+                - api/src/skadi/vault/own_routes.py
+                - api/tests/test_same_instant.py
+            verification: [uv run pytest tests/test_same_instant.py]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow

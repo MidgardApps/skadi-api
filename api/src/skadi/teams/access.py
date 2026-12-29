@@ -7,9 +7,11 @@ from uuid import UUID
 from fastapi import Depends
 from sqlalchemy import select
 
-from skadi.auth.caller import Caller
+from skadi.auth.caller import Caller, CallerInfo
 from skadi.auth.models import User
-from skadi.deps import Db
+from skadi.auth.sessions import has_rights
+from skadi.config import Settings
+from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
 from skadi.teams.models import Membership, SectionMember, Team
 
@@ -25,6 +27,9 @@ class Access:
     owner: bool = False
     # The sections that this member leads.
     leads: frozenset[UUID] = field(default=frozenset())
+    # An admin of the team or of a section whose session gave no second factor. The fields above
+    # then say what an athlete may do, so nothing for admins reaches a route by accident.
+    locked: bool = False
 
     def manages(self, section_id: UUID | None) -> bool:
         """Tell whether the caller decides about a section, or about the whole team."""
@@ -33,15 +38,27 @@ class Access:
     def require(self, section_id: UUID | None) -> None:
         """Refuse a caller who does not decide about a section, or about the whole team."""
         if not self.manages(section_id):
-            raise _admin_only()
+            raise self.refusal()
+
+    def refusal(self) -> ApiError:
+        """Build the reply for a member who may not do this, or not without a second factor."""
+        if self.locked:
+            title = "Liga primeiro o segundo fator na tua conta."
+            return ApiError(403, "second_factor_needed", title)
+        return ApiError(403, "admin_only", "Só os administradores podem fazer isto.")
 
 
-def _admin_only() -> ApiError:
-    """Build the reply for a member who may not do this."""
-    return ApiError(403, "admin_only", "Só os administradores podem fazer isto.")
+def make_access(
+    settings: Settings, caller: CallerInfo, team: Team, role: str, leads: frozenset[UUID]
+) -> Access:
+    """Describe what a member may do in a session."""
+    decides = role == "admin" or bool(leads)
+    if decides and not has_rights(settings, caller.session):
+        return Access(team, caller.user, "athlete", locked=True)
+    return Access(team, caller.user, role, team.owner_id == caller.user.id, leads)
 
 
-def get_member(team_id: UUID, caller: Caller, db: Db) -> Access:
+def get_member(team_id: UUID, caller: Caller, app: App, db: Db) -> Access:
     """Let members in. For everybody else the team does not exist."""
     own = db.get(Membership, (team_id, caller.user.id))
     team = db.get(Team, team_id) if own else None
@@ -54,7 +71,7 @@ def get_member(team_id: UUID, caller: Caller, db: Db) -> Access:
             SectionMember.role == "admin",
         )
     )
-    return Access(team, caller.user, own.role, team.owner_id == own.user_id, frozenset(leads))
+    return make_access(app.settings, caller, team, own.role, frozenset(leads))
 
 
 Member = Annotated[Access, Depends(get_member)]
@@ -63,7 +80,7 @@ Member = Annotated[Access, Depends(get_member)]
 def get_admin(access: Member) -> Access:
     """Let admins in."""
     if access.role != "admin":
-        raise _admin_only()
+        raise access.refusal()
     return access
 
 
@@ -73,7 +90,7 @@ Admin = Annotated[Access, Depends(get_admin)]
 def get_lead(access: Member) -> Access:
     """Let the admins of the team and of any section in."""
     if access.role != "admin" and not access.leads:
-        raise _admin_only()
+        raise access.refusal()
     return access
 
 

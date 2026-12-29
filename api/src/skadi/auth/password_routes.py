@@ -37,5 +37,5 @@ def reset(body: NewPassword, app: App, db: Db) -> None:
 def change_password(body: PasswordChange, caller: Caller, app: App, db: Db) -> None:
     """Set a new password and end the other sessions."""
     spend(app, db, LOGIN_PAIR, str(caller.user.id))
-    accounts.change_password(db, caller.user, caller.session, body.current, body.password)
+    accounts.change_password(app, db, caller.user, caller.session, body.current, body.password)
     db.commit()

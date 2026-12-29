@@ -126,15 +126,17 @@ def reset_password(app: Context, db: Session, token: str, password: str) -> None
     user = use_link(app, db, "reset", token)
     claim(app, db, user, password)
     close_all(db, user)
+    queue_mail(db, app.now(), "password_changed", user.id)
 
 
 def change_password(
-    db: Session, user: User, session: AuthSession, current: str, password: str
+    app: Context, db: Session, user: User, session: AuthSession, current: str, password: str
 ) -> None:
     """Set a new password and end the other sessions."""
     check_password(user, current)
     user.password_hash = hash_password(password)
     close_all(db, user, keep=session)
+    queue_mail(db, app.now(), "password_changed", user.id)
 
 
 def check_password(user: User, password: str) -> None:

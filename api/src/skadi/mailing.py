@@ -48,6 +48,36 @@ Tens um convite para a equipa {team} na Skadi. Para aceitares, abre:
 
 A ligação é válida durante 14 dias. Se não conheces esta equipa, ignora este e-mail.
 """
+# What happened to the account, for its owner. Somebody who did not do it can still react.
+_ACCOUNT = """Olá!
+
+{text}
+
+Se foste tu, não tens de fazer nada. Se não foste tu, escolhe já uma nova palavra-passe em
+{link} e fala com quem gere a Skadi.
+"""
+_EVENTS = {
+    "factor_on": (
+        "Segundo fator ligado",
+        "O segundo fator da tua conta está ligado. As outras sessões terminaram.",
+    ),
+    "factor_off": (
+        "Segundo fator desligado",
+        "O segundo fator da tua conta foi desligado. Para entrar basta a palavra-passe.",
+    ),
+    "factor_reset": (
+        "Segundo fator retirado",
+        "Quem gere a Skadi retirou o segundo fator da tua conta e terminou todas as sessões.",
+    ),
+    "recovery_used": (
+        "Código de recuperação usado",
+        "Alguém usou um código de recuperação da tua conta. Esse código já não funciona.",
+    ),
+    "password_changed": (
+        "Palavra-passe alterada",
+        "A palavra-passe da tua conta foi alterada.",
+    ),
+}
 
 
 _NOTICE = """Olá!
@@ -64,7 +94,7 @@ def queue_token_mail(db: Session, now: datetime, token: MailToken) -> None:
 
 
 def queue_mail(db: Session, now: datetime, about: str, row_id: UUID) -> None:
-    """Queue the mail about an invitation or an existing account."""
+    """Queue the mail about an invitation or an account."""
     enqueue(db, now, "mail", {"about": about, "id": str(row_id)})
 
 
@@ -77,12 +107,14 @@ def deliver(app: Context, db: Session, payload: dict[str, str]) -> None:
 
 def _write(app: Context, db: Session, about: str, row_id: UUID) -> Mail | None:
     """Build the mail about one row."""
-    if about == "invite":
-        return _invitation(app, db, row_id)
-    if about == "exists":
-        return _existing(app, db, row_id)
-    if about == "notice":
-        return _notice(app, db, row_id)
+    if about in _EVENTS:
+        return _event(app, db, about, row_id)
+    builders = {"invite": _invitation, "exists": _existing, "notice": _notice}
+    return builders.get(about, _token)(app, db, row_id)
+
+
+def _token(app: Context, db: Session, row_id: UUID) -> Mail | None:
+    """Build the mail with a link that works once."""
     token = db.get(MailToken, row_id)
     user = db.get(User, token.user_id) if token else None
     if token is None or user is None or token.expires_at <= app.now():
@@ -101,6 +133,16 @@ def _existing(app: Context, db: Session, row_id: UUID) -> Mail | None:
         return None
     text = _EXISTS.format(link=f"{app.settings.public_url}/entrar")
     return Mail(user.email, "Já tens uma conta na Skadi", text)
+
+
+def _event(app: Context, db: Session, about: str, row_id: UUID) -> Mail | None:
+    """Build the mail about a change of the account."""
+    user = db.get(User, row_id)
+    if user is None:
+        return None
+    subject, text = _EVENTS[about]
+    link = f"{app.settings.public_url}/entrar"
+    return Mail(user.email, subject, _ACCOUNT.format(text=text, link=link))
 
 
 def _invitation(app: Context, db: Session, row_id: UUID) -> Mail | None:

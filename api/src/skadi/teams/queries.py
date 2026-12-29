@@ -18,18 +18,22 @@ class TeamSummary(BaseModel):
 
     id: UUID
     name: str
+    # What the caller may do now. An admin without a needed second factor is an athlete here.
     role: str
 
 
-def teams_of(db: Session, user_id: UUID) -> list[TeamSummary]:
-    """List the teams of a user."""
+def teams_of(db: Session, user_id: UUID, rights: bool) -> list[TeamSummary]:
+    """List the teams of a user. Without `rights` an admin is shown as an athlete."""
     rows = db.execute(
         select(Team, Membership)
         .join(Membership, Membership.team_id == Team.id)
         .where(Membership.user_id == user_id)
         .order_by(Team.name)
     )
-    return [TeamSummary(id=team.id, name=team.name, role=own.role) for team, own in rows]
+    return [
+        TeamSummary(id=team.id, name=team.name, role=own.role if rights else "athlete")
+        for team, own in rows
+    ]
 
 
 def lock_team(db: Session, team_id: UUID) -> None:

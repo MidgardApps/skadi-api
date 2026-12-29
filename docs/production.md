@@ -95,6 +95,9 @@ monitoring service.
 
 - **Add:** invite the address from the team page. For somebody without a team, use the command above. Send them
   the [text for testers](tester-notice.md) first.
+- **Lost phone:** a recovery code replaces the code of the app once. Without one, talk to the person by a way that is
+  not their mail, then run `... skadi.auth.console reset-factor ana@example.org`. It removes the second factor and
+  ends every session.
 - **Remove:** take the person out of the team, then run `... skadi.auth.console disable ana@example.org`. It ends
   every session. `enable` undoes it. A person deletes the own account and its data in the app.
 

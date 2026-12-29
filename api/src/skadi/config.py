@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     mail_from: str = "Skadi <skadi@localhost>"
     # With false, only an invited address can create an account.
     registration_open: bool = True
+    # With true, the admins of a team or a section need a second factor for everything that only an
+    # admin may do. Without one they use the app like an athlete.
+    admin_second_factor: bool = False
     # Networks of the proxies that may write X-Forwarded-For, as a comma-separated list of CIDRs.
     # A request from any other address is taken at its word only for its own address.
     trusted_proxy_networks: Annotated[list[IPvAnyNetwork], NoDecode, BeforeValidator(_split)] = (

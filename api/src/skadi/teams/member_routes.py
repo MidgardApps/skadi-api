@@ -91,7 +91,7 @@ def change_role(user_id: UUID, body: RoleChange, access: Admin, app: App, db: Db
 def remove_member(user_id: UUID, access: Member, app: App, db: Db) -> None:
     """Remove a member. Athletes can only remove themselves."""
     if access.role != "admin" and user_id != access.user.id:
-        raise not_found()
+        raise access.refusal() if access.locked else not_found()
     row = _membership(db, access.team.id, user_id)
     if row.role == "admin":
         _end_admin(db, access, user_id)

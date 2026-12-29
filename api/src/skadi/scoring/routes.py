@@ -16,6 +16,7 @@ from skadi.scoring.ranked import Ranked, Scored, rank, scoring_of
 from skadi.scoring.rules import Scoring
 from skadi.scoring.stored import refresh, score_page
 from skadi.teams.access import Admin, Member
+from skadi.teams.queries import lock_team
 
 router = APIRouter(prefix="/api/v1", tags=["scoring"])
 
@@ -46,6 +47,8 @@ def put_scoring(body: Scoring, access: Admin, db: Db) -> Scoring:
     """Change how the team ranks races."""
     if len({rule.id for rule in body.criteria}) != len(body.criteria):
         raise ApiError(422, "repeated_criterion", "Há dois critérios com o mesmo nome.")
+    # A second click waits for the first and finds its row.
+    lock_team(db, access.team.id)
     db.merge(TeamScoring(team_id=access.team.id, document=body.model_dump_json()))
     db.commit()
     return body

@@ -2,9 +2,10 @@
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import DataError
 
 from skadi import __version__, health
-from skadi.auth import hash_pool, me_routes, password_routes
+from skadi.auth import factor_routes, hash_pool, me_routes, password_routes
 from skadi.auth import routes as auth
 from skadi.catalog import routes as races
 from skadi.circuits import routes as circuits
@@ -14,6 +15,7 @@ from skadi.errors import (
     ApiError,
     on_api_error,
     on_invalid_body,
+    on_unstorable,
 )
 from skadi.flood import RequestLimit
 from skadi.history import routes as history
@@ -52,6 +54,7 @@ _ROUTERS = (
     auth.router,
     password_routes.router,
     me_routes.router,
+    factor_routes.router,
     teams.router,
     member_routes.router,
     invitation_routes.router,
@@ -110,6 +113,7 @@ def create_app(settings: Settings, context: Context | None = None) -> FastAPI:
     app.add_middleware(SecurityHeaders)
     app.exception_handler(ApiError)(on_api_error)
     app.exception_handler(RequestValidationError)(on_invalid_body)
+    app.exception_handler(DataError)(on_unstorable)
     for router in _ROUTERS:
         app.include_router(router)
     return app

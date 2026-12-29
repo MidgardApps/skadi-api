@@ -12,10 +12,14 @@ class Body(BaseModel, extra="forbid"):
     """Base of request bodies. An unknown field is an error."""
 
 
-# The mail with the link proves an address, so the pattern only catches typing errors.
-Address = Annotated[str, Field(max_length=254, pattern=r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$")]
+# The mail with the link proves an address, so the pattern only catches typing errors, and the
+# control characters that a mail must not have.
+_PART = r"[^@\s\p{C}<>,;]+"
+Address = Annotated[str, Field(max_length=254, pattern=rf"^{_PART}@{_PART}\.{_PART}$")]
 Password = Annotated[str, Field(min_length=12, max_length=256)]
 Line = Annotated[str, Field(max_length=120, pattern=_LINE)]
 Latitude = Annotated[float, Field(ge=-90, le=90)]
 Longitude = Annotated[float, Field(ge=-180, le=180)]
 Secret = Annotated[str, Field(min_length=1, max_length=256)]
+# Six digits of an app, or a recovery code. People copy both with spaces.
+Code = Annotated[str, Field(min_length=6, max_length=40)]

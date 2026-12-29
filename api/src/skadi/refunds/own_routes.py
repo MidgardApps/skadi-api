@@ -52,7 +52,7 @@ def _check(db: Db, access: Access, body: RefundBody) -> None:
 def ask_refund(body: RefundBody, caller: Caller, app: App, db: Db) -> RefundView:
     """Ask the team for money back. Only its admins can open the account number."""
     lock_team(db, body.team_id)
-    access = get_member(body.team_id, caller, db)
+    access = get_member(body.team_id, caller, app, db)
     if body.athlete_id != caller.user.id:
         raise not_found()
     _check(db, access, body)
