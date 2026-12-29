@@ -4,11 +4,10 @@ from dataclasses import replace
 
 from pydantic import SecretStr
 
-from factors import answer, ask, count, refused, turn_on
+from factors import answer, ask, refused, turn_on
 from kit import Town
 from people import PHRASE, Json
 from skadi.auth import factor, factor_keys
-from skadi.auth.models import RecoveryCode
 from skadi.auth.schemas import RecoveryCodes
 
 
@@ -33,7 +32,7 @@ def test_a_recovery_code_works_once(town: Town) -> None:
     phone = turn_on(town, ana)
     answer(ana, ask(ana), f" {phone.paper[0].lower().replace('-', ' ')} ")
     assert refused(ana, ask(ana), phone.paper[0]) == "wrong_code"
-    assert count(town, RecoveryCode) == 9
+    assert ana.get("/auth/factor", FactorView).recovery_codes_left == 9
     town.work()
     assert town.world.mails[-1].subject == "Código de recuperação usado"
 
