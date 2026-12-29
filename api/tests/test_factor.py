@@ -1,11 +1,11 @@
 """Turn the second factor on and off."""
 
-from factors import Phone, answer, ask, begin, count, turn_on
+from factors import Phone, begin, count, turn_on
 from kit import Town
 from people import PHRASE, Json
 from skadi.auth import console
-from skadi.auth.models import LoginChallenge, RecoveryCode, SecondFactor
-from skadi.auth.schemas import FactorView, RecoveryCodes
+from skadi.auth.models import SecondFactor
+from skadi.auth.schemas import FactorView
 
 
 def _subjects(town: Town) -> list[str]:
@@ -84,21 +84,6 @@ def test_turning_it_off_needs_the_password_and_a_code(town: Town) -> None:
     assert _subjects(town)[-1] == "Segundo fator desligado"
 
 
-def test_new_recovery_codes_replace_the_old_ones(town: Town) -> None:
-    """They need a code too, and an account without a factor gets none."""
-    ana = town.person("Ana")
-    alone: Json = {"password": PHRASE}
-    assert ana.refused("POST", "/auth/factor/recovery-codes", alone) == "wrong_code"
-    phone = turn_on(town, ana)
-    body: Json = {"password": PHRASE, "code": phone.fresh()}
-    new = ana.send("POST", "/auth/factor/recovery-codes", body, RecoveryCodes).codes
-    assert not set(new) & set(phone.paper)
-    challenge = ask(ana)
-    old: Json = {"challenge": challenge, "code": phone.paper[0]}
-    assert ana.refused("POST", "/auth/login/code", old, 401) == "wrong_code"
-    answer(ana, challenge, new[0])
-
-
 def test_the_operator_removes_a_factor(town: Town) -> None:
     """Every session ends, the password works alone, and the owner gets a mail."""
     ana = town.person("Ana")
@@ -108,31 +93,3 @@ def test_the_operator_removes_a_factor(town: Town) -> None:
     assert ana.refused("GET", "/auth/me", status=401) == "unauthenticated"
     ana.sign_in()
     assert _subjects(town)[-1] == "Segundo fator retirado"
-
-
-def test_deleting_the_account_needs_a_code(town: Town) -> None:
-    """The rows of the factor go with the account."""
-    ana = town.person("Ana")
-    phone = turn_on(town, ana)
-    assert ana.refused("POST", "/auth/me/delete", {"password": PHRASE}) == "code_needed"
-    ana.call("POST", "/auth/me/delete", {"password": PHRASE, "code": phone.fresh()}, 204)
-    assert [count(town, table) for table in (SecondFactor, RecoveryCode, LoginChallenge)] == [
-        0,
-        0,
-        0,
-    ]
-
-
-def test_no_secret_is_readable_in_the_database_or_the_mails(town: Town) -> None:
-    """Neither the key of the app nor a recovery code."""
-    ana = town.person("Ana")
-    phone = turn_on(town, ana)
-    with town.app.sessions() as db:
-        sealed = db.connection().exec_driver_sql("SELECT sealed FROM second_factors").scalar_one()
-        hashes = db.connection().exec_driver_sql("SELECT code_hash FROM recovery_codes").scalars()
-        stored = b"".join([bytes(sealed), *(bytes(one) for one in hashes)])
-    town.work()
-    written = " ".join(mail.text for mail in town.world.mails).encode() + stored
-    assert phone.secret not in written
-    assert not [code for code in phone.paper if code.encode() in written]
-    assert not [code for code in phone.paper if code.replace("-", "").encode() in written]

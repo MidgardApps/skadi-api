@@ -107,14 +107,14 @@ def deliver(app: Context, db: Session, payload: dict[str, str]) -> None:
 
 def _write(app: Context, db: Session, about: str, row_id: UUID) -> Mail | None:
     """Build the mail about one row."""
-    if about == "invite":
-        return _invitation(app, db, row_id)
-    if about == "exists":
-        return _existing(app, db, row_id)
-    if about == "notice":
-        return _notice(app, db, row_id)
     if about in _EVENTS:
         return _event(app, db, about, row_id)
+    builders = {"invite": _invitation, "exists": _existing, "notice": _notice}
+    return builders.get(about, _token)(app, db, row_id)
+
+
+def _token(app: Context, db: Session, row_id: UUID) -> Mail | None:
+    """Build the mail with a link that works once."""
     token = db.get(MailToken, row_id)
     user = db.get(User, token.user_id) if token else None
     if token is None or user is None or token.expires_at <= app.now():

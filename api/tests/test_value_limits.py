@@ -17,8 +17,8 @@ from skadi.history.lines import PastRaceBody
 def test_a_number_that_no_column_can_hold_is_an_invalid_request(town: Town) -> None:
     """The largest one that fits works."""
     ana = town.person("Ana")
-    assert ana.refused("GET", f"/me/audit?after={2**63}", status=422) == "invalid_request"
-    ana.call("GET", f"/me/audit?after={2**31 - 1}")
+    assert ana.refused("GET", f"/me/audit?after={1 << 63}", status=422) == "invalid_request"
+    ana.call("GET", f"/me/audit?after={(1 << 31) - 1}")
 
 
 def test_an_address_with_a_control_character_is_an_invalid_request(town: Town) -> None:

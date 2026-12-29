@@ -44,6 +44,13 @@ def turn_on(town: Town, person: Person) -> Phone:
     return phone
 
 
+def same_address(town: Town, owner: Person) -> Person:
+    """Return somebody else who knows the address and the password."""
+    stranger = town.visitor()
+    stranger.email = owner.email
+    return stranger
+
+
 def ask(person: Person, client: str = "web") -> str:
     """Give the password and return the challenge."""
     person.csrf = ""

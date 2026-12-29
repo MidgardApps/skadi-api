@@ -8,6 +8,7 @@ from urllib.parse import quote, urlencode
 
 _ISSUER = "Skadi"
 _DIGITS = 6
+_CODES = 1_000_000
 _SECONDS = 30
 # The clock of a phone may be one step early or late.
 _LEEWAY = 1
@@ -39,7 +40,7 @@ def code_of(secret: bytes, step: int) -> str:
     mac = hmac.digest(secret, step.to_bytes(8), "sha1")
     start = mac[-1] & 0x0F
     number = int.from_bytes(mac[start : start + 4]) & 0x7FFFFFFF
-    return str(number % 10**_DIGITS).zfill(_DIGITS)
+    return str(number % _CODES).zfill(_DIGITS)
 
 
 def matching_step(secret: bytes, code: str, now: datetime, last: int) -> int | None:
