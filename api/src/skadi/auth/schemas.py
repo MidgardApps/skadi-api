@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from skadi.fields import Address, Body, Line, Password, Secret
+from skadi.fields import Address, Body, Code, Line, Password, Secret
 from skadi.teams.queries import TeamSummary
 
 
@@ -63,6 +63,25 @@ class PasswordOnly(Body):
     password: Secret
 
 
+class Identity(PasswordOnly):
+    """The current password, and a code when the account has a second factor."""
+
+    code: Code | None = None
+
+
+class CodeOnly(Body):
+    """The first code of an authenticator app."""
+
+    code: Code
+
+
+class LoginCode(Body):
+    """The second step of a sign-in: the challenge of the first step, and a code."""
+
+    challenge: Secret
+    code: Code
+
+
 class Refresh(Body):
     """The refresh token of a phone."""
 
@@ -87,6 +106,28 @@ class SignedIn(BaseModel):
     """Result of a sign-in. A browser gets no tokens."""
 
     tokens: Tokens | None
+    # With a second factor nobody is signed in yet. `POST /auth/login/code` takes this and a code.
+    challenge: str | None = None
+
+
+class FactorView(BaseModel):
+    """The second factor of the signed-in account."""
+
+    on: bool
+    recovery_codes_left: int
+
+
+class FactorSetup(BaseModel):
+    """A new key for an authenticator app: as text, and as the address of the picture."""
+
+    key: str
+    address: str
+
+
+class RecoveryCodes(BaseModel):
+    """Codes for somebody without the phone. Each works once, and they are shown only here."""
+
+    codes: list[str]
 
 
 class Me(BaseModel):

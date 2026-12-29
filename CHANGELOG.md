@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-29
+
+### Added
+
+- A second factor for an account: codes of an authenticator app, and ten recovery codes. `GET /auth/factor` and
+  the `POST` routes `/auth/factor/setup`, `/confirm`, `/recovery-codes`, and `/off` manage it.
+- With a second factor, `POST /auth/login` answers with a `challenge` and opens no session.
+  `POST /auth/login/code` takes the challenge and a code.
+- `ADMIN_SECOND_FACTOR`, off for now. With `true`, an admin of a team or a section without a second factor uses
+  the app like an athlete. `TeamView.second_factor_needed` says so, and an admin route answers 403 with the
+  code `second_factor_needed`.
+- Passing a team on, deleting a team, and deleting an account ask for a code when the account has a second factor.
+- `python -m skadi.auth.console reset-factor` removes the second factor of somebody who lost the phone.
+- A mail tells the owner of an account when its password or its second factor changes, and when a recovery code
+  is used.
+
+### Fixed
+
+- A number in a request that no column can hold gets 422. Before, `GET /me/audit?after=9223372036854775808` ended
+  in an internal error.
+
 ## [1.9.0] - 2026-12-29
 
 ### Added

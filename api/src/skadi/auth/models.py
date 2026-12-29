@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, text, true
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, UniqueConstraint, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from skadi.models import Base, Email, Key, UserRef
@@ -57,6 +57,8 @@ class AuthSession(Base):
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime]
     last_seen_at: Mapped[datetime]
+    # When this session gave a code of the second factor.
+    factor_at: Mapped[datetime | None]
 
 
 class RefreshToken(Base):
@@ -80,6 +82,47 @@ class MailToken(Base):
     id: Mapped[Key]
     user_id: Mapped[UserRef]
     purpose: Mapped[str]
+    expires_at: Mapped[datetime]
+
+
+class SecondFactor(Base):
+    """The key of an authenticator app. It counts after its first code."""
+
+    __tablename__ = "second_factors"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Encrypted with a key that is derived from `AUDIT_SECRET`.
+    sealed: Mapped[bytes]
+    created_at: Mapped[datetime]
+    confirmed_at: Mapped[datetime | None]
+    # The time step of the last code, so that no code works twice.
+    last_step: Mapped[int] = mapped_column(BigInteger)
+
+
+class RecoveryCode(Base):
+    """A code for somebody without the phone. The row goes when the code is used."""
+
+    __tablename__ = "recovery_codes"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    code_hash: Mapped[bytes] = mapped_column(primary_key=True)
+
+
+class LoginChallenge(Base):
+    """A right password that waits for a code."""
+
+    __tablename__ = "login_challenges"
+    __table_args__ = (CheckConstraint("client in ('web', 'mobile')", name="client"),)
+
+    id: Mapped[Key]
+    user_id: Mapped[UserRef]
+    token_hash: Mapped[bytes] = mapped_column(unique=True)
+    client: Mapped[str]
+    device: Mapped[str]
     expires_at: Mapped[datetime]
 
 

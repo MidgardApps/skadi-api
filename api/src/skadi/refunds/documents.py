@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import Field
 
-from skadi.fields import Body
+from skadi.fields import Body, Counted
 from skadi.vault.documents import B64, Sealed
 
 # 2 MiB of plaintext and the tag, as base64url.
@@ -23,7 +23,7 @@ class SealedFile(Sealed):
 class DocumentBody(Body):
     """The sealed document. The encryption authenticates the names of the fields."""
 
-    team_key_version: Annotated[int, Field(ge=1)]
+    team_key_version: Counted
     fields: Annotated[list[Literal["holder", "iban", "receipt"]], Field(min_length=2, max_length=3)]
     sealed: SealedFile
 

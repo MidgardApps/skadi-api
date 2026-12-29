@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
 from skadi.fields import Body, Latitude, Line, Longitude
-from skadi.teams.access import Access, Admin, Member
+from skadi.teams.access import Access, Admin, Member, make_access
 from skadi.teams.models import Membership, Team
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
@@ -35,6 +35,9 @@ class TeamView(BaseModel):
     owner: bool
     # The sections that the caller leads.
     leads: list[UUID]
+    # The caller is an admin whose session has no second factor. `role`, `owner`, and `leads` then
+    # say what an athlete may do.
+    second_factor_needed: bool
 
 
 def _view(access: Access) -> TeamView:
@@ -49,6 +52,7 @@ def _view(access: Access) -> TeamView:
         role=access.role,
         owner=access.owner,
         leads=sorted(access.leads),
+        second_factor_needed=access.locked,
     )
 
 
@@ -68,7 +72,7 @@ def create_team(body: TeamBody, caller: Caller, app: App, db: Db) -> TeamView:
     db.flush()
     db.add(Membership(team_id=team.id, user_id=caller.user.id, role="admin", joined_at=now))
     db.commit()
-    return _view(Access(team, caller.user, "admin", owner=True))
+    return _view(make_access(app.settings, caller, team, "admin", frozenset()))
 
 
 @router.get("/teams/{team_id}")

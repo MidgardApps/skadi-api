@@ -8,7 +8,7 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from skadi import mailing
-from skadi.auth import sessions, throttle
+from skadi.auth import challenges, factor, sessions, throttle
 from skadi.catalog import sync
 from skadi.config import Settings, load_settings, validate_settings
 from skadi.deps import Context, make_context
@@ -30,6 +30,8 @@ def _clean(app: Context, db: Session, _payload: dict[str, str]) -> None:
     """Delete rows that no longer matter."""
     throttle.prune(db, app.now())
     sessions.prune(db, app.now())
+    challenges.prune(db, app.now())
+    factor.prune(db, app.now())
     prune(db, app.now())
 
 
@@ -40,6 +42,7 @@ HANDLERS: Mapping[str, Handler] = {
     "catalog_review": sync.review,
     "expire": expiry.expire,
     "audit_handover": audit.hand_over_all,
+    "factor_keys": factor.change_keys,
     "remind": news.remind,
     "push": deliver_push,
     "results_plan": lists.plan,
@@ -49,6 +52,7 @@ PERIODS: Mapping[str, timedelta] = {
     "clean": timedelta(hours=1),
     "expire": timedelta(minutes=1),
     "audit_handover": timedelta(hours=1),
+    "factor_keys": timedelta(hours=1),
     "remind": timedelta(hours=1),
     "catalog": timedelta(minutes=15),
     "catalog_review": timedelta(days=1),

@@ -29,7 +29,7 @@ This stack is for your own computer. To run Skadi for other people, follow
 |---|---|---|
 | `POSTGRES_PASSWORD` | Database password | required |
 | `SESSION_SECRET` | Keys the token digests. A new value signs everybody out | required |
-| `AUDIT_SECRET` | Derives the key that signs the audit logs and the browser pushes. Change it only as described below | required |
+| `AUDIT_SECRET` | Derives the keys of the audit logs, the browser pushes, and the second factors. Change it only as described below | required |
 | `AUDIT_SECRET_PREVIOUS` | The old value, for one day after a change of `AUDIT_SECRET` | empty |
 | `SCRAPER_API_BASE_URL` | Address of sports-scraper, without `/api/v1` | required |
 | `SCRAPER_API_TOKEN` | Token of this service, which sports-scraper 2.0.0 and later ask for | empty |
@@ -46,6 +46,7 @@ This stack is for your own computer. To run Skadi for other people, follow
 | `RESULTS_FETCH` | With `true`, the worker reads public result lists after a race, as described below | `false` |
 | `MAIL_FROM` | Sender of every mail | `Skadi <skadi@localhost>` |
 | `REGISTRATION_OPEN` | With `false`, only an invited address can create an account | `true` |
+| `ADMIN_SECOND_FACTOR` | With `true`, an admin of a team or a section needs a second factor for what only an admin may do | `false` |
 | `SKADI_API_IMAGE`, `SKADI_WEB_IMAGE` | Images to run | a local build, and the released web app |
 | `WEB_PORT`, `API_PORT`, `MAILPIT_PORT` | Local ports of the app, the API, and the test mail server | `5183`, `8010`, `8025` |
 
@@ -86,10 +87,22 @@ The calendar names the circuits of some races, and an admin can add names of the
 circuit shows its races of a year and what each athlete did there. It gives no points, because each circuit has
 its own rules for them.
 
+### Second factor
+
+An account can ask for a code of an authenticator app after the password (RFC 6238). A code works once.
+
+- **Sign in:** with a second factor, `POST /auth/login` opens no session. It answers with a `challenge` for 5 minutes, and `POST /auth/login/code` takes it with a code.
+- **Guessing:** 5 codes for a challenge, and 10 in an hour for an account.
+- **Lost phone:** each of ten recovery codes works once in place of a code. Without one, the operator runs `python -m skadi.auth.console reset-factor ana@example.org` after talking to the person.
+- **Forgotten password:** the link in the mail sets a new password, and the sign-in still asks for the code.
+- **Admins:** with `ADMIN_SECOND_FACTOR=true`, an admin without a second factor gets the rights of an athlete. `teams/access.py` decides this in one place.
+- **Stored:** the key of the app is encrypted with a key derived from `AUDIT_SECRET`, and a recovery code only as a digest. When `AUDIT_SECRET` is lost, the recovery codes still work.
+
 ### Change `AUDIT_SECRET`
 
 1. Put the old value in `AUDIT_SECRET_PREVIOUS` and a new one in `AUDIT_SECRET`, and start all services again.
-2. Within an hour the worker signs the new key with the old one for every log (protocol 7.8).
+2. Within an hour the worker signs the new key with the old one for every log (protocol 7.8), and encrypts the keys
+   of the second factors again.
 3. After a day, remove `AUDIT_SECRET_PREVIOUS`.
 
 A web app that does not know this handover tells every athlete that the log was changed. Each browser has

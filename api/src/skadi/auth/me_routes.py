@@ -5,11 +5,11 @@ from uuid import UUID
 from fastapi import APIRouter, Response
 from sqlalchemy import select
 
-from skadi.auth import accounts
+from skadi.auth import factor
 from skadi.auth.caller import Caller, clear_cookie
 from skadi.auth.labels import set_alias
 from skadi.auth.models import AuthSession, User
-from skadi.auth.schemas import AccountChange, Me, PasswordOnly, SessionView
+from skadi.auth.schemas import AccountChange, Identity, Me, SessionView
 from skadi.auth.sessions import csrf_token
 from skadi.auth.throttle import (
     LOGIN_PAIR,
@@ -50,10 +50,10 @@ def change_me(body: AccountChange, caller: Caller, app: App, db: Db) -> Me:
 
 
 @router.post("/me/delete", status_code=204)
-def delete_me(body: PasswordOnly, caller: Caller, response: Response, app: App, db: Db) -> None:
+def delete_me(body: Identity, caller: Caller, response: Response, app: App, db: Db) -> None:
     """Delete the account and everything that belongs to it."""
     spend(app, db, LOGIN_PAIR, str(caller.user.id))
-    accounts.check_password(caller.user, body.password)
+    factor.check_identity(app, db, caller.user, body.password, body.code)
     leave_everything(app, db, caller.user.id)
     db.delete(caller.user)
     db.commit()

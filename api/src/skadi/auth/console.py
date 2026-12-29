@@ -4,20 +4,26 @@ python -m skadi.auth.console invite ana@example.org
 python -m skadi.auth.console invite ana@example.org Ana
 python -m skadi.auth.console disable ana@example.org
 python -m skadi.auth.console enable ana@example.org
+python -m skadi.auth.console reset-factor ana@example.org
 """
 
 import secrets
 import sys
 
 from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
-from skadi.auth import accounts
+from skadi.auth import accounts, factor
+from skadi.auth.models import User
 from skadi.auth.schemas import Registration
 from skadi.auth.sessions import close_all
 from skadi.config import load_settings, validate_settings
 from skadi.deps import Context, make_context
 
-_USAGE = "usage: python -m skadi.auth.console invite EMAIL [NAME] | disable EMAIL | enable EMAIL"
+_USAGE = (
+    "usage: python -m skadi.auth.console "
+    "invite EMAIL [NAME] | disable EMAIL | enable EMAIL | reset-factor EMAIL"
+)
 
 
 def invite(app: Context, email: str, alias: str | None = None) -> str:
@@ -29,12 +35,33 @@ def invite(app: Context, email: str, alias: str | None = None) -> str:
     return "The worker sends the link in a moment. It works for 48 hours."
 
 
+def _find(db: Session, email: str) -> User:
+    """Return the account of an address, or stop the command."""
+    user = accounts.find_user(db, email.strip().lower())
+    if user is None:
+        raise SystemExit("no account has this address")
+    return user
+
+
+def reset_factor(app: Context, email: str) -> str:
+    """Remove the second factor of somebody who lost the phone, and end every session.
+
+    Talk to the person first, by a way that is not their mail.
+    """
+    with app.sessions() as db:
+        user = _find(db, email)
+        if not factor.is_on(db, user.id):
+            return "This account has no second factor."
+        factor.turn_off(app, db, user.id, "factor_reset")
+        close_all(db, user)
+        db.commit()
+    return "The second factor is gone. The account signs in with its password, and gets a mail."
+
+
 def allow(app: Context, email: str, allowed: bool) -> str:
     """Disable an account and end its sessions, or enable it again."""
     with app.sessions() as db:
-        user = accounts.find_user(db, email.strip().lower())
-        if user is None:
-            raise SystemExit("no account has this address")
+        user = _find(db, email)
         user.disabled_at = None if allowed else app.now()
         close_all(db, user)
         db.commit()
@@ -50,6 +77,8 @@ def run(app: Context, words: list[str]) -> str:
             return invite(app, email, alias)
         case ["disable" | "enable" as command, email]:
             return allow(app, email, command == "enable")
+        case ["reset-factor", email]:
+            return reset_factor(app, email)
         case _:
             raise SystemExit(_USAGE)
 

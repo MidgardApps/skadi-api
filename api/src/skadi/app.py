@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from skadi import __version__, health
-from skadi.auth import hash_pool, me_routes, password_routes
+from skadi.auth import factor_routes, hash_pool, me_routes, password_routes
 from skadi.auth import routes as auth
 from skadi.catalog import routes as races
 from skadi.circuits import routes as circuits
@@ -52,6 +52,7 @@ _ROUTERS = (
     auth.router,
     password_routes.router,
     me_routes.router,
+    factor_routes.router,
     teams.router,
     member_routes.router,
     invitation_routes.router,

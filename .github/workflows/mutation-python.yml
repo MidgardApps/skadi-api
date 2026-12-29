@@ -55,6 +55,10 @@ jobs:
             names: >-
               skadi.auth.me_routes.* skadi.auth.password_routes.* skadi.auth.routes.*
               skadi.auth.throttle.*
+          - part: auth-factor
+            names: >-
+              skadi.auth.challenges.* skadi.auth.factor.* skadi.auth.factor_routes.*
+              skadi.auth.one_time.* skadi.auth.sealing.*
           - part: catalog
             names: >-
               skadi.catalog.client.* skadi.catalog.custom.* skadi.catalog.distances.*

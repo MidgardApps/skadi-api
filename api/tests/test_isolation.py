@@ -11,7 +11,7 @@ from kit import Town
 _PUBLIC = {
     *("/health", "/ready", "/invitations/preview", "/invitations/register"),
     "/calendar/{token}.ics",
-    *("/auth/register", "/auth/verify", "/auth/login", "/auth/refresh"),
+    *("/auth/register", "/auth/verify", "/auth/login", "/auth/login/code", "/auth/refresh"),
     *("/auth/password/forgot", "/auth/password/reset"),
 }
 

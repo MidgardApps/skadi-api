@@ -10,7 +10,7 @@ from sqlalchemy import delete
 from skadi.auth.caller import Caller
 from skadi.deps import App, Db
 from skadi.errors import ApiError
-from skadi.fields import Body
+from skadi.fields import MAX_NUMBER, Body, Counted
 from skadi.vault.documents import Digest, FieldName, PublicKey, VaultBackup
 from skadi.vault.models import TeamKeyWrap, UserVault
 
@@ -21,8 +21,8 @@ class VaultBody(Body):
     """The state of the vault after a change on a device."""
 
     # Revision that the device changed. Zero creates the vault.
-    based_on: Annotated[int, Field(ge=0)]
-    revision: Annotated[int, Field(ge=1)]
+    based_on: Annotated[int, Field(ge=0, le=MAX_NUMBER)]
+    revision: Counted
     public_key: PublicKey
     checksum: Digest
     filled_fields: Annotated[list[FieldName], Field(max_length=13)]

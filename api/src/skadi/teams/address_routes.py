@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from skadi.deps import App, Db
 from skadi.errors import not_found
-from skadi.fields import Body
+from skadi.fields import Body, TextVersion
 from skadi.teams import consent
 from skadi.teams.access import Access, Member
 from skadi.teams.models import Membership
@@ -24,7 +24,7 @@ class AddressView(BaseModel):
 class AddressBody(Body):
     """The text that the member accepted."""
 
-    consent_version: int
+    consent_version: TextVersion
 
 
 def _own(db: Db, access: Access) -> Membership:

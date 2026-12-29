@@ -7,7 +7,7 @@ from typing import Literal
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from skadi.auth.models import AuthSession, RefreshToken, User
+from skadi.auth.models import AuthSession, LoginChallenge, RefreshToken, User
 from skadi.config import Settings
 from skadi.deps import Context
 from skadi.tokens import digest, new_token
@@ -48,8 +48,10 @@ def csrf_token(settings: Settings, session: AuthSession) -> str:
     return digest(settings, "csrf", str(session.id)).hex()
 
 
-def open_session(app: Context, db: Session, user: User, client: Client, device: str) -> Opened:
-    """Store a session and return its tokens."""
+def open_session(
+    app: Context, db: Session, user: User, client: Client, device: str, *, proved: bool = False
+) -> Opened:
+    """Store a session and return its tokens. `proved` says that a second factor was given."""
     now, token = app.now(), new_token()
     mobile = client == "mobile"
     session = AuthSession(
@@ -61,6 +63,7 @@ def open_session(app: Context, db: Session, user: User, client: Client, device: 
         expires_at=now + (MOBILE if mobile else _WEB),
         created_at=now,
         last_seen_at=now,
+        factor_at=now if proved else None,
     )
     db.add(session)
     db.flush()
@@ -98,7 +101,8 @@ def _alive(session: AuthSession, now: datetime) -> bool:
 
 
 def close_all(db: Session, user: User, keep: AuthSession | None = None) -> None:
-    """End every session of a user, except the given one."""
+    """End every session of a user but the given one, and the sign-ins that wait for a code."""
+    db.execute(delete(LoginChallenge).where(LoginChallenge.user_id == user.id))
     ended = delete(AuthSession).where(AuthSession.user_id == user.id)
     if keep is not None:
         ended = ended.where(AuthSession.id != keep.id)

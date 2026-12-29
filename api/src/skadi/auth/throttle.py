@@ -32,6 +32,9 @@ class Limit:
 LOGIN_PAIR = Limit("login-pair", 5, timedelta(minutes=15))
 LOGIN_PAIR_HOUR = Limit("login-pair-hour", 20, timedelta(hours=1))
 LOGIN_IP = Limit("login-ip", 30, timedelta(minutes=15))
+# Whoever gets as far as a code has the password, so these limits lock out no innocent person.
+CODE_CHALLENGE = Limit("code-challenge", 5, timedelta(minutes=5))
+CODE_ACCOUNT = Limit("code-account", 10, timedelta(hours=1))
 MAIL_ADDRESS = Limit("mail-address", 5, timedelta(hours=1))
 MAIL_IP = Limit("mail-ip", 20, timedelta(hours=1))
 # Invitations have limits of their own, so an admin cannot use up the password resets of an address.

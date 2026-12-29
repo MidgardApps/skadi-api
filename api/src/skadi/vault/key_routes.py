@@ -10,7 +10,7 @@ from sqlalchemy import select
 from skadi.auth.models import User
 from skadi.deps import App, Db
 from skadi.errors import ApiError
-from skadi.fields import Body
+from skadi.fields import Body, Counted
 from skadi.refunds.keep import tell_again
 from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership
@@ -33,7 +33,7 @@ class WrapBody(Body):
 class KeyBody(Body):
     """A new version of the key, with a copy for each admin who has a vault."""
 
-    version: Annotated[int, Field(ge=1)]
+    version: Counted
     public_key: PublicKey
     wraps: Annotated[list[WrapBody], Field(min_length=1, max_length=50)]
 
@@ -147,7 +147,7 @@ def create_key(body: KeyBody, access: Admin, app: App, db: Db) -> KeyView:
 
 
 @router.post("/{version}/wraps", status_code=204)
-def give_key(version: int, body: WrapBody, access: Admin, db: Db) -> None:
+def give_key(version: Counted, body: WrapBody, access: Admin, db: Db) -> None:
     """Let another admin open envelopes. Only somebody who has the key can seal it."""
     lock_team(db, access.team.id)
     newest = newest_key(db, access.team.id)

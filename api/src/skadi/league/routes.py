@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from skadi.deps import App, Db
 from skadi.errors import ApiError
-from skadi.fields import Body
+from skadi.fields import Body, TextVersion
 from skadi.league import consent
 from skadi.league.models import LeagueMember
 from skadi.league.ranking import Board, Kind, boards
@@ -34,7 +34,7 @@ class LeagueView(BaseModel):
 class JoinBody(Body):
     """The text that the member accepted."""
 
-    consent_version: int
+    consent_version: TextVersion
 
 
 @router.get("")

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field
 
-from skadi.fields import Body
+from skadi.fields import Body, Counted
 
 B64 = r"^[A-Za-z0-9_-]+$"
 
@@ -52,7 +52,7 @@ class EnvelopeBody(Body):
 
     id: UUID
     team_id: UUID
-    team_key_version: Annotated[int, Field(ge=1)]
+    team_key_version: Counted
     race_id: UUID
     distance_id: UUID
     athlete_id: UUID
@@ -86,7 +86,7 @@ class VaultBackup(Body):
     format: Literal["skadi/vault"]
     version: Literal[1]
     user_id: UUID
-    revision: Annotated[int, Field(ge=1)]
+    revision: Counted
     kdf: Derivation
     wraps: Annotated[list[Wrap], Field(min_length=1, max_length=8)]
     iv: Iv

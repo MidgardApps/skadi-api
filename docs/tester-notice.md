@@ -9,6 +9,7 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 >
 > **O que guardamos:** o teu e-mail, as equipas, as provas em que te inscreves, os teus resultados, votos e
 > boleias. Cada conta tem um número interno, e tudo o que fazes fica ligado a esse número.
+> Se ligares o segundo fator (o código de uma aplicação no telemóvel), guardamos também a chave dele, cifrada.
 >
 > **O que é opcional:** o nome. Sem nome, a equipa vê "Atleta" e cinco algarismos. Também podes mostrar um nome
 > completo e uma fotografia à equipa, o teu e-mail aos administradores da equipa, e uma ligação para o teu

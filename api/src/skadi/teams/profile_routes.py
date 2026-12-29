@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from skadi.deps import App, Db
 from skadi.errors import not_found
-from skadi.fields import Body, Line
+from skadi.fields import Body, Line, TextVersion
 from skadi.teams import consent
 from skadi.teams.access import Member
 from skadi.teams.models import TeamProfile
@@ -30,7 +30,7 @@ class ProfileBody(Body):
     # A WebP or JPEG file as base64url without padding, as in the rest of this API. Leave it out to
     # keep the photo, and send null to remove it.
     photo: _Encoded | None = None
-    consent_version: int
+    consent_version: TextVersion
 
 
 class ProfileView(BaseModel):
