@@ -12,6 +12,7 @@ from skadi.auth.models import AuthSession, MailToken, User
 from skadi.auth.passwords import hash_password, password_matches
 from skadi.auth.sessions import close_all
 from skadi.auth.throttle import MAIL_ADDRESS, within
+from skadi.config import Settings
 from skadi.deps import Context
 from skadi.errors import ApiError
 from skadi.logging import log
@@ -67,6 +68,11 @@ def register(app: Context, db: Session, email: str, alias: str | None, password:
         send_link(app, db, user, "verify")
     else:
         queue_mail(db, app.now(), "exists", user.id)
+
+
+def may_create_teams(settings: Settings, user: User) -> bool:
+    """Tell whether somebody may create a team. Where everybody can sign up, everybody may."""
+    return settings.registration_open or user.may_create_teams
 
 
 def sign_in(app: Context, db: Session, email: str, password: str) -> User:

@@ -1,6 +1,8 @@
 """Add jobs, claim them, and record how they ended."""
 
+from collections.abc import Iterable
 from datetime import datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -63,6 +65,19 @@ def fail(job: Job, now: datetime, error: Exception) -> None:
     job.last_error = type(error).__name__
     job.status = "dead" if job.attempts >= _MAX_ATTEMPTS else "queued"
     job.run_after = now + timedelta(seconds=30) * (1 << 2 * (job.attempts - 1))
+
+
+def mail_statuses(db: Session, about: str, row_ids: Iterable[UUID]) -> dict[UUID, str]:
+    """Return the status of the mail about each row. A mail older than two weeks is not known."""
+    row_id = Job.payload["id"].astext
+    found = db.execute(
+        select(row_id, Job.status).where(
+            Job.kind == "mail",
+            Job.payload["about"].astext == about,
+            row_id.in_([str(one) for one in row_ids]),
+        )
+    )
+    return {UUID(one): status for one, status in found}
 
 
 def prune(db: Session, now: datetime) -> None:

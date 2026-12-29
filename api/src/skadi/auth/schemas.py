@@ -139,6 +139,7 @@ class Me(BaseModel):
     # False while the alias is only a label.
     alias_chosen: bool
     teams: list[TeamSummary]
+    may_create_teams: bool
     # Browsers send it as X-CSRF-Token with every change.
     csrf_token: str
 

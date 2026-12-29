@@ -1,6 +1,7 @@
 """Invite people and let them in."""
 
-from datetime import timedelta
+from collections.abc import Sequence
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -11,12 +12,16 @@ from skadi.auth.labels import set_alias
 from skadi.auth.models import User
 from skadi.deps import Context
 from skadi.errors import ApiError
+from skadi.jobs.queue import mail_statuses
 from skadi.mailing import queue_mail
 from skadi.teams.models import Invitation, Membership
 from skadi.teams.queries import Role
 from skadi.tokens import read_link_token
 
 _LIFETIME = timedelta(days=14)
+_KEEP = timedelta(days=30)
+# What the queue says about the mail. The worker gives up after six attempts, in about three hours.
+_STATES = {"queued": "sending", "running": "sending", "done": "sent", "dead": "failed"}
 
 
 def invite(app: Context, db: Session, team_id: UUID, email: str, role: Role) -> Invitation:
@@ -30,6 +35,20 @@ def invite(app: Context, db: Session, team_id: UUID, email: str, role: Role) -> 
     db.flush()
     queue_mail(db, app.now(), "invite", row.id)
     return row
+
+
+def states(db: Session, now: datetime, rows: Sequence[Invitation]) -> dict[UUID, str]:
+    """Say for each invitation whether its mail left, and whether its time is over."""
+    mails = mail_statuses(db, "invite", [row.id for row in rows])
+    return {
+        row.id: "expired" if row.expires_at <= now else _STATES[mails.get(row.id, "done")]
+        for row in rows
+    }
+
+
+def prune(db: Session, now: datetime) -> None:
+    """Delete invitations with their addresses, a month after their end."""
+    db.execute(delete(Invitation).where(Invitation.expires_at < now - _KEEP))
 
 
 def open_invitation(app: Context, db: Session, token: str) -> Invitation:

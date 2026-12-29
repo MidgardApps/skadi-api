@@ -28,12 +28,14 @@ class InvitationBody(Body):
 
 
 class InvitationView(BaseModel):
-    """An open invitation."""
+    """An invitation that nobody has accepted yet."""
 
     id: UUID
     email: str
     role: str
     expires_at: datetime
+    # sending, sent, failed, or expired. `sent` means that the mail server took the mail.
+    state: str
 
 
 class InvitationToken(Body):
@@ -68,23 +70,24 @@ def create_invitation(body: InvitationBody, access: Admin, app: App, db: Db) -> 
     lock_team(db, team_id)
     row = invitations.invite(app, db, team_id, body.email, body.role)
     db.commit()
-    return _invitation(row)
+    return _invitation(row, "sending")
 
 
-def _invitation(row: Invitation) -> InvitationView:
-    """Describe an open invitation to an admin."""
-    return InvitationView(id=row.id, email=row.email, role=row.role, expires_at=row.expires_at)
+def _invitation(row: Invitation, state: str) -> InvitationView:
+    """Describe an invitation to an admin."""
+    return InvitationView(
+        id=row.id, email=row.email, role=row.role, expires_at=row.expires_at, state=state
+    )
 
 
 @router.get("/teams/{team_id}/invitations")
 def list_invitations(access: Admin, app: App, db: Db) -> list[InvitationView]:
-    """List the open invitations."""
+    """List the invitations that nobody has accepted, also the expired ones of the last 30 days."""
     rows = db.scalars(
-        select(Invitation)
-        .where(Invitation.team_id == access.team.id, Invitation.expires_at > app.now())
-        .order_by(Invitation.email)
-    )
-    return [_invitation(row) for row in rows]
+        select(Invitation).where(Invitation.team_id == access.team.id).order_by(Invitation.email)
+    ).all()
+    states = invitations.states(db, app.now(), rows)
+    return [_invitation(row, states[row.id]) for row in rows]
 
 
 @router.delete("/teams/{team_id}/invitations/{invitation_id}", status_code=204)

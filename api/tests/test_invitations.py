@@ -3,7 +3,7 @@
 from pydantic import TypeAdapter
 
 from kit import Town
-from people import PHRASE, Json
+from people import PHRASE, Json, Person
 from skadi.teams.invitation_routes import InvitationPreview, InvitationView
 from skadi.teams.routes import TeamView
 
@@ -58,4 +58,37 @@ def test_invitations_are_listed_revoked_and_expire(town: Town) -> None:
     town.pass_time(days=15)
     ana.sign_in()
     assert ana.refused("POST", "/invitations/accept", token, 400) == "invalid_link"
-    assert INVITATIONS.validate_json(ana.call("GET", f"{team}/invitations").content) == []
+    assert _states(ana, team) == {rui.email: "expired"}
+    town.pass_time(days=30)
+    town.work()
+    ana.sign_in()
+    assert _states(ana, team) == {}
+
+
+def test_an_admin_sees_what_happened_to_the_mail(town: Town) -> None:
+    """A mail that nobody takes counts as failed after the last attempt, and a new one can leave."""
+    ana = town.person("Ana")
+    team = town.team(ana)
+    rui: Json = {"email": "rui@example.org"}
+    ana.call("POST", f"{team}/invitations", rui, 201)
+    assert _states(ana, team) == {"rui@example.org": "sending"}
+    town.world.mail_works = False
+    town.work()
+    assert _states(ana, team) == {"rui@example.org": "sending"}
+    for _ in range(5):
+        town.pass_time(hours=3)
+        town.work()
+    town.world.mail_works = True
+    ana.sign_in()
+    assert _states(ana, team) == {"rui@example.org": "failed"}
+    ana.call("POST", f"{team}/invitations", rui, 201)
+    town.work()
+    assert _states(ana, team) == {"rui@example.org": "sent"}
+    ana.call("POST", f"{team}/invitations", {"email": "eva@example.org"}, 201)
+    assert _states(ana, team) == {"eva@example.org": "sending", "rui@example.org": "sent"}
+
+
+def _states(admin: Person, team: str) -> dict[str, str]:
+    """Return the state of each invitation by its address."""
+    rows = INVITATIONS.validate_json(admin.call("GET", f"{team}/invitations").content)
+    return {row.email: row.state for row in rows}

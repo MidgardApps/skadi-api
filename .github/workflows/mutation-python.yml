@@ -43,7 +43,7 @@ jobs:
           - part: auth-accounts
             names: >-
               skadi.auth.accounts.x_c* skadi.auth.accounts.x_f* skadi.auth.accounts.x_r*
-              skadi.auth.accounts.x_se*
+              skadi.auth.accounts.x_m* skadi.auth.accounts.x_se*
           - part: auth-sign-in
             names: >-
               skadi.auth.accounts.x_si* skadi.auth.accounts.x_u* skadi.auth.accounts.x_v*

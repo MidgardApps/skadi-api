@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-29
+
+### Added
+
+- `InvitationView.state` says what happened to an invitation: `sending`, `sent`, `failed`, or `expired`.
+- `Me.may_create_teams`, and the commands `allow-teams` and `deny-teams` of `skadi.auth.console`.
+
+### Changed
+
+- With `REGISTRATION_OPEN=false`, as in the production stack, only an allowed account creates a team. Everybody
+  else gets 403 with the code `team_not_allowed`. The owners of the teams that exist are allowed, and so is an
+  account that `skadi.auth.console invite` creates.
+- The list of invitations keeps an expired one for 30 days. Its link still ends after 14 days.
+
 ## [1.11.0] - 2026-12-29
 
 ### Changed
