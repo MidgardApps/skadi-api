@@ -1104,7 +1104,7 @@ milestones:
             verification: [sh scripts/check-production.sh]
 
       - id: SKA-031
-        status: open
+        status: done
         title: Ask for a second factor at the sign-in
         overview:
           problem: >-
@@ -1131,7 +1131,7 @@ milestones:
               files: [api/src/skadi/auth/factor.py, api/src/skadi/auth/factor_keys.py, api/src/skadi/auth/factor_setup.py, api/src/skadi/auth/recovery.py, api/src/skadi/auth/challenges.py, api/src/skadi/auth/factor_routes.py, api/src/skadi/teams/access.py]
             verification: [uv run pytest tests/test_one_time.py tests/test_factor.py tests/test_factor_admins.py tests/test_factor_codes.py tests/test_factor_endings.py tests/test_factor_login.py tests/test_factor_secrets.py]
           - id: SKA-031-T2
-            status: open
+            status: done
             title: Turn the rule for admins on in the production stack
             instructions:
               files: [docker-compose.prod.yml, scripts/check-production.sh, docs/production.md]

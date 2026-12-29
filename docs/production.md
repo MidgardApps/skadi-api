@@ -34,7 +34,7 @@ this page. The local gate calls it.
      [rate limiting rule](https://developers.cloudflare.com/waf/rate-limiting-rules/): block an address after 10
      requests in 10 seconds. The free plan has one rule for the whole domain, and it can match the path but not
      the host. So one rule covers Skadi and the login server of sports-scraper:
-     `(http.request.uri.path in {"/api/firstfactor" "/api/v1/auth/login"})`.
+     `(http.request.uri.path in {"/api/firstfactor" "/api/v1/auth/login" "/api/v1/auth/login/code"})`.
 3. Write the token of the tunnel to `secrets/tunnel_token`:
 
    ```sh
@@ -93,6 +93,10 @@ monitoring service.
 
 ## Testers
 
+- **Admins:** an admin of a team or a section needs a second factor, a code of an authenticator app. Until then the
+  account has the rights of an athlete, and the app says so and links to "Conta". This holds for the first
+  account too. `ADMIN_SECOND_FACTOR=false` in `.env` turns the rule off, for example while a lost factor is
+  replaced.
 - **Add:** invite the address from the team page. For somebody without a team, use the command above. Send them
   the [text for testers](tester-notice.md) first.
 - **Lost phone:** a recovery code replaces the code of the app once. Without one, talk to the person by a way that is

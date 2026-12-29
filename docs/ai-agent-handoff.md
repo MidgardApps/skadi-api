@@ -34,8 +34,8 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-028` AGPL and the closed tunnel | Done in 1.8.0 |
 | `SKA-029` Move to MidgardApps | Done in 1.8.1 and 1.8.2. The images are private packages of the organisation |
 | `SKA-030` Hardening before the address opens | Done in 1.9.0. `flood.py` (all requests), `auth/throttle.py` (`one_caller`), `scripts/watch-refusals.sh` |
-| `SKA-031` Second factor | T1 done in 1.10.0. `auth/factor.py`, `auth/challenges.py`, `teams/access.py` (`make_access`). T2 turns `ADMIN_SECOND_FACTOR` on in the production stack, after skadi-web 1.9.0 |
-| `SKA-032` Attack test | Done in 1.10.0. Two scanners and hand-written attacks against a local copy; two findings, both an internal error without a leak, fixed (`tests/test_value_limits.py`, `on_unstorable` in `errors.py`) |
+| `SKA-031` Second factor | Done in 1.10.0 and 1.11.0. `auth/factor*.py`, `auth/recovery.py`, `auth/challenges.py`, `teams/access.py` (`make_access`). `docker-compose.prod.yml` turns `ADMIN_SECOND_FACTOR` on, and `scripts/check-production.sh` proves it. The code default stays off |
+| `SKA-032` Attack test | Done in 1.10.0. Two scanners and hand-written attacks against a local copy; three findings, each an internal error without a leak, fixed (`tests/test_value_limits.py`, `on_unstorable` in `errors.py`, `tests/test_same_instant.py`). A route that looks for its row before it creates one takes `lock_team` or `lock_athlete` first |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
@@ -179,6 +179,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 11 (1.8.0 on 2026-12-28): the review of wave 10 (SKA-025), optional name and address (SKA-024), link of the own result (SKA-026), stored ranking (SKA-027), AGPL-3.0-only and the tunnel profile (SKA-028).
 - Move to MidgardApps (1.8.1 on 2026-12-28): links, image names, and the access to the CI images (SKA-029).
 - Wave 12 (1.9.0 on 2026-12-29): limits, refusal log, and alarm before the address opens (SKA-030).
-- Wave 12 (1.10.0 on 2026-12-29): second factor (SKA-031) and the finding of the attack test (SKA-032).
+- Wave 12 (1.10.0 on 2026-12-29): second factor (SKA-031) and the findings of the attack test (SKA-032).
+- Wave 12 (1.11.0 on 2026-12-29): the rule for admins on in the production stack, with skadi-web 1.9.0 (SKA-031-T2).
 
-*Last updated: 2026-12-29 — 1.10.0 adds the second factor, with the rule for admins still off. The tunnel of the test VM is off, and there are no accounts. Next: skadi-web 1.9.0 with its screens, then the rule on (SKA-031-T2), a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-29 — 1.11.0 turns the second factor for admins on in the production stack. The tunnel of the test VM is off, and there are no accounts. Next: a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
