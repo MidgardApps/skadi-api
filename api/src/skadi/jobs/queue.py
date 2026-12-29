@@ -69,15 +69,11 @@ def fail(job: Job, now: datetime, error: Exception) -> None:
 
 def mail_statuses(db: Session, about: str, row_ids: Iterable[UUID]) -> dict[UUID, str]:
     """Return the status of the mail about each row. A mail older than two weeks is not known."""
-    row_id = Job.payload["id"].astext
+    wanted = [{"about": about, "id": str(one)} for one in row_ids]
     found = db.execute(
-        select(row_id, Job.status).where(
-            Job.kind == "mail",
-            Job.payload["about"].astext == about,
-            row_id.in_([str(one) for one in row_ids]),
-        )
+        select(Job.payload, Job.status).where(Job.kind == "mail", Job.payload.in_(wanted))
     )
-    return {UUID(one): status for one, status in found}
+    return {UUID(payload["id"]): status for payload, status in found}
 
 
 def prune(db: Session, now: datetime) -> None:

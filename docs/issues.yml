@@ -1208,7 +1208,7 @@ milestones:
             title: Add the state of an invitation
             instructions:
               files: [api/src/skadi/teams/invitations.py, api/src/skadi/teams/invitation_routes.py, api/src/skadi/jobs/queue.py]
-            verification: [uv run pytest tests/test_invitations.py]
+            verification: [uv run pytest tests/test_invitations.py tests/test_invitation_states.py]
           - id: SKA-033-T3
             status: open
             title: Start the web app that shows both in the production stack
