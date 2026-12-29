@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.1] - 2026-12-29
+
+### Changed
+
+- Both Compose files start skadi-web 1.10.0. It shows the form for a new team only to an allowed account, and the
+  state of each invitation.
+
 ## [1.12.0] - 2026-12-29
 
 ### Added

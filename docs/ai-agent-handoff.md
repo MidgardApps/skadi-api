@@ -36,7 +36,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-030` Hardening before the address opens | Done in 1.9.0. `flood.py` (all requests), `auth/throttle.py` (`one_caller`), `scripts/watch-refusals.sh` |
 | `SKA-031` Second factor | Done in 1.10.0 and 1.11.0. `auth/factor*.py`, `auth/recovery.py`, `auth/challenges.py`, `teams/access.py` (`make_access`). `docker-compose.prod.yml` turns `ADMIN_SECOND_FACTOR` on, and `scripts/check-production.sh` proves it. The code default stays off |
 | `SKA-032` Attack test | Done in 1.10.0. Two scanners and hand-written attacks against a local copy; three findings, each an internal error without a leak, fixed (`tests/test_value_limits.py`, `on_unstorable` in `errors.py`, `tests/test_same_instant.py`). A route that looks for its row before it creates one takes `lock_team` or `lock_athlete` first |
-| `SKA-033` Who creates a team, state of invitations | API done in 1.12.0. `auth/accounts.py` (`may_create_teams`), `teams/invitations.py` (`states`). The state comes from the job of the mail, which `queue.prune` keeps as long as an invitation lives (14 days): change both together. T3 waits for skadi-web 1.10.0 |
+| `SKA-033` Who creates a team, state of invitations | Done in 1.12.0, with the screens in 1.12.1. `auth/accounts.py` (`may_create_teams`), `teams/invitations.py` (`states`). The state comes from the job of the mail, which `queue.prune` keeps as long as an invitation lives (14 days): change both together |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
@@ -182,6 +182,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 12 (1.9.0 on 2026-12-29): limits, refusal log, and alarm before the address opens (SKA-030).
 - Wave 12 (1.10.0 on 2026-12-29): second factor (SKA-031) and the findings of the attack test (SKA-032).
 - Wave 12 (1.11.0 on 2026-12-29): the rule for admins on in the production stack, with skadi-web 1.9.0 (SKA-031-T2).
-- Wave 13 (1.12.0 on 2026-12-29): the permission to create a team and the state of invitations (SKA-033).
+- Wave 13 (1.12.0 on 2026-12-29): the permission to create a team and the state of invitations (SKA-033). 1.12.1 starts skadi-web 1.10.0 with the screens.
 
-*Last updated: 2026-12-29 — 1.12.0 says who may create a team and what happened to an invitation. The test VM is open. Next: skadi-web 1.10.0 in the production stack (SKA-033-T3), a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-29 — 1.12.1 starts skadi-web 1.10.0, which shows who may create a team and what happened to an invitation. The test VM is open. Next: a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
