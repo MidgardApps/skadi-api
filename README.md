@@ -39,6 +39,7 @@ This stack is for your own computer. To run Skadi for other people, follow
 | `TRUSTED_PROXIES` | Deprecated count of proxies, for the private networks. Use the list | `0` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Mail server | host required, port `587` |
 | `SMTP_TLS` | Encrypt: TLS from the first byte on port 465, else STARTTLS. Required when `SMTP_USER` is set | `true` |
+| `REQUESTS_PER_MINUTE` | Requests of one caller in a minute, over all routes. Above it the reply is 429. An IPv4 address or a /64 network of IPv6 is one caller. `0` turns it off | `600` |
 | `PASSWORD_HASH_SLOTS` | Password hashes that may run at once, 64 MiB each. Without a value: a quarter of the memory, at most one per processor, 1 to 16 | derived |
 | `PASSWORD_HASH_WAIT_SECONDS` | How long a request waits for a slot before `503 busy` | `2` |
 | `CATALOG_SYNC` | With `false`, the scheduler does not read the calendar | `true` |

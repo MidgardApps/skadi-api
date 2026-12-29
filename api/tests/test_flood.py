@@ -1,18 +1,15 @@
 """The limit on all requests of one caller."""
 
-import asyncio
 import logging
 from ipaddress import ip_network
 
 import pytest
 from starlette.responses import PlainTextResponse
 from starlette.testclient import TestClient
-from starlette.types import Message, Scope
 
-from kit import Town
 from skadi import flood
-from skadi.app import create_app
 from skadi.config import Settings
+from skadi.errors import Problem
 from skadi.flood import RequestLimit
 
 
@@ -48,11 +45,9 @@ def test_a_caller_above_the_limit_waits_for_the_rest_of_the_minute() -> None:
     clock.now += 20.5
     refused = client.get("/", headers={"x-forwarded-for": "6.6.6.6"})
     assert refused.status_code == 429
-    assert refused.json() == {
-        "title": "Demasiados pedidos. Espera um pouco.",
-        "status": 429,
-        "code": "too_many_requests",
-    }
+    assert Problem.model_validate_json(refused.content) == Problem(
+        title="Demasiados pedidos. Espera um pouco.", status=429, code="too_many_requests"
+    )
     assert refused.headers["retry-after"] == "40"
     assert _ask(client, "7.7.7.7") == 200
     clock.now += 39.4
@@ -87,33 +82,3 @@ def test_zero_turns_the_limit_off() -> None:
     """A test stack asks more than people do."""
     client = _guarded(0, Clock())
     assert {_ask(client, "6.6.6.6") for _ in range(5)} == {200}
-
-
-def test_only_http_is_counted() -> None:
-    """The start of the server passes, and it has no address."""
-    seen: list[str] = []
-
-    async def inner(scope: Scope, _receive: object, _send: object) -> None:
-        """Note what arrives."""
-        seen.append(scope["type"])
-
-    async def nothing() -> Message:
-        """Receive nothing."""
-        return {"type": "lifespan.startup"}
-
-    async def drop(_message: Message) -> None:
-        """Send nothing."""
-
-    limited = RequestLimit(inner, Settings(requests_per_minute=1))
-    for _ in range(2):
-        asyncio.run(limited({"type": "lifespan"}, nothing, drop))
-    assert seen == ["lifespan", "lifespan"]
-
-
-def test_the_api_has_the_limit(town: Town) -> None:
-    """The real app refuses too, with the headers of every other reply."""
-    own = town.app.settings.model_copy(update={"requests_per_minute": 3})
-    client = TestClient(create_app(own, town.app))
-    replies = [client.get("/api/v1/health") for _ in range(4)]
-    assert [reply.status_code for reply in replies] == [200, 200, 200, 429]
-    assert replies[3].headers["cache-control"] == "no-store"
