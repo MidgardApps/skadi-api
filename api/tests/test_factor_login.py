@@ -54,12 +54,13 @@ def test_a_new_password_does_not_replace_the_code(town: Town) -> None:
     ana = town.person("Ana")
     phone = turn_on(town, ana)
     pending = ask(ana)
+    town.work()
     ana.call("POST", "/auth/password/forgot", {"email": ana.email}, 202)
     reset: Json = {"token": town.link(ana.email), "password": PHRASE}
     ana.call("POST", "/auth/password/reset", reset, 204)
     assert refused(ana, pending, phone.fresh()) == "challenge_over"
     town.work()
-    assert town.world.mails[-1].subject == "Palavra-passe alterada"
+    assert "Palavra-passe alterada" in [mail.subject for mail in town.world.mails]
     answer(ana, ask(ana), phone.code())
 
 

@@ -34,7 +34,7 @@ def test_a_recovery_code_works_once(town: Town) -> None:
     assert refused(ana, ask(ana), phone.paper[0]) == "wrong_code"
     assert ana.get("/auth/factor", FactorView).recovery_codes_left == 9
     town.work()
-    assert town.world.mails[-1].subject == "Código de recuperação usado"
+    assert "Código de recuperação usado" in [mail.subject for mail in town.world.mails]
 
 
 def test_a_recovery_code_needs_no_setting(town: Town) -> None:

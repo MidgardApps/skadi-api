@@ -119,6 +119,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer.
 - The web app needs the released contract of this API, and the production stack here pins a released web app. So a
   feature takes three releases: this API, skadi-web, then a patch here with the new web image. 1.7.1 is such a patch.
+- Jobs that are due at the same instant run in no fixed order. A test must not expect the last mail to be a certain
+  one if two can wait: call `town.work()` before the second cause, or search for the subject.
 - The hosted typecheck, radon, and pylint runs include the tests, so a long test module can fail the
   maintainability gate. Split tests by subject. The average of all files is 60.15 and the limit 60.0 (2026-12-30), so
   a new module has to be better than the average.

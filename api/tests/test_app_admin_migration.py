@@ -6,6 +6,7 @@ from sqlalchemy import Engine, text
 
 from devices_2 import NewDevice
 from kit import Town
+from new_device import news
 from people import Json
 from skadi.vault.key_routes import KeyView
 from skadi.vault.own_routes import VaultView
@@ -31,8 +32,8 @@ def test_an_old_account_hears_about_its_next_new_browser(
     other = town.visitor()
     other.email = ana.email
     other.sign_in()
-    town.work()
-    assert town.world.mails[-1].subject == "Novo início de sessão"
+    # The mail for the other account is due at the same instant, in any order.
+    assert len(news(town)) == 1
 
 
 def test_the_way_back_drops_what_nobody_could_open(

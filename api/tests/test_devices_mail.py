@@ -27,6 +27,7 @@ def test_the_name_of_a_device_brings_no_address_into_the_mail(town: Town) -> Non
         "device": "http://mau.example/entrar " + "x" * 60,
     }
     phone.call("POST", "/auth/login", body)
+    town.work()
     body["device"] = "://"
     phone.call("POST", "/auth/login", body)
     first, second = news(town)

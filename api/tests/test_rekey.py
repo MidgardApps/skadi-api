@@ -8,11 +8,13 @@ from skadi.vault.key_routes import KeyView
 def test_a_new_key_asks_everybody_again(scene: Scene) -> None:
     """The old envelopes are gone, and the question waits for the new key."""
     scene.athlete.share(scene.race, scene.mine)
+    scene.town.work()
+    before = len(scene.town.world.mails)
     scene.admin.start_key(scene.team)
     assert scene.state() == "awaiting_approval"
     assert check(read_log(scene.athlete.person))[-1].action == "rekeyed"
     scene.town.work()
-    assert "chave da equipa mudou" in scene.town.world.mails[-1].text
+    assert any("chave da equipa mudou" in mail.text for mail in scene.town.world.mails[before:])
     scene.athlete.share(scene.race, scene.mine)
     assert scene.state() == "ready"
 

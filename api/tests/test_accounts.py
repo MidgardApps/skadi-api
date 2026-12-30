@@ -40,10 +40,10 @@ def test_registration_does_not_tell_who_has_an_account(town: Town) -> None:
     unknown = visitor.call("POST", "/auth/register", _registration("rui@example.org"), 202)
     assert known.content == unknown.content
     town.work()
-    assert [mail.subject for mail in town.world.mails[-2:]] == [
-        "Já tens uma conta na Skadi",
-        "Confirma o teu endereço",
-    ]
+    assert {(mail.to, mail.subject) for mail in town.world.mails[-2:]} == {
+        ("ana@example.org", "Já tens uma conta na Skadi"),
+        ("rui@example.org", "Confirma o teu endereço"),
+    }
 
 
 def test_two_registrations_at_once_both_get_the_same_reply(
