@@ -99,6 +99,8 @@ class SeasonRace(BaseModel):
     entry_id: UUID
     # Every entry of the race, also this one.
     entries: list[EntryRef]
+    # The section whose key opens the data for this race. Empty means the key of the team.
+    key_section_id: UUID | None
     terms: Terms
     runners: list[Runner]
     mine: EnrollmentView | None

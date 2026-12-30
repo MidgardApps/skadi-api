@@ -13,6 +13,7 @@ from skadi.season.terms import TermsBody, apply_terms, check_terms
 from skadi.teams.access import Access
 from skadi.teams.queries import audience, get_section
 from skadi.vault.drops import close
+from skadi.vault.ending import follow
 
 
 def _check_section(
@@ -45,6 +46,7 @@ def settle(
     if body.stage == "dropped":
         for row, _ in sorted(rows, key=lambda pair: pair[1].id):
             close(app, db, row.id, "revoked", access.user.id)
+    follow(app, db, entry)
     if body.stage == "selected":
         others = {row.user_id for row in audience(db, team_id, entry.section_id)}
         others.discard(access.user.id)

@@ -54,6 +54,7 @@ from skadi.vault import (
     key_routes,
     own_routes,
     question_routes,
+    section_key_routes,
     team_routes,
 )
 
@@ -97,6 +98,7 @@ _ROUTERS = (
     team_refunds.router,
     own_routes.router,
     key_routes.router,
+    section_key_routes.router,
     envelope_routes.router,
     question_routes.router,
     team_routes.router,

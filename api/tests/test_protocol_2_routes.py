@@ -5,7 +5,7 @@ from devices_2 import NewDevice, newer, upgrade
 from people import Json
 from scene import Scene
 from sealing_2 import read_envelope
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from vaults import DETAILS, ENVELOPES
 
 

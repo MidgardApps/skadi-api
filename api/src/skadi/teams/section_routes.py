@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from skadi.auth.models import User
-from skadi.deps import App, Db
+from skadi.deps import App, Context, Db
 from skadi.errors import ApiError, not_found
 from skadi.fields import Body, Line
 from skadi.scoring.saved import copy_scoring
@@ -18,6 +18,7 @@ from skadi.season.settled import leave_section
 from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership, Section, SectionMember
 from skadi.teams.queries import Role, get_section, lock_team
+from skadi.vault.ending import retire_sections
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/sections", tags=["teams"])
 
@@ -167,8 +168,23 @@ def _check_change(
         access.require(row.section_id)
 
 
+def _end_lead(
+    app: Context,
+    db: Db,
+    member: Membership,
+    section_id: UUID,
+    before: str | None,
+    after: str | None,
+) -> None:
+    """End the key of a section when one of its admins stops. An admin of the team keeps it."""
+    if before == "admin" and after != "admin" and member.role != "admin":
+        retire_sections(app, db, member.team_id, {section_id})
+
+
 @router.put("/{section_id}/members/{user_id}", status_code=204)
-def put_member(section_id: UUID, user_id: UUID, body: SectionRole, access: Member, db: Db) -> None:
+def put_member(
+    section_id: UUID, user_id: UUID, body: SectionRole, access: Member, app: App, db: Db
+) -> None:
     """Bring a member of the team into a section, or change what they do there."""
     lock_team(db, access.team.id)
     section = get_section(db, access.team.id, section_id)
@@ -176,15 +192,19 @@ def put_member(section_id: UUID, user_id: UUID, body: SectionRole, access: Membe
     before = row.role if row else None
     row = row or SectionMember(section_id=section.id, user_id=user_id, team_id=access.team.id)
     _check_change(access, row, before, body.role)
-    if db.get(Membership, (access.team.id, user_id), populate_existing=True) is None:
+    member = db.get(Membership, (access.team.id, user_id), populate_existing=True)
+    if member is None:
         raise not_found()
     row.role = body.role
     db.add(row)
+    _end_lead(app, db, member, section_id, before, body.role)
     db.commit()
 
 
 @router.delete("/{section_id}/members/{user_id}", status_code=204)
-def remove_section_member(section_id: UUID, user_id: UUID, access: Member, db: Db) -> None:
+def remove_section_member(
+    section_id: UUID, user_id: UUID, access: Member, app: App, db: Db
+) -> None:
     """Take somebody out of a section. They stay in the team."""
     lock_team(db, access.team.id)
     get_section(db, access.team.id, section_id)
@@ -192,5 +212,7 @@ def remove_section_member(section_id: UUID, user_id: UUID, access: Member, db: D
     if row is None:
         raise not_found()
     _check_change(access, row, row.role, None)
+    member = db.get_one(Membership, (access.team.id, user_id), populate_existing=True)
+    _end_lead(app, db, member, section_id, row.role, None)
     db.delete(row)
     db.commit()

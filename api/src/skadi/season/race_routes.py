@@ -20,6 +20,7 @@ from skadi.season.views import EntryRef, SeasonCard, SeasonRace, enrollment_view
 from skadi.teams.access import Access, Lead, Member
 from skadi.teams.queries import lock_team
 from skadi.vault.sharing import sharing_of
+from skadi.vault.target import key_section
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/season", tags=["season"])
 
@@ -62,6 +63,7 @@ def _show(app: App, db: Db, access: Access, entry: TeamRace, race: Race) -> Seas
             EntryRef(id=row.id, section_id=row.section_id, stage=row.stage)
             for row in entries_of(db, entry.team_id, race.id)
         ],
+        key_section_id=key_section(db, entry),
         terms=terms(entry, race.facts),
         runners=[runner(row, user) for row, user in rows if row.status != "cancelled"],
         mine=enrollment_view(*mine[0], race.facts, app.now(), sharing) if mine else None,

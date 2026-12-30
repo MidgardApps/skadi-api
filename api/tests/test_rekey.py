@@ -2,7 +2,7 @@
 
 from log import check, read_log
 from scene import Scene
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 
 
 def test_a_new_key_asks_everybody_again(scene: Scene) -> None:

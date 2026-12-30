@@ -15,7 +15,8 @@ from skadi.teams.access import Access, Admin, Member, owner_only
 from skadi.teams.closing import hand_over
 from skadi.teams.models import Membership
 from skadi.teams.queries import Role, lock_team
-from skadi.vault.team_keys import member_left, retire
+from skadi.vault.ending import admin_ended
+from skadi.vault.team_keys import member_left
 
 router = APIRouter(prefix="/api/v1", tags=["teams"])
 
@@ -82,7 +83,7 @@ def change_role(user_id: UUID, body: RoleChange, access: Admin, app: App, db: Db
     row = _membership(db, access.team.id, user_id)
     if row.role == "admin" and body.role != "admin":
         _end_admin(db, access, user_id)
-        retire(app, db, access.team.id)
+        admin_ended(app, db, access.team.id, user_id)
     row.role = body.role
     db.commit()
 

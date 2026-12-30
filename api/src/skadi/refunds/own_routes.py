@@ -16,7 +16,7 @@ from skadi.refunds.views import RefundView, refund_views
 from skadi.season.queries import check_in_season, enrollment_of
 from skadi.teams.access import Access, get_member
 from skadi.teams.queries import lock_team, members_with
-from skadi.vault.team_keys import newest_key
+from skadi.vault.target import newest_key
 
 router = APIRouter(prefix="/api/v1/me/refunds", tags=["refunds"])
 

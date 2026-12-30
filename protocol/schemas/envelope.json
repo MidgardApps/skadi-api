@@ -24,6 +24,11 @@
       "type": "string",
       "format": "uuid"
     },
+    "section_id": {
+      "description": "Since protocol 2.1. The section whose key opens the envelope. Without it, the key of the team.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
     "team_key_version": {
       "type": "integer",
       "minimum": 1

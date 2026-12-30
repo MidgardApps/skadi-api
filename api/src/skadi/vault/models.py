@@ -65,6 +65,51 @@ class TeamKeyWrap(Base):
     sealed: Mapped[str]
 
 
+class SectionKey(Base):
+    """One version of the key of a section, always of protocol 2.
+
+    It opens the enrollment data of the races of the section, and nothing else of the team.
+    """
+
+    __tablename__ = "section_keys"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["section_id", "team_id"], ["sections.id", "sections.team_id"], ondelete="CASCADE"
+        ),
+    )
+
+    section_id: Mapped[UUID] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    team_id: Mapped[UUID] = mapped_column(index=True)
+    public_key: Mapped[str]
+    kem_public_key: Mapped[str]
+    created_at: Mapped[datetime]
+    # Set when somebody who had the key leaves. Nothing can be shared until there is a new version.
+    retired_at: Mapped[datetime | None]
+    # Set when the section goes back to the key of the team. The row keeps its number in use.
+    removed_at: Mapped[datetime | None]
+
+
+class SectionKeyWrap(Base):
+    """The private key of a section, sealed to one admin of the section or of the team."""
+
+    __tablename__ = "section_key_wraps"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["section_id", "version"],
+            ["section_keys.section_id", "section_keys.version"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    section_id: Mapped[UUID] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    sealed: Mapped[str]
+
+
 class DataRequest(Base):
     """A question to an athlete: may the team read these fields for this race?"""
 
@@ -92,6 +137,10 @@ class Envelope(Base):
     user_id: Mapped[UserRef]
     race_id: Mapped[UUID] = mapped_column(ForeignKey("races.id", ondelete="CASCADE"), index=True)
     distance_id: Mapped[UUID]
+    # Whose key opens it. Empty for the key of the team.
+    section_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("sections.id", ondelete="CASCADE"), index=True
+    )
     key_version: Mapped[int]
     fields: Mapped[list[str]] = mapped_column(ARRAY(Text))
     expires_at: Mapped[datetime] = mapped_column(index=True)

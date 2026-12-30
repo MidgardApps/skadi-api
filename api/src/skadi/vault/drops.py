@@ -36,9 +36,12 @@ def event_of(row: Envelope, action: Action, actor_id: UUID | None) -> Event:
 
 def lock_envelopes(db: Session, ids: Iterable[UUID]) -> list[Envelope]:
     """Lock envelopes by id and read them again. The ones deleted since are not returned."""
+    wanted = list(ids)
+    if not wanted:
+        return []
     found = db.scalars(
         select(Envelope)
-        .where(Envelope.id.in_(list(ids)))
+        .where(Envelope.id.in_(wanted))
         .order_by(Envelope.user_id, Envelope.id)
         .with_for_update()
         .execution_options(populate_existing=True)

@@ -13,6 +13,7 @@ from skadi.season.joined import join_entries, loser_of, mapped
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.audit import lock_athletes
 from skadi.vault.drops import close
+from skadi.vault.ending import follow
 
 
 def enroll_once(app: Context, db: Session, entry_ids: Sequence[UUID]) -> None:
@@ -62,6 +63,8 @@ def settle_entries(
     db.flush()
     ids = [entry.id for entry in stay.values()]
     enroll_once(app, db, ids)
+    for entry in stay.values():
+        follow(app, db, entry)
     return ids
 
 

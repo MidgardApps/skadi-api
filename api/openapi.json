@@ -7254,6 +7254,233 @@
         }
       }
     },
+    "/api/v1/teams/{team_id}/sections/{section_id}/key": {
+      "get": {
+        "tags": [
+          "vault"
+        ],
+        "summary": "Get Section Key",
+        "description": "Return the key of a section. Without one, the key of the team opens its data.",
+        "operationId": "get_section_key_api_v1_teams__team_id__sections__section_id__key_get",
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "vault"
+        ],
+        "summary": "Create Section Key",
+        "description": "Start a new version. What is sealed to the old one, or to the team, is asked for again.",
+        "operationId": "create_section_key_api_v1_teams__team_id__sections__section_id__key_post",
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionKeyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "vault"
+        ],
+        "summary": "Remove Section Key",
+        "description": "Go back to the key of the team. Athletes are asked again.",
+        "operationId": "remove_section_key_api_v1_teams__team_id__sections__section_id__key_delete",
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/sections/{section_id}/key/{version}/wraps": {
+      "post": {
+        "tags": [
+          "vault"
+        ],
+        "summary": "Give Section Key",
+        "description": "Let another admin of the section or of the team open its envelopes.",
+        "operationId": "give_section_key_api_v1_teams__team_id__sections__section_id__key__version__wraps_post",
+        "parameters": [
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Section Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WrapBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/envelopes": {
       "get": {
         "tags": [
@@ -10302,6 +10529,18 @@
             "format": "uuid",
             "title": "Team Id"
           },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
           "team_key_version": {
             "type": "integer",
             "minimum": 1.0,
@@ -10713,6 +10952,26 @@
         ],
         "title": "HideBody",
         "description": "Why a run does not count. The athlete reads it."
+      },
+      "Holder": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "alias"
+        ],
+        "title": "Holder",
+        "description": "Somebody who can get the key, and with it open the data."
       },
       "Identity": {
         "properties": {
@@ -11190,6 +11449,13 @@
               }
             ]
           },
+          "holders": {
+            "items": {
+              "$ref": "#/components/schemas/Holder"
+            },
+            "type": "array",
+            "title": "Holders"
+          },
           "admins": {
             "items": {
               "$ref": "#/components/schemas/AdminKey"
@@ -11205,10 +11471,11 @@
           "kem_public_key",
           "usable",
           "own_wrap",
+          "holders",
           "admins"
         ],
         "title": "KeyView",
-        "description": "The key of a team as one member sees it."
+        "description": "The key of a team or of a section as one member sees it."
       },
       "Kind": {
         "type": "string",
@@ -12988,6 +13255,18 @@
             ],
             "title": "Distance Id"
           },
+          "key_section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Section Id"
+          },
           "fields": {
             "items": {
               "type": "string"
@@ -13007,6 +13286,7 @@
           "team_id",
           "race_id",
           "distance_id",
+          "key_section_id",
           "fields",
           "expires_at"
         ],
@@ -14705,6 +14985,18 @@
             "type": "array",
             "title": "Entries"
           },
+          "key_section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Section Id"
+          },
           "terms": {
             "$ref": "#/components/schemas/Terms"
           },
@@ -14731,6 +15023,7 @@
           "race_id",
           "entry_id",
           "entries",
+          "key_section_id",
           "terms",
           "runners",
           "mine"
@@ -14758,6 +15051,48 @@
         ],
         "title": "SectionBody",
         "description": "Name and kind of a section."
+      },
+      "SectionKeyBody": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "public_key": {
+            "type": "string",
+            "maxLength": 87,
+            "minLength": 87,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Public Key"
+          },
+          "kem_public_key": {
+            "type": "string",
+            "maxLength": 1579,
+            "minLength": 1579,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Kem Public Key"
+          },
+          "wraps": {
+            "items": {
+              "$ref": "#/components/schemas/WrapBody"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Wraps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "public_key",
+          "kem_public_key",
+          "wraps"
+        ],
+        "title": "SectionKeyBody",
+        "description": "A new version of the key of a section. It is always one of protocol 2."
       },
       "SectionMemberView": {
         "properties": {
@@ -14939,6 +15274,18 @@
             "format": "uuid",
             "title": "Distance Id"
           },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
           "fields": {
             "items": {
               "type": "string"
@@ -14975,6 +15322,7 @@
           "team_id",
           "race_id",
           "distance_id",
+          "section_id",
           "fields",
           "created_at",
           "expires_at",

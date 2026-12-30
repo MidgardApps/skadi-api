@@ -2,7 +2,7 @@
 
 import reference as ref
 from kit import Town
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from skadi.vault.own_routes import VaultView
 from vaults import Device, new_key
 

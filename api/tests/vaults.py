@@ -15,7 +15,7 @@ from people import Json, Person
 from skadi.season.views import EnrollmentView
 from skadi.vault.documents import EnvelopeBody, Sealed
 from skadi.vault.envelope_routes import SharedView
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from skadi.vault.own_routes import VaultView
 from skadi.vault.question_routes import QuestionView
 

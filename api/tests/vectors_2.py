@@ -13,30 +13,16 @@ from pydantic import BaseModel
 import reference as ref
 import vectors
 import vectors_1_2
+from kem_values import Lattice
 
 TARGET = Path(__file__).resolve().parents[2] / "protocol" / "vectors" / "v2.json"
-
-
-class _Capsule(BaseModel):
-    """The random bytes of one encapsulation, and its ciphertext."""
-
-    random: str
-    ciphertext: str
-
-
-class _Lattice(BaseModel):
-    """An ML-KEM key with what was sealed to it."""
-
-    seed: str
-    public_key: str
-    messages: dict[str, _Capsule]
 
 
 class _Made(BaseModel):
     """The file with the ML-KEM values."""
 
-    admin: _Lattice
-    team: _Lattice
+    admin: Lattice
+    team: Lattice
 
 
 MADE = _Made.model_validate_json(Path(__file__).with_name("kem_v2.json").read_bytes())
