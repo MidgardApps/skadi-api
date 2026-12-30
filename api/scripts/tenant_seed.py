@@ -304,7 +304,9 @@ def seeds(stack: Stack) -> Json:
                 "query": {"name": "Desafio", "year": 2027}
             },
         }
-        | refund_bodies(params),
+        | refund_bodies(params)
+        # The outsider has this password too, so the answer is about the passkey.
+        | {"POST /api/v1/auth/factor/passkeys/{passkey_id}/remove": {"body": {"password": PHRASE}}},
     }
 
 
