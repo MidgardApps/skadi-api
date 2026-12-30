@@ -26,7 +26,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-020` Owner, sections, shown profile | Done. `teams/access.py` (`Lead`, `Owner`, `Access.require`), `teams/section_routes.py`, `teams/profile_routes.py`, `teams/photo.py` |
 | `SKA-022` League | Done. `league/` (`ranking.py` has the one query of the boards, `race.py` the checks of a race) |
 | `SKA-023` Circuits and refunds | Done. `circuits/`, `refunds/` (`keep.py` deletes the documents, `close.py` has the order of the states), protocol 1.2 |
-| `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). Off until `RESULTS_FETCH=true`, which waits for the upgrade of the test server |
+| `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). On at the test server since 2026-12-30 (`RESULTS_FETCH=true`). `SKA-021-T3` stays open until a race shows its results without an import |
 | `SKA-024` Optional name, address by choice | Code done in 1.8.0. `auth/labels.py`, `teams/address_routes.py`. T3 waits for a second person to read `tester-notice.md` |
 | `SKA-025` Fixes of the list reader | Done in 1.8.0. `result_refusals` keeps a rejected match away |
 | `SKA-026` Link of the own result | Done in 1.8.0 |
@@ -203,4 +203,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
 
-*Last updated: 2026-12-30 — 1.14.1 starts skadi-web 1.12.0. Next: the upgrade of the test server. Open: a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-30 — 1.14.1 starts skadi-web 1.12.0. The test server runs it since 2026-12-30, 06:48 UTC. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*

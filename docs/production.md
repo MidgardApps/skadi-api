@@ -196,3 +196,4 @@ Do it once before the first tester joins, and then every three months, with `RES
 | Date | Backup | Result |
 |---|---|---|
 | 2026-12-29 | `skadi-20261229T163220Z` from the bucket | Opened and restored into a throwaway database. The data equals the server |
+| 2026-12-30 | The one before 1.14.1, on the machine | Restored into a throwaway database, moved to 1.14.0, and restored again. Each time the data equals the server |
