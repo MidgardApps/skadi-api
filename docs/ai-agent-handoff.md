@@ -22,7 +22,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-013` Protocol 1.1 | Done. T2: `vault/handover.py` signs a new audit key with the old one, and `GET /me/audit` lists `handovers` |
 | `SKA-014` Feed resume cursor | Done. `watermarks.cursor`. Scraper 1.9.0 and older refuse the cursor alone, and the read then goes by time |
 | `SKA-015` Dependabot git registry | Done. `.github/dependabot.yml` |
-| `SKA-019` First test deployment | Stack, runbook, and off-site backup are done. The start on the test machine waits for the host name, the tunnel token, SMTP, and the bucket |
+| `SKA-019` First test deployment | It runs and is open. T2 stays open until a passkey, a push, and the installed app were tried on a phone |
 | `SKA-020` Owner, sections, shown profile | Done. `teams/access.py` (`Lead`, `Owner`, `Access.require`), `teams/section_routes.py`, `teams/profile_routes.py`, `teams/photo.py` |
 | `SKA-022` League | Done. `league/` (`ranking.py` has the one query of the boards, `race.py` the checks of a race) |
 | `SKA-023` Circuits and refunds | Done. `circuits/`, `refunds/` (`keep.py` deletes the documents, `close.py` has the order of the states), protocol 1.2 |
@@ -37,6 +37,9 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-031` Second factor | Done in 1.10.0 and 1.11.0. `auth/factor*.py`, `auth/recovery.py`, `auth/challenges.py`, `teams/access.py` (`make_access`). `docker-compose.prod.yml` turns `ADMIN_SECOND_FACTOR` on, and `scripts/check-production.sh` proves it. The code default stays off |
 | `SKA-032` Attack test | Done in 1.10.0. Two scanners and hand-written attacks against a local copy; three findings, each an internal error without a leak, fixed (`tests/test_value_limits.py`, `on_unstorable` in `errors.py`, `tests/test_same_instant.py`). A route that looks for its row before it creates one takes `lock_team` or `lock_athlete` first |
 | `SKA-033` Who creates a team, state of invitations | Done in 1.12.0, with the screens in 1.12.1. `auth/accounts.py` (`may_create_teams`), `teams/invitations.py` (`states`). The state comes from the job of the mail, which `queue.prune` keeps as long as an invitation lives (14 days): change both together |
+| `SKA-034` Roles of a section | Done in 1.13.0. `teams/access.py` (`belongs`, `require_place`), `scoring/saved.py` and `scoring/paged.py` (team or section), `social/again.py`, `season/part.py` (who ran a race) |
+| `SKA-035` Both times of a run, calendar in production | Done in 1.13.0. `league/keep.py` (`_older` replaces a run of an older app), `scripts/calendar-stub.py` |
+| `SKA-039`, `SKA-040` Key of a section, one race for two sections | Open on purpose. The first waits for protocol 2 |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
@@ -78,7 +81,9 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - One-line docstrings. Routes receive `Db` and `App` from `skadi/deps.py`.
 - Errors are `ApiError(status, code, title)`. Clients use the code, people read the Portuguese title.
 - A route that an admin of a section may use takes `Lead` and then calls `access.require(entry.section_id)`.
-  Personal data and the team key stay with `Admin`.
+  Personal data and the team key stay with `Admin`. A new team route also needs a row in `tests/test_roles.py`, which
+  calls every route as stranger, athlete, admin of a section, and admin of the team.
+- Scores, criteria, priority, and quality are for those who decide about a race. An athlete gets 0 or 403, never a hint.
 - `users.alias` always holds something. Without a chosen name it is a label from `auth/labels.py`, and
   `alias_chosen` says so. Never put the address of a member in an answer without `address_consent`.
 - A table that changes a score belongs in the fingerprint of `scoring/stored.py` (`_seen`).
@@ -112,7 +117,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - The web app needs the released contract of this API, and the production stack here pins a released web app. So a
   feature takes three releases: this API, skadi-web, then a patch here with the new web image. 1.7.1 is such a patch.
 - The hosted typecheck, radon, and pylint runs include the tests, so a long test module can fail the
-  maintainability gate. Split tests by subject.
+  maintainability gate. Split tests by subject. The average of all files is 60.15 and the limit 60.0 (2026-12-30), so
+  a new module has to be better than the average.
 - Every service in Compose needs a health check. The hosted Compose version refuses to wait for one
   without it, while 5.8 accepts it.
 - BuildKit of Docker 28, which CI uses, gives a folder made by `COPY --chmod` the mode 0755. So the
@@ -152,6 +158,9 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   day, because a calendar restored from a backup counts again from an older number.
 - `scripts/check-production.sh` runs `docker-compose.prod.yml` with a stand-in at the address of the tunnel.
   A new service there needs a fixed place in one of its networks, and never a port.
+- The API may talk to the calendar (`catalog`) and to nothing outside. A call to the internet is a job of the worker.
+  `scripts/check-production.sh` proves both.
+- An older release cannot read a newer database, so the way back from an upgrade is the backup.
 - `scripts/watch-refusals.sh` counts lines of the log by their event name (`login_refused`, `attempts_blocked`,
   `requests_blocked`). `scripts/check-production.sh` checks the count against a running stack.
 - The browser tests of skadi-web send up to 1600 requests in a minute from one address, so their stack sets
@@ -183,5 +192,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 12 (1.10.0 on 2026-12-29): second factor (SKA-031) and the findings of the attack test (SKA-032).
 - Wave 12 (1.11.0 on 2026-12-29): the rule for admins on in the production stack, with skadi-web 1.9.0 (SKA-031-T2).
 - Wave 13 (1.12.0 on 2026-12-29): the permission to create a team and the state of invitations (SKA-033). 1.12.1 starts skadi-web 1.10.0 with the screens.
+- Wave 14 (1.13.0 on 2026-12-30): roles, criteria, and invitations per section (SKA-034), both times of a run and the calendar in production (SKA-035).
 
-*Last updated: 2026-12-29 — 1.12.1 starts skadi-web 1.10.0, which shows who may create a team and what happened to an invitation. The test VM is open. Next: a second reader for `tester-notice.md` (SKA-024-T3), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-30 — 1.13.0 has the roles of a section. Next: skadi-web 1.11.0 with the new menus, then 1.14.0 with the administration, the own model settings, and protocol 2. Open: a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*

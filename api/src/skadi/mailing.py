@@ -12,7 +12,7 @@ from skadi.jobs.queue import enqueue
 from skadi.mail import Mail
 from skadi.notices.models import Notice
 from skadi.notices.texts import TEXTS
-from skadi.teams.models import Invitation, Team
+from skadi.teams.models import Invitation, Section, Team
 from skadi.tokens import link_token
 
 _VERIFY = """Olá!
@@ -42,7 +42,7 @@ Se te esqueceste da palavra-passe, pede uma nova nessa página.
 """
 _INVITE = """Olá!
 
-Tens um convite para a equipa {team} na Skadi. Para aceitares, abre:
+Tens um convite para {place} na Skadi. Para aceitares, abre:
 
 {link}
 
@@ -153,7 +153,11 @@ def _invitation(app: Context, db: Session, row_id: UUID) -> Mail | None:
         return None
     link = _link(app, "convite", "invite", invitation.id)
     name = " ".join(team.name.split())
-    return Mail(invitation.email, f"Convite para {name}", _INVITE.format(team=name, link=link))
+    section = db.get(Section, invitation.section_id) if invitation.section_id else None
+    place = f"a equipa {name}"
+    if section is not None:
+        place = f"a secção {' '.join(section.name.split())} da equipa {name}"
+    return Mail(invitation.email, f"Convite para {name}", _INVITE.format(place=place, link=link))
 
 
 def _notice(app: Context, db: Session, row_id: UUID) -> Mail | None:

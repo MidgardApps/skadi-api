@@ -7,7 +7,7 @@ import pytest
 from calendar_kit import make_facts
 from kit import START, Town
 from season import choose, join
-from skadi.scoring.routes import Ranking
+from skadi.scoring.paged import Ranking
 from skadi.season.views import EnrollmentView
 
 

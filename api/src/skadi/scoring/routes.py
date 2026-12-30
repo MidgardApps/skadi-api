@@ -1,33 +1,38 @@
-"""Routes of the score."""
+"""Routes of the score. Only admins see how races are ranked, each one for what they lead."""
 
 from datetime import date
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends
 
 from skadi.auth.caller import Caller
-from skadi.catalog.queries import races_between
 from skadi.deps import App, Db
-from skadi.errors import ApiError
-from skadi.paging import MOST, Paging, encode
-from skadi.scoring.models import TeamScoring
+from skadi.paging import Paging
+from skadi.scoring.paged import Ranking, Reader, change_scoring
 from skadi.scoring.presets import presets
-from skadi.scoring.ranked import Ranked, Scored, rank, scoring_of
 from skadi.scoring.rules import Scoring
-from skadi.scoring.stored import refresh, score_page
-from skadi.teams.access import Admin, Member
-from skadi.teams.queries import lock_team
+from skadi.scoring.saved import Panel, scoring_of
+from skadi.teams.access import Admin, Lead
+from skadi.teams.queries import get_section
 
 router = APIRouter(prefix="/api/v1", tags=["scoring"])
 
 
-class Ranking(BaseModel):
-    """The settings and the scores that follow from them."""
+def whole_team(access: Admin) -> Panel:
+    """Let the admins of the team rank for all of it."""
+    return Panel(access.team)
 
-    scoring: Scoring
-    items: list[Ranked]
-    # Where the next page starts, or nothing on the last page.
-    next_cursor: str | None = None
+
+def one_section(section_id: UUID, access: Lead, db: Db) -> Panel:
+    """Let the admins of a section rank for it."""
+    section = get_section(db, access.team.id, section_id)
+    access.require(section.id)
+    return Panel(access.team, section)
+
+
+TeamPanel = Annotated[Panel, Depends(whole_team)]
+SectionPanel = Annotated[Panel, Depends(one_section)]
 
 
 @router.get("/scoring/presets")
@@ -37,26 +42,21 @@ def list_presets(_caller: Caller) -> list[Scoring]:
 
 
 @router.get("/teams/{team_id}/scoring")
-def get_scoring(access: Member, db: Db) -> Scoring:
-    """Return how the team ranks races."""
-    return scoring_of(db, access.team.id)
+def get_scoring(panel: TeamPanel, db: Db) -> Scoring:
+    """Return how the team ranks races. A new section starts with this."""
+    return scoring_of(db, panel)
 
 
 @router.put("/teams/{team_id}/scoring")
-def put_scoring(body: Scoring, access: Admin, db: Db) -> Scoring:
-    """Change how the team ranks races."""
-    if len({rule.id for rule in body.criteria}) != len(body.criteria):
-        raise ApiError(422, "repeated_criterion", "Há dois critérios com o mesmo nome.")
-    # A second click waits for the first and finds its row.
-    lock_team(db, access.team.id)
-    db.merge(TeamScoring(team_id=access.team.id, document=body.model_dump_json()))
-    db.commit()
+def put_scoring(body: Scoring, panel: TeamPanel, db: Db) -> Scoring:
+    """Change how the team ranks races. The sections keep their own settings."""
+    change_scoring(db, panel, body)
     return body
 
 
 @router.get("/teams/{team_id}/ranking")
 def ranking(
-    access: Member,
+    panel: TeamPanel,
     app: App,
     db: Db,
     paging: Paging,
@@ -64,29 +64,47 @@ def ranking(
     last: date | None = None,
 ) -> Ranking:
     """Return the races from today on, or of a period, best first, a page at a time."""
-    team = access.team
-    refresh(app, db, team)
-    scoring = scoring_of(db, team.id)
-    # Other settings give another order, so their cursor is refused.
-    scope = ("ranking", scoring.model_dump_json(), first, last)
-    period = (first or app.now().date(), last)
-    found = score_page(db, team.id, period, paging.limit + 1, paging.after(scope))
-    return _page(scoring, found, paging.limit, scope)
+    return Reader(app, db, panel, paging).stored(first, last)
 
 
 @router.post("/teams/{team_id}/ranking/preview")
-def preview(body: Scoring, access: Admin, app: App, db: Db, paging: Paging) -> Ranking:
+def preview(body: Scoring, panel: TeamPanel, app: App, db: Db, paging: Paging) -> Ranking:
     """Score the next 500 races with settings that are not saved, a page at a time."""
-    races = races_between(db, access.team.id, app.now().date(), None, MOST)
-    scope = ("ranking", body.model_dump_json(), "preview")
-    after = paging.after(scope)
-    ranked = sorted(rank(app, db, access.team, body, races), key=lambda item: item.position.rank)
-    rest = [item for item in ranked if after is None or item.position.rank > after.rank]
-    return _page(body, rest, paging.limit, scope)
+    return Reader(app, db, panel, paging).trial(body)
 
 
-def _page(scoring: Scoring, rest: list[Scored], limit: int, scope: tuple[object, ...]) -> Ranking:
-    """Return the first races of the rest, and where the next page starts."""
-    page = rest[:limit]
-    more = encode(page[-1].position, scope) if len(rest) > limit else None
-    return Ranking(scoring=scoring, items=[item.ranked for item in page], next_cursor=more)
+@router.get("/teams/{team_id}/sections/{section_id}/scoring")
+def get_section_scoring(panel: SectionPanel, db: Db) -> Scoring:
+    """Return how a section ranks races."""
+    return scoring_of(db, panel)
+
+
+@router.put("/teams/{team_id}/sections/{section_id}/scoring")
+def put_section_scoring(body: Scoring, panel: SectionPanel, db: Db) -> Scoring:
+    """Change how a section ranks races."""
+    change_scoring(db, panel, body)
+    return body
+
+
+@router.get("/teams/{team_id}/sections/{section_id}/ranking")
+def section_ranking(
+    panel: SectionPanel,
+    app: App,
+    db: Db,
+    paging: Paging,
+    first: date | None = None,
+    last: date | None = None,
+) -> Ranking:
+    """Return the races from today on, or of a period, as a section ranks them.
+
+    Only the votes of its members count, and the races chosen for other sections do not clash.
+    """
+    return Reader(app, db, panel, paging).stored(first, last)
+
+
+@router.post("/teams/{team_id}/sections/{section_id}/ranking/preview")
+def section_preview(
+    body: Scoring, panel: SectionPanel, app: App, db: Db, paging: Paging
+) -> Ranking:
+    """Score the next 500 races for a section with settings that are not saved."""
+    return Reader(app, db, panel, paging).trial(body)

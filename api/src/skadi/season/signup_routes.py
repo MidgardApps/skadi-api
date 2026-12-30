@@ -65,9 +65,12 @@ def sign_up(race_id: UUID, body: Signup, access: Member, app: App, db: Db) -> En
     lock_team(db, access.team.id)
     entry, race = get_entry(db, access.team.id, race_id)
     facts, now = race.facts, app.now()
+    row = own_enrollment(db, entry, access.user.id)
+    if row is None or row.status == "cancelled":
+        # Whoever is in already can still change the distance after leaving the section.
+        access.require_place(entry.section_id)
     _check_open(entry, facts, now)
     name = _distance_name(entry, facts, body.distance_id)
-    row = own_enrollment(db, entry, access.user.id)
     if row is None:
         row = Enrollment(
             team_race_id=entry.id,

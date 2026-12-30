@@ -48,6 +48,14 @@ services:
     healthcheck: !override
       test: ["CMD", "python", "-c", "pass"]
       interval: 5s
+  calendar:
+    image: $IMAGE
+    command: ["python", "/calendar.py"]
+    volumes: ["$ROOT/scripts/calendar-stub.py:/calendar.py:ro"]
+    networks:
+      catalog:
+        aliases: [sports-api]
+    mem_limit: 64m
   mailpit:
     image: $MAILPIT
     networks: [outside]
@@ -81,6 +89,27 @@ if $COMPOSE ps --all --services | grep -x cloudflared; then
 	echo "the tunnel started without its profile" >&2
 	exit 1
 fi
+echo "==> the API and the worker reach the calendar, and only the worker reaches the outside"
+for service in api worker; do
+	$COMPOSE exec -T "$service" python - "$service" <<'PY'
+import socket
+import sys
+from uuid import uuid4
+
+from skadi.catalog.client import http_fetch
+from skadi.catalog.source import read_elevation
+from skadi.config import load_settings
+
+# The height profile of a race comes from the calendar while the page waits.
+assert read_elevation(http_fetch(load_settings()), uuid4()).samples[0] == (0, 100)
+try:
+    socket.create_connection(("mailpit", 1025), 3).close()
+    outside = True
+except OSError:
+    outside = False
+assert outside == (sys.argv[1] == "worker"), sys.argv[1]
+PY
+done
 echo "==> open the address"
 export COMPOSE_PROFILES=internet
 $COMPOSE up --wait --quiet-pull

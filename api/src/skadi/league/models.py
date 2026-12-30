@@ -35,6 +35,7 @@ class Run(Base):
         ),
         CheckConstraint("surface in ('road', 'trail', 'other')", name="surface"),
         CheckConstraint("(race_id is null) = (track is null)", name="track"),
+        CheckConstraint("moving_seconds <= seconds", name="moving_seconds"),
         # One run for each race. A training has no race, so it does not count here.
         UniqueConstraint("team_id", "user_id", "race_id"),
         Index(None, "team_id", "day"),
@@ -50,8 +51,11 @@ class Run(Base):
     # What the organizer says about the length of a race.
     course_m: Mapped[int | None]
     climb_m: Mapped[int]
-    # The moving time of a training, and the whole time of a race.
+    # The time that the device shows. Before 1.13.0 a training kept its moving time here.
     seconds: Mapped[int]
+    # Without the stops. Empty for a run from before 1.13.0.
+    moving_seconds: Mapped[int | None]
+    descent_m: Mapped[int | None]
     best_1k: Mapped[int | None]
     best_5k: Mapped[int | None]
     best_10k: Mapped[int | None]

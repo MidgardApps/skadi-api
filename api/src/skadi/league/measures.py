@@ -27,7 +27,11 @@ class Measures(Body):
     day: date
     distance_m: _Metres
     climb_m: Annotated[int, Field(ge=0, le=30_000)]
+    # The time that the device shows, with the stops that it did not pause.
     seconds: _Seconds
+    # Without any stop. An app older than 1.11.0 sends none.
+    moving_seconds: Annotated[int | None, Field(ge=60, le=864_000)] = None
+    descent_m: Annotated[int | None, Field(ge=0, le=30_000)] = None
     best_1k: _Best = None
     best_5k: _Best = None
     best_10k: _Best = None
@@ -44,6 +48,11 @@ class Measures(Body):
             (42.195, self.best_marathon),
         )
         return [(km, seconds) for km, seconds in pairs if seconds is not None]
+
+    @property
+    def moving(self) -> int:
+        """Return the moving time, or else the whole time."""
+        return self.moving_seconds or self.seconds
 
 
 class TrainingBody(Measures):
@@ -72,8 +81,9 @@ def check_measures(body: Measures, today: date) -> None:
     km = body.distance_m / 1000
     possible = (
         date(2000, 1, 1) <= body.day <= today,
-        min([body.seconds / km, *paces]) >= _FASTEST,
-        body.climb_m <= _STEEPEST * body.distance_m,
+        body.moving <= body.seconds,
+        min([body.moving / km, *paces]) >= _FASTEST,
+        max(body.climb_m, body.descent_m or 0) <= _STEEPEST * body.distance_m,
         # The fastest kilometre is at least as fast as the fastest five, and so on.
         all(later >= earlier * _SLACK for earlier, later in zip(paces, paces[1:], strict=False)),
         all(length * _SLACK <= km for length, _ in body.bests()),

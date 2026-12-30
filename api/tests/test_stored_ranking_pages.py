@@ -8,11 +8,11 @@ from sqlalchemy import select
 from calendar_kit import make_facts
 from kit import Town
 from ranked_club import Club
-from skadi.scoring import routes
+from skadi.scoring import paged
 from skadi.scoring.models import RaceScore
+from skadi.scoring.paged import Ranking
 from skadi.scoring.presets import presets
 from skadi.scoring.ranked import Ranked
-from skadi.scoring.routes import Ranking
 
 _PERIOD = "?first=2026-01-01&last=2027-09-01"
 
@@ -52,7 +52,7 @@ def test_a_preview_scores_a_fixed_number_of_races(
 ) -> None:
     """The next ones, in pages, and nothing is stored."""
     club = Club(town)
-    monkeypatch.setattr(routes, "MOST", 3)
+    monkeypatch.setattr(paged, "MOST", 3)
     body = presets()[1].model_dump(mode="json")
     path = f"{club.team}/ranking/preview?limit=2"
     first = Ranking.model_validate_json(club.ana.post_json(path, body, 200))

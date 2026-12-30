@@ -13,6 +13,7 @@ TEXTS = {
     "date_changed": "{race} tem uma nova data.",
     "status_changed": "O estado de {race} mudou.",
     "results_published": "Já há resultados de {race}.",
+    "review_due": "Como foi {race}? Diz à equipa se voltavas.",
     "result_match": "Encontrámos um resultado teu em {race}. Confirma se está certo.",
     "result_added": "O teu resultado em {race} já está na app.",
     "results_unread": "Não conseguimos ler os resultados de {race}. Importa o ficheiro.",

@@ -36,7 +36,10 @@ def runs_of(db: Session, team_id: UUID, user_id: UUID, year: int) -> list[Run]:
 
 
 def add_run(db: Session, now: datetime, access: Access, body: Measures, surface: str) -> Run:
-    """Add a training. The same file twice counts once."""
+    """Add a training. The same file twice counts once, and corrects what an older app measured."""
+    old = _older(db, access, body)
+    if old is not None:
+        return _fill(db, old, body, surface)
     same = select(Run.id).where(
         Run.team_id == access.team.id,
         Run.user_id == access.user.id,
@@ -56,6 +59,27 @@ def add_run(db: Session, now: datetime, access: Access, body: Measures, surface:
         raise ApiError(409, "too_many", "Já tens o máximo de treinos deste ano.")
     row = Run(team_id=access.team.id, user_id=access.user.id, created_at=now)
     return _fill(db, row, body, surface)
+
+
+def _older(db: Session, access: Access, body: Measures) -> Run | None:
+    """Find the same training from before 1.13.0, which has a wrong time and climb.
+
+    It has no moving time, and its time was at most the real one.
+    """
+    if body.moving_seconds is None:
+        return None
+    found = db.scalars(
+        select(Run).where(
+            Run.team_id == access.team.id,
+            Run.user_id == access.user.id,
+            Run.race_id.is_(None),
+            Run.moving_seconds.is_(None),
+            Run.day == body.day,
+            Run.seconds.between(0.7 * body.seconds, body.seconds + 1),
+            Run.distance_m.between(0.98 * body.distance_m, 1.02 * body.distance_m),
+        )
+    )
+    return min(found, key=lambda row: (abs(row.distance_m - body.distance_m), row.id), default=None)
 
 
 def put_race_run(

@@ -1,25 +1,21 @@
-"""Votes, ratings, and trips."""
+"""Votes and ratings."""
 
 from datetime import date
 
 from pydantic import TypeAdapter
 
 from calendar_kit import make_facts
-from custom import cards
+from custom import cards, custom
 from kit import Town
-from people import Json, Person
+from people import Json
 from season import choose
+from sections import club, of_section
+from skadi.catalog.views import RaceView
 from skadi.social.rating_routes import Ratings
-from skadi.social.trip_routes import TripView
 from skadi.social.vote_routes import Votes
 
 VOTES = TypeAdapter(list[Votes])
-TRIPS = TypeAdapter(list[TripView])
-
-
-def _trips(person: Person, race: str) -> list[TripView]:
-    """List the offers for a race."""
-    return TRIPS.validate_json(person.call("GET", f"{race}/trips").content)
+OWN: Json = {"distance_km": 12.0, "seconds": 4200}
 
 
 def test_votes_are_counted(town: Town) -> None:
@@ -38,6 +34,20 @@ def test_votes_are_counted(town: Town) -> None:
     assert (found.maybe, found.mine) == (0, None)
 
 
+def test_only_a_candidate_gets_votes(town: Town) -> None:
+    """A section votes on its own ones. A vote can always be taken back."""
+    ana, rui, eva, team, trail = club(town)
+    race = choose(town, rui, team, terms={"stage": "candidate", **of_section(trail)})
+    path = f"{race.replace('/season/', '/races/')}/vote"
+    eva.call("PUT", path, {"value": 2}, 204)
+    assert ana.refused("PUT", path, {"value": 2}) == "not_in_section"
+    rui.call("PUT", race, {"stage": "selected"})
+    assert eva.refused("PUT", path, {"value": 1}, 409) == "not_candidate"
+    eva.call("PUT", path, {"value": None}, 204)
+    own = ana.send("POST", f"{team}/races", custom(), RaceView, 201)
+    assert ana.refused("PUT", f"{team}/races/{own.id}/vote", {"value": 2}, 409) == "not_candidate"
+
+
 def test_ratings_stay_with_the_series(town: Town) -> None:
     """The opinion about one edition helps to decide about the next one."""
     ana, rui = town.person("Ana"), town.person("Rui")
@@ -50,6 +60,9 @@ def test_ratings_stay_with_the_series(town: Town) -> None:
     town.pass_time(days=25)
     ana.sign_in()
     rui.sign_in()
+    assert ana.refused("PUT", f"{first}/me", body, 409) == "not_a_runner"
+    for person in (ana, rui):
+        person.call("PUT", first.replace("ratings", "results/me"), OWN)
     ana.call("PUT", f"{first}/me", body, 204)
     rui.call("PUT", f"{first}/me", {"overall": 4}, 204)
     ana.call("PUT", f"{first}/me", {"overall": 3, "course": 2}, 204)
@@ -60,23 +73,3 @@ def test_ratings_stay_with_the_series(town: Town) -> None:
     assert (found.average, [item.alias for item in found.items]) == (3.5, ["Ana", "Rui"])
     ana.call("DELETE", f"{first}/me", status=204)
     assert ana.refused("DELETE", f"{first}/me", status=404) == "not_found"
-
-
-def test_a_car_fills_up(town: Town) -> None:
-    """The driver has a place already."""
-    ana, rui, eva = town.person("Ana"), town.person("Rui"), town.person("Eva")
-    team = town.team(ana, rui, eva)
-    race = choose(town, ana, team)
-    offer: Json = {"kind": "car", "place": "Sete Rios", "places": 1}
-    rui.call("POST", f"{race}/trips", offer, 204)
-    path = f"{team}/trips/{_trips(eva, race)[0].id}"
-    assert rui.refused("PUT", f"{path}/place", status=409) == "own_trip"
-    for _ in range(2):
-        eva.call("PUT", f"{path}/place", status=204)
-    assert ana.refused("PUT", f"{path}/place", status=409) == "trip_full"
-    assert [guest.alias for guest in _trips(ana, race)[0].guests] == ["Eva"]
-    eva.call("DELETE", f"{path}/place", status=204)
-    assert eva.refused("DELETE", f"{path}/place", status=404) == "not_found"
-    assert eva.refused("DELETE", path) == "not_yours"
-    ana.call("DELETE", path, status=204)
-    assert ana.refused("DELETE", path, status=404) == "not_found"

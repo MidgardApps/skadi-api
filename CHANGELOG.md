@@ -5,6 +5,37 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0] - 2026-12-30
+
+### Added
+
+- A section ranks races itself: `GET` and `PUT /teams/{team_id}/sections/{section_id}/scoring`, `GET .../ranking`, and
+  `POST .../ranking/preview`, for the admins of the section. A section starts with the criteria of its team, or with the
+  preset of its kind. Only the votes of its members count, and a race chosen for another section does not clash.
+- An admin of a section invites people into it (`InvitationBody.section_id` and `section_role`), and sees and revokes
+  those invitations. The person is in the section at once.
+- `RatingBody.again` says whether somebody would come back to a race (0 no, 1 maybe, 2 yes), together with the
+  mandatory rating. `SeasonCard.review_due` and a notice ask who took part, and `GET /teams/{team_id}/reviews` lists the
+  races of a year for the next season, the most wanted first. The answer counts as a vote for the next edition.
+- `moving_seconds` and `descent_m` of a run.
+- The release checks itself after it is published, and a monthly job lists images that a cancelled run left behind.
+
+### Changed
+
+- Only admins see scores and criteria: `GET /teams/{team_id}/scoring` and `/ranking` answer an athlete with 403, and
+  `priority` and `quality` in the terms of a race are 0 for somebody who does not decide about it.
+- An admin of a section can make somebody else an admin of it. Only an admin of the team takes those rights away.
+- A vote is only for a candidate race. The candidates of a section are for its members.
+- `seconds` of a training is the whole time. The boards use `moving_seconds`. Sending a training again with it corrects
+  the one that an older app measured.
+
+### Fixed
+
+- The API reaches the calendar in the production stack, so the height profile of a race shows there.
+- Somebody could sign up for a race of a section without being in it (`not_in_section`).
+- Somebody could rate a race without having taken part (`not_a_runner`).
+- The reminder of a deadline went to the whole team, also for a race of one section.
+
 ## [1.12.1] - 2026-12-29
 
 ### Changed

@@ -30,7 +30,7 @@ from skadi.results import layout_routes, match_routes, name_routes, statistics_r
 from skadi.results import routes as results
 from skadi.scoring import routes as scoring
 from skadi.season import budget_routes, enrollment_routes, race_routes, signup_routes
-from skadi.social import rating_routes, trip_routes, vote_routes
+from skadi.social import again_routes, rating_routes, trip_routes, vote_routes
 from skadi.teams import (
     address_routes,
     invitation_routes,
@@ -72,6 +72,7 @@ _ROUTERS = (
     budget_routes.router,
     vote_routes.router,
     rating_routes.router,
+    again_routes.router,
     trip_routes.router,
     history.router,
     scoring.router,

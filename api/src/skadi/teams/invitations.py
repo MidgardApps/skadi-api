@@ -1,6 +1,7 @@
 """Invite people and let them in."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -14,7 +15,8 @@ from skadi.deps import Context
 from skadi.errors import ApiError
 from skadi.jobs.queue import mail_statuses
 from skadi.mailing import queue_mail
-from skadi.teams.models import Invitation, Membership
+from skadi.teams.access import Access
+from skadi.teams.models import Invitation, Membership, Section, SectionMember
 from skadi.teams.queries import Role
 from skadi.tokens import read_link_token
 
@@ -24,13 +26,49 @@ _KEEP = timedelta(days=30)
 _STATES = {"queued": "sending", "running": "sending", "done": "sent", "dead": "failed"}
 
 
-def invite(app: Context, db: Session, team_id: UUID, email: str, role: Role) -> Invitation:
+@dataclass(frozen=True)
+class Place:
+    """What an invited person will do in the team, and in one of its sections."""
+
+    role: Role
+    section: Section | None = None
+    section_role: Role = "athlete"
+
+
+def may_manage(access: Access, row: Invitation) -> bool:
+    """Tell whether the caller decides about an invitation.
+
+    The admins of a section invite into it. An invitation to manage the team is not theirs.
+    """
+    if access.role == "admin":
+        return True
+    return row.role == "athlete" and row.section_id in access.leads
+
+
+def _check_replaced(app: Context, db: Session, access: Access, email: str) -> None:
+    """Refuse to replace an open invitation that somebody else decides about."""
+    row = db.scalar(
+        select(Invitation).where(Invitation.team_id == access.team.id, Invitation.email == email)
+    )
+    if row is not None and row.expires_at > app.now() and not may_manage(access, row):
+        raise ApiError(409, "already_invited", "Esta pessoa já tem um convite da equipa.")
+
+
+def invite(app: Context, db: Session, access: Access, email: str, place: Place) -> Invitation:
     """Send an invitation. A new one for the same address replaces the old one."""
-    user = find_user(db, email)
+    team_id, user = access.team.id, find_user(db, email)
     if user is not None and db.get(Membership, (team_id, user.id)) is not None:
         raise ApiError(409, "already_member", "Esta pessoa já está na equipa.")
+    _check_replaced(app, db, access, email)
     db.execute(delete(Invitation).where(Invitation.team_id == team_id, Invitation.email == email))
-    row = Invitation(team_id=team_id, email=email, role=role, expires_at=app.now() + _LIFETIME)
+    row = Invitation(
+        team_id=team_id,
+        email=email,
+        role=place.role,
+        section_id=place.section.id if place.section else None,
+        section_role=place.section_role if place.section else None,
+        expires_at=app.now() + _LIFETIME,
+    )
     db.add(row)
     db.flush()
     queue_mail(db, app.now(), "invite", row.id)
@@ -66,7 +104,22 @@ def join(app: Context, db: Session, row: Invitation, user: User) -> None:
         raise ApiError(403, "other_address", "Este convite é para outro endereço de e-mail.")
     if db.get(Membership, (row.team_id, user.id)) is None:
         db.add(Membership(team_id=row.team_id, user_id=user.id, role=row.role, joined_at=app.now()))
+        db.flush()
+    _join_section(db, row, user)
     db.delete(row)
+
+
+def _join_section(db: Session, row: Invitation, user: User) -> None:
+    """Bring the person into the section of the invitation. Nobody loses rights by accepting."""
+    if row.section_id is None:
+        return
+    own = db.get(SectionMember, (row.section_id, user.id))
+    if own is None:
+        own = SectionMember(section_id=row.section_id, user_id=user.id, team_id=row.team_id)
+        own.role = "athlete"
+        db.add(own)
+    if row.section_role == "admin":
+        own.role = "admin"
 
 
 def join_as_new(

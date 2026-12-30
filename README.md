@@ -61,6 +61,18 @@ athletes who signed up. Somebody without a name is never looked for.
 - **Unknown lists:** known column titles need no help. For others, sports-scraper 2.1.0 asks a language model which column holds what. It gets the titles and masked values, such as `Aaaa Aaaaa` for a name and `9:99:99` for a time.
 - **Checks:** most rows must be readable, and rank and time must agree. If not, nothing is stored, and the admins get a notice to import the file by hand. A match that is not certain waits for the athlete.
 
+### Who may do what in a team
+
+| | Athlete | Admin of a section | Admin of the team |
+|---|---|---|---|
+| Vote on candidates, sign up, bring results and runs | own sections | own sections | own sections |
+| Choose races, set the criteria, see the scores | | own sections | everything |
+| Invite people, and name admins | | into the own sections | everywhere |
+| Take the rights of an admin away, budget of the team, refunds, personal data | | | yes |
+
+The owner is an admin of the team who can also pass it on, delete it, and take the rights of another admin away.
+`tests/test_roles.py` calls every route in each of these roles.
+
 ### League of a team
 
 A module of this service (`api/src/skadi/league/`), because it needs the members, sections, races, and results of
@@ -68,6 +80,7 @@ the team. It has its own tables and routes, and the rest of the service calls on
 
 - **On the device:** the app reads the GPX, FIT, or TCX file and works out the numbers. The file, the heart rate, and the start time never arrive here.
 - **Consent:** `PUT /teams/{team_id}/league/me` needs the number of the text that the member read. Deleting it deletes every run.
+- **Times:** a run has its whole time and its moving time. A training is ranked by the moving time, and a race by the whole one or by its official result.
 - **A trail** is ranked by its time for each kilometre of effort: 100 metres up count as one kilometre. So a steep course can win over a flat one.
 - **Checks:** a run that no person can do, or whose numbers do not agree, is refused. What passes and is still wrong, an admin hides.
 

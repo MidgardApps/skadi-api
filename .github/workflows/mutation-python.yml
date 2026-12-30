@@ -87,7 +87,8 @@ jobs:
               skadi.season.signup_routes.* skadi.season.terms.*
           - part: season-races
             names: >-
-              skadi.season.enrollment_routes.* skadi.season.progress.* skadi.season.queries.*
+              skadi.season.cards.* skadi.season.enrollment_routes.* skadi.season.part.* skadi.season.progress.*
+              skadi.season.queries.*
               skadi.season.race_routes.* skadi.season.section_rules.* skadi.season.views.*
           - part: teams
             names: skadi.teams.*
