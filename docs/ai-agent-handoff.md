@@ -217,8 +217,9 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
 - 1.17.0 on 2026-12-30: one race for two sections (SKA-040), the key of a section (SKA-039), a passkey as second factor (SKA-043).
+  1.17.1 starts skadi-web 1.14.0 with the screens.
 - 1.16.0 on 2026-12-30: no marks of a race, no preset for road and trail, statistics of a section (SKA-042). 1.16.1
   starts skadi-web 1.13.0 with the screens.
 - 1.15.0 on 2026-12-30: a default model from `.env` (SKA-037-T3).
 
-*Last updated: 2026-12-30 — 1.17.0 lets sections work alone and takes a passkey as second factor.*
+*Last updated: 2026-12-30 — 1.17.1 starts skadi-web 1.14.0. 1.17.0 lets sections work alone and takes a passkey as second factor.*

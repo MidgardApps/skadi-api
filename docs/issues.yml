@@ -1572,7 +1572,7 @@ milestones:
             verification: [The Compose smoke test of the pull request passes]
 
       - id: SKA-043
-        status: open
+        status: done
         title: Take a passkey as second factor
         overview:
           problem: >-
@@ -1598,7 +1598,7 @@ milestones:
               files: [api/alembic/versions/r0029_passkeys.py, api/src/skadi/auth/passkeys.py, api/src/skadi/auth/webauthn.py, api/src/skadi/auth/factor.py]
             verification: [uv run pytest tests/test_passkeys.py tests/test_passkey_refusals.py tests/test_passkey_answers.py tests/test_passkey_instant.py]
           - id: SKA-043-T2
-            status: open
+            status: done
             title: Start skadi-web 1.14.0
             instructions:
               files: [docker-compose.yml, docker-compose.prod.yml]

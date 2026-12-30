@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.1] - 2026-12-30
+
+### Changed
+
+- Both Compose files start skadi-web 1.14.0, with the screens for two sections in one race, the key of a section, and
+  the passkey as second factor.
+- The text for testers says who can open shared data when a section has its own key, and what a passkey leaves here.
+
 ## [1.17.0] - 2026-12-30
 
 ### Added
