@@ -43,6 +43,10 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 > **Por onde passam:** o endereço da aplicação usa a Cloudflare, que vê o tráfego normal, incluindo a
 > palavra-passe quando entras. Usa uma palavra-passe só para a Skadi.
 >
+> **Quando escolhes uma palavra-passe da conta:** o teu navegador pergunta ao site Have I Been Pwned se ela já
+> foi roubada. Envia só os primeiros 5 caracteres de um código calculado a partir dela, nunca a palavra-passe. O
+> site vê o teu endereço de rede. A palavra-passe do cofre nunca é verificada fora do teu dispositivo.
+>
 > **Durante quanto tempo:** até apagares a conta, em "Perfil". As cópias de segurança são cifradas e apagadas ao
 > fim de 35 dias.
 >
