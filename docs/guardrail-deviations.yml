@@ -17,7 +17,7 @@ deviations:
     epic: SKA-041
     owner: pirlruc
     approved_by: pirlruc
-    review: 2027-01-29
+    review: 2027-01-13
 
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.

@@ -3,7 +3,7 @@
 # CVE-2026-120664: OpenSSL rates it Low. It needs a program that accepts invalid certificates on
 # purpose, and this service never does.
 # Each rule names one package in one version, so a new version is scanned without it.
-# Review: 2027-01-29
+# Review: 2027-01-13
 ignore:
   - vulnerability: CVE-2026-157324 # deviation: DOCKER-SEC-001
     package: # deviation: DOCKER-SEC-001

@@ -119,7 +119,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer.
 - The web app needs the released contract of this API, and the production stack here pins a released web app. So a
   feature takes three releases: this API, skadi-web, then a patch here with the new web image. 1.7.1 is such a patch.
-- `.grype.yaml` ignores two notices without an Alpine fix, for exact package versions, until 2027-01-29 (SKA-041).
+- `.grype.yaml` ignores two notices without an Alpine fix, for exact package versions, until 2027-01-13 (SKA-041).
   Remove it with its deviation when Alpine has the fixes.
 - Jobs that are due at the same instant run in no fixed order. A test must not expect the last mail to be a certain
   one if two can wait: call `town.work()` before the second cause, or search for the subject.
