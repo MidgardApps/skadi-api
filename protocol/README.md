@@ -311,6 +311,7 @@ The content of a vault gets these members. `vault.json` keeps `version` 1.
 |---|---|
 | `kem_seed`, `kem_public_key` | The KEM key pair of the user |
 | `people[].kem_public_key` | The KEM key that the person compared |
+| `kem_teams` | Ids of the teams in `trusted` whose recorded fingerprint is one of protocol 2 |
 
 - A client creates the KEM key of a vault the first time that somebody opens the vault, and keeps the P-256 key.
 - A `compared: true` of 7.3 covers exactly the keys that were compared. A new or changed KEM key needs a new
@@ -362,7 +363,8 @@ The server refuses these, so nobody can weaken a team later:
 | A next team key of protocol 1 after one of protocol 2 | `old_protocol` |
 | A copy of a team key of protocol 2 for an admin whose vault has no KEM key | `vault_too_old` |
 
-A client never seals to a team with protocol 1 when it has recorded a protocol 2 fingerprint for that team.
+A client never seals to a team with protocol 1 when `kem_teams` holds that team, also when the person would
+accept the change.
 
 ### 9.6 What stays as it was
 
