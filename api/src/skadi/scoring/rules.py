@@ -2,13 +2,21 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import AfterValidator, Field
 
 from skadi.fields import Body, Line
+
+
+def _nothing(_share: float) -> float:
+    """Forget a share that no longer counts."""
+    return 0.0
+
 
 Share = Annotated[float, Field(ge=0, le=1)]
 Weight = Annotated[float, Field(ge=0, le=1000)]
 Kilometres = Annotated[float, Field(gt=0, le=5000)]
+# An old client may still send it. It counts for nothing, so nothing is kept.
+Unused = Annotated[Share, AfterValidator(_nothing), Field(description="Ignored, always 0.")]
 type Table = Annotated[dict[Line, Share], Field(max_length=60)]
 
 
@@ -68,12 +76,12 @@ class Quality(Rule):
 
 
 class Interest(Rule):
-    """What the team wants: votes, free dates, priority, and price."""
+    """What the team wants: votes, free dates, and price."""
 
     kind: Literal["interest"] = "interest"
     votes: Share = 0.5
     spacing: Share = 0.25
-    priority: Share = 0.25
+    priority: Unused = 0
     price: Share = 0
     # A race costs nothing at score 1, and this much at score 0.
     expensive_eur: Annotated[float, Field(gt=0, le=1000)] = 40
@@ -115,16 +123,22 @@ _KINDS = (
     "Each criterion has a `kind`. Closed for v1: the kinds are final until the next major version."
 )
 
+Preset = Literal["trail", "road", "mixed", "youth", "own"]
 type Criterion = Annotated[
     Proximity | Reputation | Variety | Quality | Interest | Attendance | Price | Custom,
     Field(discriminator="kind"),
 ]
 
 
+def _known(preset: Preset) -> Preset:
+    """Keep the numbers of the preset for road and trail, which is gone, as the own ones."""
+    return "own" if preset == "mixed" else preset
+
+
 class Scoring(Body):
     """How a team ranks races."""
 
-    preset: Annotated[Literal["trail", "road", "mixed", "youth", "own"], Field(description=_FINAL)]
+    preset: Annotated[Preset, AfterValidator(_known), Field(description=_FINAL)]
     criteria: Annotated[list[Criterion], Field(min_length=1, max_length=20, description=_KINDS)]
     # Show totals out of 100, whatever the weights add up to.
     normalize: bool = True

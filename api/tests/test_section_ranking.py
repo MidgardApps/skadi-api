@@ -4,7 +4,7 @@ from datetime import date
 
 from calendar_kit import make_facts
 from kit import Town
-from people import plain
+from people import Json, plain
 from rankings import ranking_of
 from season import choose
 from sections import add, club, put
@@ -12,18 +12,21 @@ from skadi.scoring.paged import Ranking
 from skadi.scoring.presets import presets
 from skadi.scoring.rules import Scoring
 
+# What an old client sends for a club with road and trail. The numbers stay, as the own ones.
+_ROAD_AND_TRAIL: Json = {**presets()[1].model_dump(mode="json"), "preset": "mixed"}
+
 
 def test_a_section_starts_with_the_criteria_of_its_team(town: Town) -> None:
     """Without any, its kind decides. Each one changes alone afterwards."""
     ana, rui, _, team, trail = club(town)
     road, other = add(ana, team, "Estrada", "road"), add(ana, team, "Outra", "other")
     kinds = [ana.get(f"{one}/scoring", Scoring).preset for one in (trail, road, other)]
-    assert kinds == ["trail", "road", "mixed"]
-    ana.put_json(f"{team}/scoring", plain(presets()[3]), 200)
+    assert kinds == ["trail", "road", "trail"]
+    ana.put_json(f"{team}/scoring", plain(presets()[2]), 200)
     young = add(ana, team, "Jovens", "road")
-    rui.put_json(f"{trail}/scoring", plain(presets()[2]), 200)
+    rui.put_json(f"{trail}/scoring", _ROAD_AND_TRAIL, 200)
     found = {one: ana.get(f"{one}/scoring", Scoring).preset for one in (team, trail, road, young)}
-    assert list(found.values()) == ["youth", "mixed", "road", "youth"]
+    assert list(found.values()) == ["youth", "own", "road", "youth"]
     repeated = presets()[0]
     repeated.criteria.append(repeated.criteria[0])
     assert b"repeated_criterion" in rui.put_json(f"{trail}/scoring", plain(repeated), 422)

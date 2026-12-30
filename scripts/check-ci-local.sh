@@ -2,7 +2,7 @@
 # Local parity for the API, its image, and the Compose stack (CI-008). It uses the same paths,
 # excludes, and pinned scripts as CI. A job that cannot run here prints `skipped: <job> (reason)`,
 # and the run fails when a job below is neither run nor named.
-# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish compose-smoke tenant-outsider backup required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env release-verify mutation gate rescan-api eol-python eol-postgres deviation-reminder sweep
+# ci-jobs: python-quality openapi-diff image-guard api-lint api-build api-handoff api-scan api-publish compose-smoke tenant-outsider backup required docs policy migration pins scaffold-verify threshold-drift suppressions dependency-review codeql scorecard version-preflight version supply-chain images release release-digests release-env release-verify mutation gate rescan-api eol-python eol-postgres deviation-reminder token-audit sweep
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -280,6 +280,7 @@ skipped rescan-api "weekly: scans the released image, which needs the registry a
 skipped eol-python "weekly: reads endoflife.date and writes issues"
 skipped eol-postgres "weekly: reads endoflife.date and writes issues"
 skipped deviation-reminder "weekly: reads the review dates and writes issues"
+skipped token-audit "weekly: needs the read tokens of the repository"
 skipped sweep "monthly: lists the images of the registry"
 
 echo "==> every job of the workflows is run or named above"

@@ -19,8 +19,8 @@ from skadi.social.models import Rating
 type Attendance = dict[str, dict[int, int]]
 
 
-def attendance(db: Session, team_id: UUID, today: date) -> Attendance:
-    """Count the athletes by series and year, from the import and from finished seasons."""
+def _imported(db: Session, team_id: UUID) -> Attendance:
+    """Count the athletes of the import, which knows no sections."""
     found: defaultdict[str, dict[int, int]] = defaultdict(dict)
     imported = db.execute(
         select(PastRace.series_key, PastRace.year, func.sum(PastRace.athletes))
@@ -30,7 +30,18 @@ def attendance(db: Session, team_id: UUID, today: date) -> Attendance:
     for key, year, count in imported:
         if key is not None:
             found[key][year] = int(count)
-    seasons = db.execute(
+    return found
+
+
+def attendance(
+    db: Session, team_id: UUID, today: date, section_id: UUID | None = None
+) -> Attendance:
+    """Count the athletes by series and year, from the import and from finished seasons.
+
+    For a section, only its own races of the seasons count.
+    """
+    found = _imported(db, team_id) if section_id is None else {}
+    seasons = (
         select(Race.series_key, Race.start_date, func.count())
         .join(TeamRace, TeamRace.race_id == Race.id)
         .join(Enrollment, Enrollment.team_race_id == TeamRace.id)
@@ -38,9 +49,12 @@ def attendance(db: Session, team_id: UUID, today: date) -> Attendance:
         .where(Enrollment.status.in_(("enrolled", "confirmed")))
         .group_by(Race.id)
     )
-    for key, day, count in seasons:
+    if section_id is not None:
+        seasons = seasons.where(TeamRace.section_id == section_id)
+    for key, day, count in db.execute(seasons):
+        years = found.setdefault(key, {})
         # The same year can be in both. The larger number is the complete one.
-        found[key][day.year] = max(found[key].get(day.year, 0), count)
+        years[day.year] = max(years.get(day.year, 0), count)
     return found
 
 
@@ -77,10 +91,8 @@ class Opinions:
 
     def about(self, race: Race, organizer: str | None) -> Opinion:
         """Return the opinion about one race."""
-        votes, row = self._voices.about(race), self._decision(race.id)
+        votes = self._voices.about(race)
         return Opinion(
-            priority=row.priority if row else 0,
-            quality=row.quality if row else 0,
             votes=fmean(votes) / 2 if votes else None,
             rating=self._rating(race, organizer),
             attendance=self._attendance.get(race.series_key, {}),

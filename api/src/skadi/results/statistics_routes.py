@@ -18,6 +18,7 @@ from skadi.results.statistics import AthleteTotals, Best, Performance, bests, to
 from skadi.scoring.opinions import attendance
 from skadi.season.models import Enrollment, TeamRace
 from skadi.teams.access import Member
+from skadi.teams.queries import get_section
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/statistics", tags=["results"])
 
@@ -33,24 +34,28 @@ class YearTotals(BaseModel):
 
 
 class Statistics(BaseModel):
-    """Statistics of a year, or of all years. Best times and years are always complete."""
+    """Statistics of a year, or of all years. Best times and years do not depend on the year."""
 
     athletes: list[AthleteTotals]
     bests: list[Best]
     years: list[YearTotals]
 
 
-def _performances(db: Session, team_id: UUID) -> list[Performance]:
-    """Read every confirmed result."""
-    rows = db.execute(
+def _performances(db: Session, team_id: UUID, section_id: UUID | None) -> list[Performance]:
+    """Read every confirmed result, or those of the races of one section."""
+    query = (
         select(Result, Race, User)
         .join(Race, Race.id == Result.race_id)
         .join(User, User.id == Result.user_id)
         .where(Result.team_id == team_id, Result.confirmed)
         .order_by(Race.start_date)
     )
+    if section_id is not None:
+        query = query.join(
+            TeamRace, (TeamRace.team_id == Result.team_id) & (TeamRace.race_id == Result.race_id)
+        ).where(TeamRace.section_id == section_id)
     found = []
-    for row, race, user in rows:
+    for row, race, user in db.execute(query):
         facts = race.facts
         found.append(
             Performance(
@@ -70,27 +75,31 @@ def _performances(db: Session, team_id: UUID) -> list[Performance]:
     return found
 
 
-def _spending(db: Session, team_id: UUID) -> dict[int, int]:
-    """Add up what the team paid in each year."""
-    rows = db.execute(
+def _spending(db: Session, team_id: UUID, section_id: UUID | None) -> dict[int, int]:
+    """Add up what the team paid in each year, also for one section."""
+    query = (
         select(Race, Enrollment)
         .join(TeamRace, TeamRace.race_id == Race.id)
         .join(Enrollment, Enrollment.team_race_id == TeamRace.id)
         .where(TeamRace.team_id == team_id, Enrollment.status.in_(("enrolled", "confirmed")))
     )
+    if section_id is not None:
+        query = query.where(TeamRace.section_id == section_id)
     spent: defaultdict[int, int] = defaultdict(int)
-    for race, row in rows:
+    for race, row in db.execute(query):
         spent[race.start_date.year] += row.team_share_cents
     return spent
 
 
-def _years(db: Session, team_id: UUID, today: date, admin: bool) -> list[YearTotals]:
+def _years(
+    db: Session, team_id: UUID, section_id: UUID | None, today: date, admin: bool
+) -> list[YearTotals]:
     """Count races and starts by year."""
     counts: defaultdict[int, list[int]] = defaultdict(list)
-    for years in attendance(db, team_id, today).values():
+    for years in attendance(db, team_id, today, section_id).values():
         for year, count in years.items():
             counts[year].append(count)
-    spent = _spending(db, team_id) if admin else {}
+    spent = _spending(db, team_id, section_id) if admin else {}
     return [
         YearTotals(
             year=year,
@@ -104,13 +113,19 @@ def _years(db: Session, team_id: UUID, today: date, admin: bool) -> list[YearTot
 
 @router.get("")
 def statistics(
-    access: Member, app: App, db: Db, year: Annotated[int | None, Query(ge=2000, le=2100)] = None
+    access: Member,
+    app: App,
+    db: Db,
+    year: Annotated[int | None, Query(ge=2000, le=2100)] = None,
+    section_id: UUID | None = None,
 ) -> Statistics:
-    """Return the statistics of the team."""
-    items = _performances(db, access.team.id)
+    """Return the statistics of the team, or of the races that it chose for one section."""
+    if section_id is not None:
+        get_section(db, access.team.id, section_id)
+    items = _performances(db, access.team.id, section_id)
     chosen = [item for item in items if year is None or item.day.year == year]
     return Statistics(
         athletes=totals(chosen),
         bests=bests(items),
-        years=_years(db, access.team.id, app.now().date(), access.role == "admin"),
+        years=_years(db, access.team.id, section_id, app.now().date(), access.manages(section_id)),
     )

@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0] - 2026-12-30
+
+### Added
+
+- `GET /teams/{team_id}/statistics?section_id=` counts only the races that the team chose for one section. Who leads the
+  section also sees what the team paid.
+- A weekly check that the read tokens of this repository end within 90 days.
+
+### Changed
+
+- The preset for road and trail is gone, because each section has its own criteria. A team that uses it keeps its
+  numbers as own criteria. A new section of another kind starts with the trail preset.
+- In "interest", a race without votes now counts as one with an average vote.
+
+### Removed
+
+- The marks `priority` and `quality` of a race in the season, and the share of the priority in the criteria. The database
+  drops both. Version 1 of the API still accepts the fields, ignores them, and answers 0. Scores change a little.
+
 ## [1.15.0] - 2026-12-30
 
 ### Added

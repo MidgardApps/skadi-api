@@ -52,11 +52,6 @@ def _stage(club: Club) -> None:
     club.ana.call("PUT", f"{club.team}/season/{club.ids['Prova 3']}", {})
 
 
-def _priority(club: Club) -> None:
-    """A race of the season matters more."""
-    club.ana.call("PUT", club.path, {"priority": 2})
-
-
 def _own_race(club: Club) -> None:
     """The team adds a race of its own."""
     club.ana.call("POST", f"{club.team}/races", custom(), 201)
@@ -94,7 +89,6 @@ CHANGES: dict[str, Callable[[Club], None]] = {
     "again": _again,
     "history": _history,
     "stage": _stage,
-    "priority": _priority,
     "own race": _own_race,
     "facts": _facts,
     "merged": _merged,

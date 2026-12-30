@@ -4,6 +4,8 @@ import psycopg
 import pytest
 from scripts import migration_rows as rows
 
+from skadi.scoring.rules import Scoring
+
 
 def test_a_check_that_lists_texts_gives_the_first_one() -> None:
     """The first allowed text of a column is kept, and other checks are ignored."""
@@ -59,6 +61,16 @@ def test_a_check_beats_the_type_and_a_fixed_value_beats_the_check() -> None:
     assert rows.choose(status, None, {}, {("jobs", "status"): "queued"}) == "queued"
     outcome = rows.Column("results", "outcome", "text", True)
     assert rows.choose(outcome, None, {}, {("results", "outcome"): "finished"}) == "dnf"
+
+
+@pytest.mark.parametrize("table", ["team_scorings", "section_scorings"])
+def test_stored_criteria_are_a_document_that_the_api_reads(table: str) -> None:
+    """A migration may read the document, so the text of the column name is not enough."""
+    column = rows.Column(table, "document", "text", True)
+    document = rows.choose(column, None, {}, {})
+    assert isinstance(document, str)
+    scoring = Scoring.model_validate_json(document)
+    assert [rule.kind for rule in scoring.criteria] == ["interest"]
 
 
 def test_a_command_is_needed(capsys: pytest.CaptureFixture[str]) -> None:

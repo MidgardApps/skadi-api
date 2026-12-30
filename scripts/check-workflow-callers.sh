@@ -52,6 +52,7 @@ require .github/workflows/ops.yml "common-restore-check.yml@${COMMON}"
 require .github/workflows/rescan.yml "container-published-rescan.yml@${CONTAINER}"
 require .github/workflows/rescan.yml "common-eol-watch.yml@${COMMON}"
 require .github/workflows/rescan.yml "common-deviation-reminder.yml@${COMMON}"
+require .github/workflows/rescan.yml "common-token-audit.yml@${COMMON}"
 # DOCKER-SEC-001: every job that builds an image scans it too.
 for file in .github/workflows/images.yml .github/workflows/release.yml; do
 	builds="$(grep -c 'container-build.yml@' "${file}" || true)"

@@ -30,7 +30,7 @@ def cards_of(app: Context, db: Session, access: Access, year: int) -> list[Seaso
     return [
         SeasonCard(
             race=card(race),
-            terms=terms(entry, race.facts, access.manages(entry.section_id)),
+            terms=terms(entry, race.facts),
             going=going[entry.id],
             mine=mine.get(entry.id),
             review_due=access.user.id in due.get(race.id, ()),

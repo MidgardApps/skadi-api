@@ -12,7 +12,7 @@ from skadi.fields import Body
 from skadi.season.models import TeamRace
 from skadi.season.views import Stage, Subsidy
 
-Opinion = Annotated[int, Field(ge=-2, le=2)]
+Ignored = Annotated[int, Field(ge=-2, le=2, description="Ignored.")]
 
 
 class TermsBody(Body):
@@ -23,8 +23,9 @@ class TermsBody(Body):
     distance_ids: Annotated[list[UUID], Field(max_length=30)] = []
     subsidy_kind: Subsidy = "none"
     subsidy_value: Annotated[int, Field(ge=0, le=1_000_000)] = 0
-    priority: Opinion = 0
-    quality: Opinion = 0
+    # Gone since 1.16.0. An old client may still send them.
+    priority: Ignored = 0
+    quality: Ignored = 0
     notes: Annotated[str, Field(max_length=2000)] = ""
     # Leave it out to keep the section. Empty gives the race to the whole team.
     section_id: UUID | None = None
@@ -46,6 +47,5 @@ def apply_terms(body: TermsBody, entry: TeamRace) -> None:
     entry.stage, entry.deadline = body.stage, body.deadline
     entry.distance_ids, entry.notes = body.distance_ids, body.notes
     entry.subsidy_kind, entry.subsidy_value = body.subsidy_kind, body.subsidy_value
-    entry.priority, entry.quality = body.priority, body.quality
     if "section_id" in body.model_fields_set:
         entry.section_id = body.section_id

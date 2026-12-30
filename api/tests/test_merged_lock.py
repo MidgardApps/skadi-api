@@ -24,8 +24,6 @@ def _entry(team_id: UUID, race_id: UUID) -> TeamRace:
         distance_ids=[],
         subsidy_kind="none",
         subsidy_value=0,
-        priority=0,
-        quality=0,
         notes="",
         created_at=START,
     )
