@@ -1,11 +1,12 @@
 """Write and deliver the mails about accounts and teams."""
 
-from datetime import datetime
+import re
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from skadi.auth.models import MailToken, User
+from skadi.auth.models import AuthSession, MailToken, User
 from skadi.catalog.models import Race
 from skadi.deps import Context
 from skadi.jobs.queue import enqueue
@@ -30,7 +31,7 @@ Alguém pediu uma nova palavra-passe para a tua conta. Para a escolheres, abre:
 {link}
 
 A ligação é válida durante 1 hora. Se não foste tu, ignora este e-mail.
-Isto não altera a frase secreta do teu cofre de dados pessoais. Ninguém a pode repor.
+Isto não altera a palavra-passe do teu cofre. Essa ninguém a pode repor.
 """
 _EXISTS = """Olá!
 
@@ -78,6 +79,9 @@ _EVENTS = {
         "A palavra-passe da tua conta foi alterada.",
     ),
 }
+_UNSAFE = re.compile(r"[^\w ()]+")
+_LONGEST_DEVICE = 40
+_NEW_DEVICE = "Alguém entrou na tua conta num dispositivo novo: {device}, em {day} às {time} (UTC)."
 
 
 _NOTICE = """Olá!
@@ -109,7 +113,12 @@ def _write(app: Context, db: Session, about: str, row_id: UUID) -> Mail | None:
     """Build the mail about one row."""
     if about in _EVENTS:
         return _event(app, db, about, row_id)
-    builders = {"invite": _invitation, "exists": _existing, "notice": _notice}
+    builders = {
+        "invite": _invitation,
+        "exists": _existing,
+        "notice": _notice,
+        "new_device": _new_device,
+    }
     return builders.get(about, _token)(app, db, row_id)
 
 
@@ -143,6 +152,20 @@ def _event(app: Context, db: Session, about: str, row_id: UUID) -> Mail | None:
     subject, text = _EVENTS[about]
     link = f"{app.settings.public_url}/entrar"
     return Mail(user.email, subject, _ACCOUNT.format(text=text, link=link))
+
+
+def _new_device(app: Context, db: Session, row_id: UUID) -> Mail | None:
+    """Build the mail about a sign-in. One that has ended already is not worth a mail."""
+    session = db.get(AuthSession, row_id)
+    user = db.get(User, session.user_id) if session else None
+    if session is None or user is None:
+        return None
+    at = session.created_at.astimezone(UTC)
+    # Whoever signed in chose this text, so it cannot bring an address into the mail.
+    device = _UNSAFE.sub(" ", session.device)[:_LONGEST_DEVICE].strip() or "sem nome"
+    text = _NEW_DEVICE.format(device=device, day=f"{at:%d/%m/%Y}", time=f"{at:%H:%M}")
+    link = f"{app.settings.public_url}/entrar"
+    return Mail(user.email, "Novo início de sessão", _ACCOUNT.format(text=text, link=link))
 
 
 def _invitation(app: Context, db: Session, row_id: UUID) -> Mail | None:

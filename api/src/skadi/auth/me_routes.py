@@ -39,6 +39,7 @@ def _me(user: User, session: AuthSession, app: App, db: Db) -> Me:
         alias_chosen=user.alias_chosen,
         teams=teams_of(db, user.id, has_rights(app.settings, session)),
         may_create_teams=may_create_teams(app.settings, user),
+        app_admin=user.app_admin,
         csrf_token=csrf_token(app.settings, session),
     )
 

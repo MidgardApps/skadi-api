@@ -12,7 +12,7 @@ from skadi.deps import App, Db
 from skadi.errors import ApiError
 from skadi.fields import Body
 from skadi.vault.audit import lock_athlete
-from skadi.vault.documents import Digest, FieldName, PublicKey, VaultBackup
+from skadi.vault.documents import Digest, FieldName, KemPublicKey, PublicKey, VaultBackup
 from skadi.vault.models import TeamKeyWrap, UserVault
 
 router = APIRouter(prefix="/api/v1/me/vault", tags=["vault"])
@@ -25,6 +25,8 @@ class VaultBody(Body):
     based_on: Annotated[int, Field(ge=0)]
     revision: Annotated[int, Field(ge=1)]
     public_key: PublicKey
+    # The key of protocol 2. A client that does not know it leaves the stored one alone.
+    kem_public_key: KemPublicKey | None = None
     checksum: Digest
     filled_fields: Annotated[list[FieldName], Field(max_length=13)]
     backup: VaultBackup | None = None
@@ -35,6 +37,7 @@ class VaultView(BaseModel):
 
     revision: int
     public_key: str
+    kem_public_key: str | None
     checksum: str
     filled_fields: list[str]
     backup: VaultBackup | None
@@ -46,6 +49,7 @@ def _view(row: UserVault) -> VaultView:
     return VaultView(
         revision=row.revision,
         public_key=row.public_key,
+        kem_public_key=row.kem_public_key,
         checksum=row.checksum,
         filled_fields=row.filled_fields,
         backup=VaultBackup.model_validate_json(row.backup) if row.backup else None,
@@ -69,6 +73,18 @@ def _check_backup(body: VaultBody, caller: Caller) -> None:
         raise ApiError(422, "invalid_vault", "Esta cópia do cofre não é válida.")
 
 
+def _change_keys(db: Db, row: UserVault, body: VaultBody) -> None:
+    """Store new public keys. Nobody can open what was sealed to the old ones."""
+    kem = body.kem_public_key
+    if row.public_key == body.public_key:
+        # A key of protocol 2 does not go away. Then team keys would go back to protocol 1.
+        kem = kem or row.kem_public_key
+    replaced = row.kem_public_key is not None and row.kem_public_key != kem
+    if row.public_key != body.public_key or replaced:
+        db.execute(delete(TeamKeyWrap).where(TeamKeyWrap.user_id == row.user_id))
+    row.public_key, row.kem_public_key = body.public_key, kem
+
+
 @router.put("")
 def put_vault(body: VaultBody, caller: Caller, app: App, db: Db) -> VaultView:
     """Store the state of the vault. A device with an old copy has to read first."""
@@ -81,10 +97,8 @@ def put_vault(body: VaultBody, caller: Caller, app: App, db: Db) -> VaultView:
     if row is None:
         row = UserVault(user_id=caller.user.id, public_key=body.public_key)
         db.add(row)
-    if row.public_key != body.public_key:
-        # Nobody can open what was sealed to the old key.
-        db.execute(delete(TeamKeyWrap).where(TeamKeyWrap.user_id == caller.user.id))
-    row.revision, row.public_key, row.checksum = body.revision, body.public_key, body.checksum
+    _change_keys(db, row, body)
+    row.revision, row.checksum = body.revision, body.checksum
     row.filled_fields = sorted(body.filled_fields)
     row.backup = body.backup.model_dump_json(exclude_none=True) if body.backup else None
     row.updated_at = app.now()

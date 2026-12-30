@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Request, Response
 
-from skadi.auth import accounts, challenges, factor
+from skadi.auth import accounts, challenges, devices, factor
 from skadi.auth.caller import Caller, clear_cookie, set_cookie
 from skadi.auth.refresh import rotate
 from skadi.auth.schemas import (
@@ -71,8 +71,7 @@ def login(body: Login, request: Request, response: Response, app: App, db: Db) -
         db.commit()
         return SignedIn(tokens=None, challenge=challenge)
     opened = open_session(app, db, user, body.client, body.device)
-    db.commit()
-    return _welcome(app, response, opened)
+    return _welcome(app, db, request, response, opened)
 
 
 @router.post("/login/code")
@@ -81,12 +80,13 @@ def login_code(body: LoginCode, request: Request, response: Response, app: App, 
     spend(app, db, LOGIN_IP, caller_address(request, app.settings))
     proved = challenges.answer(app, db, body.challenge, body.code)
     opened = open_session(app, db, proved.user, proved.client, proved.device, proved=True)
-    db.commit()
-    return _welcome(app, response, opened)
+    return _welcome(app, db, request, response, opened)
 
 
-def _welcome(app: App, response: Response, opened: Opened) -> SignedIn:
+def _welcome(app: App, db: Db, request: Request, response: Response, opened: Opened) -> SignedIn:
     """Give a browser its cookie, or a phone its tokens."""
+    devices.notice(app, db, request, response, opened.session)
+    db.commit()
     if opened.refresh is None:
         set_cookie(response, app.settings, opened.token)
     return SignedIn(tokens=_tokens(opened))

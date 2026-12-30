@@ -40,6 +40,8 @@ jobs:
             names: skadi.mailing.*
           - part: middleware
             names: skadi.flood.* skadi.middleware.* skadi.paging.*
+          - part: admin
+            names: skadi.admin.* skadi.llm.*
           - part: auth-accounts
             names: >-
               skadi.auth.accounts.x_c* skadi.auth.accounts.x_f* skadi.auth.accounts.x_r*
@@ -50,7 +52,9 @@ jobs:
               skadi.auth.console.* skadi.auth.hash_pool.* skadi.auth.labels.*
               skadi.auth.passwords.*
           - part: auth-sessions
-            names: skadi.auth.caller.* skadi.auth.refresh.* skadi.auth.sessions.*
+            names: >-
+              skadi.auth.caller.* skadi.auth.common.* skadi.auth.devices.* skadi.auth.refresh.*
+              skadi.auth.sessions.*
           - part: auth-routes
             names: >-
               skadi.auth.me_routes.* skadi.auth.password_routes.* skadi.auth.routes.*

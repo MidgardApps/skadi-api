@@ -51,6 +51,33 @@ class Result(Base):
     created_at: Mapped[datetime]
 
 
+class ResultPage(Base):
+    """A page that an athlete gave to read the own result from. Only the worker opens it."""
+
+    __tablename__ = "result_pages"
+    __table_args__ = (
+        CheckConstraint(
+            "state in ('waiting', 'found', 'not_found', 'refused', 'unreadable', 'unreachable')",
+            name="state",
+        ),
+        of_member(),
+    )
+
+    team_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    race_id: Mapped[UUID] = mapped_column(
+        ForeignKey("races.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    address: Mapped[str]
+    # The name to look for, when the athlete wrote one here. It goes once the page was read.
+    name: Mapped[str | None]
+    distance_name: Mapped[str]
+    distance_km: Mapped[float]
+    elevation_gain_m: Mapped[int | None]
+    state: Mapped[str]
+    asked_at: Mapped[datetime]
+
+
 class ResultRefusal(Base):
     """Somebody deleted the result of an athlete, so no list brings it back. Typing one works."""
 

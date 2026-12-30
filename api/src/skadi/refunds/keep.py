@@ -31,6 +31,9 @@ def put_document(
     """Store the document of a request in place of the one before."""
     if key is None or key.retired_at is not None or key.version != body.team_key_version:
         raise ApiError(409, "key_changed", "A chave da equipa mudou. Volta a enviar.")
+    if not body.sealed.fits(key.kem_public_key):
+        title = "Esta página é antiga. Atualiza-a e tenta outra vez."
+        raise ApiError(409, "old_protocol", title)
     lock_athlete(db, row.user_id)
     db.merge(
         RefundDocument(

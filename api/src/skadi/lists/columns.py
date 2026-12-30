@@ -32,7 +32,7 @@ class Columns:
         return []
 
     def _understand(self, listing: Listing, table: Table) -> ColumnRoles | None:
-        """Say what the columns hold: by their titles, or else by the model of the calendar."""
+        """Say what the columns hold: by their titles, or else by the model."""
         known = tuple(table.columns)
         if known not in self._roles:
             roles = roles_by_title(table.columns)
@@ -43,7 +43,7 @@ class Columns:
 
     def _ask(self, listing: Listing, table: Table) -> ColumnRoles | None:
         """Ask with masked columns only."""
-        if not 2 <= len(table.columns) <= MAX_COLUMNS:
+        if self._source.ask is None or not 2 <= len(table.columns) <= MAX_COLUMNS:
             return None
         question = LayoutQuestion(platform=host_of(listing.address), columns=masked(table))
         return self._source.ask(question)

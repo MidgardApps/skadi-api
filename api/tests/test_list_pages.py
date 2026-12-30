@@ -123,3 +123,12 @@ def test_without_the_setting_no_page_is_read(settings: Settings) -> None:
     """It is off until the operator turns it on."""
     with pytest.raises(PageRefused, match="off"):
         http_lists(settings).read(LIST)
+
+
+def test_with_the_setting_each_way_has_its_own_sites(settings: Settings) -> None:
+    """The worker chooses only from its list, and an athlete never opens a private address."""
+    lists = http_lists(settings.model_copy(update={"results_fetch": True}))
+    with pytest.raises(PageRefused, match="site"):
+        lists.read("https://example.org/x")
+    with pytest.raises(PageRefused, match="site"):
+        lists.read_given("https://stopandgo.net/x")

@@ -20,6 +20,16 @@
       "minLength": 87,
       "maxLength": 87
     },
+    "kem_ciphertext": {
+      "description": "Only in protocol 2: the ML-KEM-768 ciphertext.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "minLength": 1451,
+      "maxLength": 1451
+    },
     "iv": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]+$",

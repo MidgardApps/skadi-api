@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import DataError
 
 from skadi import __version__, health
+from skadi.admin import account_list, account_routes, invitation_list, state_routes
 from skadi.auth import factor_routes, hash_pool, me_routes, password_routes
 from skadi.auth import routes as auth
 from skadi.catalog import routes as races
@@ -21,12 +22,19 @@ from skadi.flood import RequestLimit
 from skadi.history import routes as history
 from skadi.league import routes as league
 from skadi.league import run_routes
+from skadi.llm import routes as model
 from skadi.middleware import BodyLimit, SecurityHeaders, Unhandled
 from skadi.notices import feed_routes, settings_routes
 from skadi.notices import routes as notices
 from skadi.refunds import own_routes as own_refunds
 from skadi.refunds import team_routes as team_refunds
-from skadi.results import layout_routes, match_routes, name_routes, statistics_routes
+from skadi.results import (
+    layout_routes,
+    match_routes,
+    name_routes,
+    page_routes,
+    statistics_routes,
+)
 from skadi.results import routes as results
 from skadi.scoring import routes as scoring
 from skadi.season import budget_routes, enrollment_routes, race_routes, signup_routes
@@ -80,6 +88,7 @@ _ROUTERS = (
     match_routes.router,
     layout_routes.router,
     name_routes.router,
+    page_routes.router,
     statistics_routes.router,
     league.router,
     run_routes.router,
@@ -92,6 +101,11 @@ _ROUTERS = (
     question_routes.router,
     team_routes.router,
     audit_routes.router,
+    account_list.router,
+    account_routes.router,
+    invitation_list.router,
+    state_routes.router,
+    model.router,
 )
 
 

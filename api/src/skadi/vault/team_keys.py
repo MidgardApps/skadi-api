@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from skadi.deps import Context
+from skadi.errors import ApiError
 from skadi.refunds.keep import drop_documents, end_refunds, refunds_of
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.audit import lock_athlete, record
@@ -20,6 +21,12 @@ def newest_key(db: Session, team_id: UUID) -> TeamKey | None:
         select(TeamKey).where(TeamKey.team_id == team_id).order_by(TeamKey.version.desc()).limit(1)
     )
     return row
+
+
+def old_protocol() -> ApiError:
+    """Build the reply for a document that is sealed with another protocol than the team key."""
+    title = "Esta página é antiga. Atualiza-a e tenta outra vez."
+    return ApiError(409, "old_protocol", title)
 
 
 def retire(app: Context, db: Session, team_id: UUID) -> None:

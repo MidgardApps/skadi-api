@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from skadi.auth.models import User
 from skadi.errors import ApiError
 from skadi.fields import Body
+from skadi.lists.lines import Line
 from skadi.results.models import Result
 
 Rank = Annotated[int, Field(ge=1, le=200_000)]
@@ -26,6 +27,19 @@ class Entry(Body):
     category_rank: Rank | None = None
     category: Annotated[str, Field(max_length=40)] = ""
     finishers: Rank | None = None
+
+
+def with_line(ran: Entry, line: Line) -> Entry:
+    """Add the row of a list to what somebody ran. A row that no result can have is an error."""
+    row = {
+        "outcome": line.outcome,
+        "seconds": line.seconds,
+        "overall_rank": line.rank,
+        "gender_rank": line.gender_rank,
+        "category_rank": line.category_rank,
+        "category": line.category,
+    }
+    return Entry.model_validate(ran.model_dump() | row)
 
 
 # A plain name of a public site. The server stores it and never opens it.

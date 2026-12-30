@@ -1,10 +1,14 @@
-# Skadi encryption protocol, version 1.2
+# Skadi encryption protocol, version 2
 
 This document is for people who write a client: web now, Android and iOS later. The server never
 needs any of it, because it never decrypts. [vectors/v1.json](vectors/v1.json) has known answers for
 every operation, and `schemas` describes every document. Version 1.1 adds [section 7](#7-trust-in-keys-since-11)
 and [vectors/v1.1.json](vectors/v1.1.json). Version 1.2 adds [section 8](#8-refund-since-12) and
 [vectors/v1.2.json](vectors/v1.2.json). Nothing of version 1 changed, so a client of 1.0 still works.
+
+**Version 2** adds [section 9](#9-protocol-2-two-secrets) and [vectors/v2.json](vectors/v2.json): a second key pair
+that a quantum computer cannot break as far as anybody knows. A team uses it from its next key on. A client
+of version 1 can then no longer share data with that team, and the server asks it to update.
 
 ## Goal and limits
 
@@ -18,6 +22,7 @@ for the admins of one team, for one race, for a short time.
 | Changes the expiry date or the list of fields | The envelope does not open |
 | Changes the amount of a refund, or moves its document to another one | The document does not open |
 | Removes or edits an audit entry | The chain breaks, and the athlete's copy shows it |
+| Keeps a copy of the database, and has a quantum computer in some years | Sees what protocol 1 sealed. Protocol 2 needs both secrets (section 9) |
 | Admin who keeps decrypted data | **Not prevented.** The log proves who fetched an envelope |
 | Operator who replaces a team key with their own | **Detected only by people.** Clients show a fingerprint and warn when it changes |
 | Operator who swaps the key of an admin before an athlete shares | Clients seal only to keys that a person compared (7.3) |
@@ -39,6 +44,8 @@ for the admins of one team, for one race, for a short time.
 - **Canonical JSON:** UTF-8, keys in ascending order of code points, no spaces, only the escapes that
   JSON requires. Values are strings, integers, `null`, arrays, or objects.
 - A client refuses a document with a `version` it does not know.
+- `KEM` is ML-KEM-768 (FIPS 203). A public key has 1184 bytes, a ciphertext 1088, a shared secret 32, and the
+  private key is its seed of 64 bytes (`d ‖ z`).
 
 ## 1. Vault
 
@@ -244,7 +251,7 @@ the list was always signed with one key. Vectors: `handover`.
 - A person who compares a fingerprint carelessly.
 - Who is in a team. The server decides it.
 - A rollback of a vault that a device never stored.
-- The sender of a wrap. Wraps do not carry the sender's signature, which a protocol 2 may add.
+- The sender of a wrap. Wraps do not carry the sender's signature, also in protocol 2.
 - A lost device that is still unlocked, until the team key rotates.
 - The clock of the device, which decides when an envelope has expired.
 - Metadata: who shared with whom, and when.
@@ -287,8 +294,86 @@ The plaintext has the form and the padding of an envelope (section 4), with thes
 - The log (section 6) has `shared`, `opened`, `revoked`, `rekeyed`, and `expired` for a document. The refund
   id is in `envelope_id`, and `fields` has the names above.
 
+## 9. Protocol 2: two secrets
+
+A quantum computer of the future could compute the private key of a P-256 public key, and somebody can store
+ciphertext today and wait for it. Protocol 2 seals with P-256 **and** ML-KEM-768. Whoever wants to read a message
+has to break both, so an error in the younger method costs nothing.
+
+### 9.1 Keys
+
+A user and a team each have two key pairs: `R` on P-256 as before, and `K` of the KEM. The server lists the
+second public key as `kem_public_key`. A key without it belongs to protocol 1.
+
+The content of a vault gets these members. `vault.json` keeps `version` 1.
+
+| Member | Content |
+|---|---|
+| `kem_seed`, `kem_public_key` | The KEM key pair of the user |
+| `people[].kem_public_key` | The KEM key that the person compared |
+
+- A client creates the KEM key of a vault the first time that somebody opens the vault, and keeps the P-256 key.
+- A `compared: true` of 7.3 covers exactly the keys that were compared. A new or changed KEM key needs a new
+  comparison with the fingerprints of 9.4.
+
+### 9.2 Sealing
+
+1. Create a new P-256 key pair `(e, E)` for this message only.
+2. `(s, C) = Encaps(K)`, with fresh randomness.
+3. `key = HKDF(s ‖ ECDH(e, R), salt = E ‖ R ‖ C ‖ K, info = context)`. Both secrets have 32 bytes, and `s` comes first.
+4. `ciphertext = GCM(key, plaintext)` with the same context as additional data.
+5. Send `E`, `C` as `kem_ciphertext`, `iv`, and `ciphertext`. Forget `e`, `s`, and `key`.
+
+ML-KEM gives no error for a wrong ciphertext. It gives another secret, and then `GCM` does not open.
+
+A document with `kem_ciphertext` is one of protocol 2, and one without it is one of protocol 1. The member
+`version` of [schemas/sealed.json](schemas/sealed.json) stays 1, because it names the form of the document in the API.
+Whoever removes or adds `kem_ciphertext` makes a document that does not open, because the contexts differ.
+
+### 9.3 Contexts and plaintexts
+
+| Message | First line of the context | Plaintext |
+|---|---|---|
+| Team key | `skadi/team-key/2` | Seed of the KEM key, 64 bytes, then the P-256 private key as PKCS #8 |
+| Envelope | `skadi/envelope/2` | As in section 4 |
+| Refund | `skadi/refund/2` | As in section 8 |
+
+The other lines of each context are the same as in protocol 1. After opening a team key, a client runs the check
+of 7.2 and also derives the KEM public key from the seed. It has to equal the one that the server lists.
+
+### 9.4 Fingerprints
+
+The first 10 bytes of `SHA-256(kind ‖ "\n" ‖ id ‖ "\n" ‖ R ‖ K)` in base32, shown as four groups of four. The kind is
+`skadi/team-public/2` with the team id, or `skadi/user-public/2` with the user id. It covers both keys, so nobody can
+swap one of them without a sign.
+
+### 9.5 From protocol 1 to protocol 2
+
+1. Each admin opens the own vault once, which adds the KEM key.
+2. The admins compare their fingerprints again.
+3. One admin creates the next team key ("Trocar a chave") with `kem_public_key`, sealed for every compared admin.
+4. Open envelopes of the old key are deleted and asked for again, as with every new key.
+
+The server refuses these, so nobody can weaken a team later:
+
+| Request | Code |
+|---|---|
+| A document whose protocol is not the one of the team key | `old_protocol` |
+| A next team key of protocol 1 after one of protocol 2 | `old_protocol` |
+| A copy of a team key of protocol 2 for an admin whose vault has no KEM key | `vault_too_old` |
+
+A client never seals to a team with protocol 1 when it has recorded a protocol 2 fingerprint for that team.
+
+### 9.6 What stays as it was
+
+- The vault itself. AES-256 and Argon2id have no known weakness against a quantum computer.
+- The signatures of the log (section 6). A signature that is forged in some years cannot change the copy that
+  an athlete already has.
+- Whatever protocol 1 sealed before. Somebody who stored it can still wait.
+
 ## Change rules
 
 A new format gets a new number in its context and a new vector file. Old vectors never change. Version 1.1
 adds rules and `v1.1.json`, and no format, so `v1.json` stays as it is. Version 1.2 adds a document with
-a context of its own, and `v1.2.json`.
+a context of its own, and `v1.2.json`. Version 2 adds new contexts, one optional member of a sealed message, and
+`v2.json`. A client of version 2 still opens every message of version 1.

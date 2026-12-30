@@ -1,4 +1,8 @@
-"""Download public pages of results, from a short list of sites and with respect for their rules."""
+"""Download public pages of results, slowly and with respect for the rules of each site.
+
+The worker looks on its own only at a short list of sites. Another address comes from an athlete,
+who wants the own result from that one page.
+"""
 
 import threading
 import time
@@ -9,10 +13,25 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from skadi import __version__
+from skadi.lists.addresses import PublicOnly
 
 # Read on 2026-12-28: their robots.txt and their terms allow it, and their pages have the rows.
 # stopandgo.net and acorrer.pt forbid it. lap2go.com loads its rows with a script.
 ALLOWED_HOSTS = frozenset({"recordepessoal.pt", "trilhoperdido.com", "xistarca.pt"})
+# Their terms or their robots.txt forbid it, so an athlete types the result.
+_CLOSED_HOSTS = frozenset(
+    {
+        "aaram.pt",
+        "acorrer.pt",
+        "ahotu.com",
+        "cronosport.pt",
+        "racefinder.pt",
+        "running.life",
+        "stopandgo.net",
+        "stopandgo.pro",
+        "worldsmarathons.com",
+    }
+)
 _AGENT = f"skadi/{__version__} (+https://github.com/MidgardApps/skadi-api)"
 _MAX_BYTES = 4 * 1024 * 1024
 _MAX_REDIRECTS = 3
@@ -32,20 +51,33 @@ class PageRefused(Exception):
         self.final = final
 
 
-def is_allowed(address: str) -> bool:
-    """Tell whether an address is on a site that may be read, without a login or a port."""
+def _host_of(address: str) -> str:
+    """Return the host of a plain web address, or nothing for one with a login or a port."""
     try:
         parts = urlsplit(address)
         plain = parts.port is None and parts.username is None
     except ValueError:
-        return False
-    host = (parts.hostname or "").removeprefix("www.")
-    return plain and parts.scheme in {"http", "https"} and host in ALLOWED_HOSTS
+        return ""
+    if not plain or parts.scheme not in {"http", "https"}:
+        return ""
+    return (parts.hostname or "").rstrip(".")
 
 
-def _secure(address: str) -> str:
+def is_allowed(address: str) -> bool:
+    """Tell whether an address is on a site that may be read without being asked."""
+    return _host_of(address).removeprefix("www.") in ALLOWED_HOSTS
+
+
+def is_open(address: str) -> bool:
+    """Tell whether a page may be read for the athlete who gave it."""
+    labels = _host_of(address).split(".")
+    parents = {".".join(labels[start:]) for start in range(len(labels))}
+    return len(labels) > 1 and not parents & _CLOSED_HOSTS
+
+
+def _secure(address: str, may_read: Callable[[str], bool]) -> str:
     """Refuse other sites, and always use HTTPS, so the certificate proves the site."""
-    if not is_allowed(address):
+    if not may_read(address):
         raise PageRefused("site", final=True)
     return urlsplit(address)._replace(scheme="https", fragment="").geturl()
 
@@ -58,26 +90,30 @@ class Pages:
         client: httpx.Client,
         pause: float = _PAUSE_SECONDS,
         clock: Callable[[], float] = time.monotonic,
+        may_read: Callable[[str], bool] = is_allowed,
     ) -> None:
         """Keep the client. The rules of each site are read once a day."""
         self._client = client
+        self._may_read = may_read
         self._pause = pause
         self._clock = clock
         self._rules: dict[str, tuple[float, RobotFileParser]] = {}
         self._turn = threading.Lock()
 
     def read(self, address: str) -> str:
-        """Return the text of a page. Each redirect has to stay on an allowed site."""
+        """Return the text of a page. Each redirect has to lead to a page that may be read."""
         for _ in range(_MAX_REDIRECTS + 1):
-            address = _secure(address)
+            address = _secure(address, self._may_read)
             if not self._rules_of(address).can_fetch(_AGENT, address):
                 raise PageRefused("robots", final=True)
             reply, body = self._get(address)
             if not reply.is_redirect:
                 if reply.status_code != httpx.codes.OK:
                     raise PageRefused(str(reply.status_code))
+                if "1" in reply.headers.get_list("tdm-reservation", split_commas=True):
+                    raise PageRefused("reserved", final=True)
                 return body.decode(reply.charset_encoding or "utf-8", errors="replace")
-            address = urljoin(address, reply.headers.get("location", ""))
+            address = urljoin(address, "".join(reply.headers.get_list("location")))
         raise PageRefused("redirects", final=True)
 
     def _rules_of(self, address: str) -> RobotFileParser:
@@ -111,9 +147,12 @@ class Pages:
         return reply, bytes(body)
 
 
-def http_pages() -> ReadPage:
+def http_pages(may_read: Callable[[str], bool]) -> ReadPage:
     """Build the reader of public pages."""
     client = httpx.Client(
-        timeout=httpx.Timeout(20, connect=5), headers={"user-agent": _AGENT}, follow_redirects=False
+        transport=PublicOnly(),
+        timeout=httpx.Timeout(20, connect=5),
+        headers={"user-agent": _AGENT},
+        follow_redirects=False,
     )
-    return Pages(client).read
+    return Pages(client, may_read=may_read).read

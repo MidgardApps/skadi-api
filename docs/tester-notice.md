@@ -25,7 +25,16 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 >
 > **O que não conseguimos ler:** os dados do teu cofre (nome completo, documento, data de nascimento, contactos
 > e o resto). São cifrados no teu dispositivo. Só os administradores da equipa os abrem, para a prova que tu
-> escolheres e até ao prazo que vês. Se perderes a frase do cofre, ninguém a recupera.
+> escolheres e até ao prazo que vês. O cofre tem uma palavra-passe só dele,
+> diferente da palavra-passe da conta. Se a perderes, ninguém a recupera.
+>
+> **Se procurarmos o teu resultado:** só o fazemos se nos deres o nome que aparece nas classificações, ou a página
+> do teu resultado. Lemos a lista, guardamos só a tua linha, e tu confirmas. Se a lista tiver colunas que não
+> conhecemos, um serviço de inteligência artificial diz-nos o que é cada coluna. Recebe os títulos das colunas e
+> letras trocadas ("Aaaa Aaaaa"), nunca nomes nem tempos.
+>
+> **Se entrares num dispositivo novo:** recebes um e-mail, para saberes que foste tu. Um cookie serve só para
+> reconhecer os dispositivos que já usaste.
 >
 > **Se pedires um reembolso:** vemos a prova, o valor e o estado do pedido. O titular, o IBAN e o recibo são
 > cifrados no teu dispositivo e só os administradores da equipa os abrem. São apagados 30 dias depois de o
@@ -34,7 +43,7 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 > **Por onde passam:** o endereço da aplicação usa a Cloudflare, que vê o tráfego normal, incluindo a
 > palavra-passe quando entras. Usa uma palavra-passe só para a Skadi.
 >
-> **Durante quanto tempo:** até apagares a conta, em "Conta". As cópias de segurança são cifradas e apagadas ao
+> **Durante quanto tempo:** até apagares a conta, em "Perfil". As cópias de segurança são cifradas e apagadas ao
 > fim de 35 dias.
 >
 > Dúvidas, ou queres sair? Responde a esta mensagem.

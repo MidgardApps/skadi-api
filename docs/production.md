@@ -59,7 +59,14 @@ this page. The local gate calls it.
    docker compose -f docker-compose.prod.yml exec api python -m skadi.auth.console invite ana@example.org
    ```
 
-7. Set up the [off-site backup](#backup) and the [alarm](#learn-about-an-attack) before the first other person joins.
+7. Turn on a second factor in the app, then make yourself an app admin. "Administração" in the menu shows accounts,
+   invitations, the language model, and the state of the service:
+
+   ```sh
+   docker compose -f docker-compose.prod.yml exec api python -m skadi.auth.console make-admin ana@example.org
+   ```
+
+8. Set up the [off-site backup](#backup) and the [alarm](#learn-about-an-attack) before the first other person joins.
 
 ## On a machine in a separate network (DMZ)
 
@@ -94,7 +101,7 @@ monitoring service.
 ## Testers
 
 - **Admins:** an admin of a team or a section needs a second factor, a code of an authenticator app. Until then the
-  account has the rights of an athlete, and the app says so and links to "Conta". This holds for the first
+  account has the rights of an athlete, and the app says so and links to "Perfil". This holds for the first
   account too. `ADMIN_SECOND_FACTOR=false` in `.env` turns the rule off, for example while a lost factor is
   replaced.
 - **Add:** invite the address from the team page. For somebody without a team, use the command above. Send them
@@ -105,8 +112,20 @@ monitoring service.
 - **Lost phone:** a recovery code replaces the code of the app once. Without one, talk to the person by a way that is
   not their mail, then run `... skadi.auth.console reset-factor ana@example.org`. It removes the second factor and
   ends every session.
-- **Remove:** take the person out of the team, then run `... skadi.auth.console disable ana@example.org`. It ends
-  every session. `enable` undoes it. A person deletes the own account and its data in the app.
+- **Remove:** take the person out of the team, then block the account in "Administração", or run
+  `... skadi.auth.console disable ana@example.org`. It ends every session. `enable` undoes it. A person deletes the own account and its data in the app.
+
+## Results and the language model
+
+Both are off after a new installation.
+
+1. Put `RESULTS_FETCH=true` in `.env` and run the `up` command again. The worker then reads public lists after a race,
+   and the page that an athlete gives.
+2. In "Administração", "Modelos", choose a cheap model, type in its key, and set a limit such as 10 calls in a day.
+   "Testar" asks one small question. Set a limit of money at the provider too. The key belongs only in this form,
+   never in a file, a chat, or an issue.
+
+Without a model, lists with known column titles still work.
 
 ## Upgrade and rollback
 
@@ -115,6 +134,10 @@ monitoring service.
 3. Run the `up` command of step 4. The `migrate` container updates the database first.
 
 A release before 1.12.0 lets everybody with an account create a team.
+
+**After the upgrade to 1.14.0:** each admin opens the own vault once, the admins compare their fingerprints again, and one
+of them creates a new team key. From then on the team uses [protocol 2](../protocol/README.md#9-protocol-2-two-secrets).
+Athletes who shared data are asked again. The mail server has to support TLS 1.3.
 
 To go back, stop the stack, put the old `release.env` in place, and restore the backup from before the upgrade
 ([restore](#restore)). An older release cannot read a newer database.

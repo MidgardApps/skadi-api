@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0] - 2026-12-30
+
+### Added
+
+- **App admins.** `/admin` lists accounts, blocks and unblocks them, sends a password link, says who may create a team,
+  shows the invitations of every team with their state, the jobs of the service, and what each app admin did.
+  `skadi.auth.console make-admin` gives the role, `Me.app_admin` shows it, and it needs a second factor. An app admin
+  reads nothing of a team, and everybody else gets 404.
+- **Own language model.** `/admin/model` chooses the provider, the model, its key, and a limit of calls in a day.
+  Skadi no longer asks sports-scraper what the columns of a list hold. Without a choice, nothing goes to a model.
+- `POST /teams/{team_id}/results/layouts` says whether the columns of an uploaded list are known, or still asked.
+- **Result from an address:** `PUT /teams/{team_id}/races/{race_id}/results/me/page` lets an athlete give the page with
+  the own result. The worker reads that page only, on public addresses only, and the athlete confirms the row.
+- **[Protocol 2](protocol/README.md#9-protocol-2-two-secrets):** ML-KEM-768 next to P-256 for team keys, envelopes, and
+  refunds. A team uses it from its next key on, and can then not go back.
+- A mail when somebody signs in on a browser that the account does not know.
+
+### Changed
+
+- A new password that many people use is refused with 422 and the code `common_password`.
+- Mail goes out over TLS 1.3 only.
+- Both Compose files start skadi-web 1.11.0, with the new menus, icons, date fields, and league.
+
+### Deprecated
+
+- `POST /teams/{team_id}/results/layout`. It answers only for a list that is already known. Use `/results/layouts`.
+
 ## [1.13.0] - 2026-12-30
 
 ### Added

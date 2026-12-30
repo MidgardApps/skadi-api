@@ -29,7 +29,7 @@ This stack is for your own computer. To run Skadi for other people, follow
 |---|---|---|
 | `POSTGRES_PASSWORD` | Database password | required |
 | `SESSION_SECRET` | Keys the token digests. A new value signs everybody out | required |
-| `AUDIT_SECRET` | Derives the keys of the audit logs, the browser pushes, and the second factors. Change it only as described below | required |
+| `AUDIT_SECRET` | Derives the keys of the audit logs, the browser pushes, the second factors, and the key of the language model. Change it only as described below | required |
 | `AUDIT_SECRET_PREVIOUS` | The old value, for one day after a change of `AUDIT_SECRET` | empty |
 | `SCRAPER_API_BASE_URL` | Address of sports-scraper, without `/api/v1` | required |
 | `SCRAPER_API_TOKEN` | Token of this service, which sports-scraper 2.0.0 and later ask for | empty |
@@ -43,7 +43,7 @@ This stack is for your own computer. To run Skadi for other people, follow
 | `PASSWORD_HASH_SLOTS` | Password hashes that may run at once, 64 MiB each. Without a value: a quarter of the memory, at most one per processor, 1 to 16 | derived |
 | `PASSWORD_HASH_WAIT_SECONDS` | How long a request waits for a slot before `503 busy` | `2` |
 | `CATALOG_SYNC` | With `false`, the scheduler does not read the calendar | `true` |
-| `RESULTS_FETCH` | With `true`, the worker reads public result lists after a race, as described below | `false` |
+| `RESULTS_FETCH` | With `true`, the worker reads public result lists after a race, and the page that an athlete gives, as described below | `false` |
 | `MAIL_FROM` | Sender of every mail | `Skadi <skadi@localhost>` |
 | `REGISTRATION_OPEN` | With `false`, only an invited address can create an account, and only an allowed account a team | `true` |
 | `ADMIN_SECOND_FACTOR` | With `true`, an admin of a team or a section needs a second factor for what only an admin may do | `false` |
@@ -58,8 +58,9 @@ athletes who signed up. Somebody without a name is never looked for.
 
 - **What is kept:** the rows of those athletes. The list names everybody who ran, so it stays in memory and is neither stored nor logged.
 - **Which sites:** recordepessoal.pt, trilhoperdido.com, and xistarca.pt. Their `robots.txt` and terms allowed it on 2026-12-28, and each request follows the current `robots.txt`. The worker waits 2 seconds between requests and reads at most 40 pages of a race. Read the terms again before you add a site to `ALLOWED_HOSTS` in `lists/pages.py`.
-- **Unknown lists:** known column titles need no help. For others, sports-scraper 2.1.0 asks a language model which column holds what. It gets the titles and masked values, such as `Aaaa Aaaaa` for a name and `9:99:99` for a time.
+- **Unknown lists:** known column titles need no help. For others, the worker asks the language model that an app admin chose which column holds what. It gets the titles and masked values, such as `Aaaa Aaaaa` for a name and `9:99:99` for a time. The answer is checked against these values and stored, so the next list of this kind needs no model.
 - **Checks:** most rows must be readable, and rank and time must agree. If not, nothing is stored, and the admins get a notice to import the file by hand. A match that is not certain waits for the athlete.
+- **A page that the athlete gives** (`PUT /teams/{team_id}/races/{race_id}/results/me/page`): the worker opens this address and nothing else, over HTTPS. It refuses a private address, also after a redirect, and a site whose rules forbid reading. It keeps only the row of this athlete, who has to confirm it.
 
 ### Who may do what in a team
 
@@ -72,6 +73,24 @@ athletes who signed up. Somebody without a name is never looked for.
 
 The owner is an admin of the team who can also pass it on, delete it, and take the rights of another admin away.
 `tests/test_roles.py` calls every route in each of these roles.
+
+### App admins
+
+An app admin looks after the service, not after a team. `python -m skadi.auth.console make-admin ana@example.org`
+gives the role to an account, and `remove-admin` takes it away.
+
+- **May:** find accounts, block and unblock them, send a password link to their owner, say who may create a team, see all invitations and their state, choose the language model, and see whether the jobs run.
+- **May not:** see the races, votes, results, or personal data of a team. For a team, an app admin is a stranger and gets 404. `tests/test_admin_access.py` calls every team route as one.
+- **Protected by:** a second factor always, and the password with a code for each change. Another app admin and a second factor are changed on the server only, so a stolen session takes over no account.
+- **Written down:** `GET /admin/actions` says who did what to which account.
+
+### Language model
+
+An app admin chooses the provider, the model, the key, and the most calls in a day (`/admin/model`). Only the worker
+calls it, because the API has no way to the internet. The key is encrypted with a key derived from `AUDIT_SECRET`, goes
+only to its provider, and is never shown again. `tests/test_model_eval.py` is the evaluation set of the question
+(APP-LLM-001). The name of the model is used as typed, so choose one with a fixed version. The use follows the terms
+of the provider's API: Google (Gemini API), Anthropic (Commercial Terms), or OpenAI (Services Agreement).
 
 ### League of a team
 
@@ -107,6 +126,8 @@ An account can ask for a code of an authenticator app after the password (RFC 62
 - **Sign in:** with a second factor, `POST /auth/login` opens no session. It answers with a `challenge` for 5 minutes, and `POST /auth/login/code` takes it with a code.
 - **Guessing:** 5 codes for a challenge, and 10 in an hour for an account.
 - **Lost phone:** each of ten recovery codes works once in place of a code. Without one, the operator runs `python -m skadi.auth.console reset-factor ana@example.org` after talking to the person.
+- **New browser:** a sign-in from a browser that the account does not know sends a mail. A cookie recognises the browser and is of no use for signing in.
+- **Weak passwords:** a new password from a list of common ones is refused (`auth/common_passwords.bin`, hashes only).
 - **Forgotten password:** the link in the mail sets a new password, and the sign-in still asks for the code.
 - **Admins:** with `ADMIN_SECOND_FACTOR=true`, an admin without a second factor gets the rights of an athlete. `teams/access.py` decides this in one place.
 - **Stored:** the key of the app is encrypted with a key derived from `AUDIT_SECRET`, and a recovery code only as a digest. When `AUDIT_SECRET` is lost, the recovery codes still work.
@@ -115,7 +136,7 @@ An account can ask for a code of an authenticator app after the password (RFC 62
 
 1. Put the old value in `AUDIT_SECRET_PREVIOUS` and a new one in `AUDIT_SECRET`, and start all services again.
 2. Within an hour the worker signs the new key with the old one for every log (protocol 7.8), and encrypts the keys
-   of the second factors again.
+   of the second factors and of the language model again.
 3. After a day, remove `AUDIT_SECRET_PREVIOUS`.
 
 A web app that does not know this handover tells every athlete that the log was changed. Each browser has

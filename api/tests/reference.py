@@ -1,4 +1,4 @@
-"""Reference implementation of `protocol/README.md`, versions 1 and 1.1.
+"""Reference implementation of `protocol/README.md`, versions 1 and 2.
 
 It lives with the tests on purpose. The service must not contain code that decrypts.
 """
@@ -14,7 +14,7 @@ from datetime import datetime
 from argon2.low_level import Type, hash_secret_raw
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, utils
+from cryptography.hazmat.primitives.asymmetric import ec, mlkem, utils
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
@@ -207,3 +207,66 @@ def endorsed(old: bytes, from_sequence: int, new_public: bytes, signature: bytes
     except InvalidSignature:
         return False
     return True
+
+
+@dataclass(frozen=True)
+class Hybrid:
+    """A receiver of protocol 2: one key pair of each kind."""
+
+    curve: ec.EllipticCurvePrivateKey
+    lattice: mlkem.MLKEM768PrivateKey
+
+    def public(self) -> tuple[bytes, bytes]:
+        """Return both public keys."""
+        return public_bytes(self.curve), self.lattice.public_key().public_bytes_raw()
+
+
+@dataclass(frozen=True)
+class SealedTwice(Sealed):
+    """A message of protocol 2, which needs both secrets."""
+
+    kem_ciphertext: bytes
+
+
+def lattice_key(seed: bytes) -> mlkem.MLKEM768PrivateKey:
+    """Build the ML-KEM-768 key of a seed of 64 bytes."""
+    return mlkem.MLKEM768PrivateKey.from_seed_bytes(seed)
+
+
+def _both(kem: bytes, curve: bytes, parts: tuple[bytes, ...], bound: bytes) -> bytes:
+    """Mix the two secrets into one key that also depends on every public value."""
+    return hkdf(kem + curve, b"".join(parts), bound)
+
+
+def seal_twice(
+    receiver: tuple[bytes, bytes],
+    plaintext: bytes,
+    bound: bytes,
+    own: ec.EllipticCurvePrivateKey,
+    nonce: bytes,
+    capsule: tuple[bytes, bytes] | None = None,
+) -> SealedTwice:
+    """Seal with protocol 2. A vector gives the shared secret and the ciphertext of the KEM."""
+    point, lattice = receiver
+    public = mlkem.MLKEM768PublicKey.from_public_bytes(lattice)
+    secret, kem = capsule or public.encapsulate()
+    ephemeral = public_bytes(own)
+    parts = (ephemeral, point, kem, lattice)
+    key = _both(secret, _shared(own, point), parts, bound)
+    return SealedTwice(ephemeral, nonce, encrypt(key, nonce, plaintext, bound), kem)
+
+
+def unseal_twice(receiver: Hybrid, message: SealedTwice, bound: bytes) -> bytes:
+    """Open a message of protocol 2."""
+    point, lattice = receiver.public()
+    secret = receiver.lattice.decapsulate(message.kem_ciphertext)
+    curve = _shared(receiver.curve, message.ephemeral_key)
+    parts = (message.ephemeral_key, point, message.kem_ciphertext, lattice)
+    return decrypt(_both(secret, curve, parts, bound), message.nonce, message.ciphertext, bound)
+
+
+def fingerprint_twice(kind: str, owner: str, public: tuple[bytes, bytes]) -> str:
+    """Return the text people compare for a `team` or a `user` with two keys."""
+    head = context(f"skadi/{kind}-public/2", owner, "")
+    text = base64.b32encode(hashlib.sha256(head + b"".join(public)).digest()[:10]).decode()
+    return " ".join(text[start : start + 4] for start in range(0, 16, 4))
