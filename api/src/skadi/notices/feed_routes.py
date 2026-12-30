@@ -12,7 +12,7 @@ from skadi.errors import not_found
 from skadi.notices.ics import Appointment, calendar
 from skadi.notices.models import CalendarFeed
 from skadi.season.models import Enrollment, TeamRace
-from skadi.teams.models import Membership
+from skadi.teams.models import Membership, SectionMember
 from skadi.tokens import read_link_token
 
 router = APIRouter(prefix="/api/v1/calendar", tags=["notices"])
@@ -26,23 +26,35 @@ def _races(app: App, db: Db, user_id: UUID) -> list[Appointment]:
         .join(Membership, Membership.team_id == TeamRace.team_id)
         .outerjoin(
             Enrollment,
-            (Enrollment.team_race_id == TeamRace.id) & (Enrollment.user_id == user_id),
+            (Enrollment.team_race_id == TeamRace.id)
+            & (Enrollment.user_id == user_id)
+            & (Enrollment.status != "cancelled"),
         )
         .where(Membership.user_id == user_id, TeamRace.stage == "selected")
         .order_by(Race.start_date)
-    )
+    ).all()
+    inside = select(SectionMember.section_id).where(SectionMember.user_id == user_id)
+    sections = {None, *db.scalars(inside)}
+    going = {(entry.team_id, race.id) for entry, race, own in rows if own is not None}
     found = []
     for entry, race, own in rows:
-        facts = race.facts
-        link = f"{app.settings.public_url}/equipas/{entry.team_id}/provas/{race.id}"
-        goes = own is not None and own.status != "cancelled"
-        title = facts.name if goes else f"Prazo: {facts.name}"
-        start = race.start_date if goes else entry.deadline
-        if start is not None:
-            uid = f"{entry.id}-{'race' if goes else 'deadline'}"
-            place = facts.municipality
-            found.append(Appointment(uid, title, place, link, start, race.updated_at))
+        # The deadline of another section, or of a race that is decided, is only noise.
+        open_to = entry.section_id in sections and (entry.team_id, race.id) not in going
+        if own is not None or open_to:
+            found += _appointment(app, entry, race, own is not None)
     return found
+
+
+def _appointment(app: App, entry: TeamRace, race: Race, goes: bool) -> list[Appointment]:
+    """Return the race of somebody who goes, or else the deadline, if there is one."""
+    facts = race.facts
+    start = race.start_date if goes else entry.deadline
+    if start is None:
+        return []
+    title = facts.name if goes else f"Prazo: {facts.name}"
+    link = f"{app.settings.public_url}/equipas/{entry.team_id}/provas/{race.id}"
+    uid = f"{entry.id}-{'race' if goes else 'deadline'}"
+    return [Appointment(uid, title, facts.municipality, link, start, race.updated_at)]
 
 
 _ICS: dict[int | str, dict[str, Any]] = {

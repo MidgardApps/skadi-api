@@ -20,7 +20,7 @@ from skadi.notices.notify import notify
 from skadi.results.entry import Entry, with_line
 from skadi.results.models import Result, ResultName, ResultPage, ResultRefusal
 from skadi.results.store import store_entry
-from skadi.season.models import Enrollment, TeamRace
+from skadi.season.queries import enrollment_of
 
 _KEEP = timedelta(days=14)
 # The worker gave up, or it is not running.
@@ -52,14 +52,9 @@ def result_of(db: Session, team_id: UUID, race_id: UUID, user_id: UUID) -> Resul
 
 def _wanted(db: Session, page: ResultPage) -> Wanted:
     """Say who to look for: the name of the request, or the names of the profile, and the bib."""
-    bib = db.scalar(
-        select(Enrollment.bib)
-        .join(TeamRace, TeamRace.id == Enrollment.team_race_id)
-        .where(TeamRace.team_id == page.team_id, TeamRace.race_id == page.race_id)
-        .where(Enrollment.user_id == page.user_id)
-    )
+    row = enrollment_of(db, page.team_id, page.race_id, page.user_id)
     names = (page.name,) if page.name else names_of(db, page.user_id)
-    return Wanted(page.team_id, page.user_id, names, bib or "")
+    return Wanted(page.team_id, page.user_id, names, (row.bib if row else None) or "")
 
 
 def _finish(app: Context, db: Session, page: ResultPage, state: str, line: Line | None) -> None:

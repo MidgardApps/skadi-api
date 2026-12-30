@@ -13,7 +13,7 @@ from skadi.refunds.documents import DocumentBody, RefundBody
 from skadi.refunds.keep import OPEN, drop_documents, put_document
 from skadi.refunds.models import Refund
 from skadi.refunds.views import RefundView, refund_views
-from skadi.season.queries import get_entry, own_enrollment
+from skadi.season.queries import check_in_season, enrollment_of
 from skadi.teams.access import Access, get_member
 from skadi.teams.queries import lock_team, members_with
 from skadi.vault.team_keys import newest_key
@@ -32,8 +32,8 @@ def own_refunds(caller: Caller, db: Db) -> list[RefundView]:
 
 def _check(db: Db, access: Access, body: RefundBody) -> None:
     """Refuse a request that the team has nothing to pay for, or has already."""
-    entry, _ = get_entry(db, access.team.id, body.race_id)
-    row = own_enrollment(db, entry, access.user.id)
+    check_in_season(db, access.team.id, body.race_id)
+    row = enrollment_of(db, access.team.id, body.race_id, access.user.id)
     if row is None or row.status not in _RUNS or row.payment not in _OWED:
         raise ApiError(
             409, "nothing_to_refund", "Só podes pedir o reembolso de uma inscrição que pagaste."

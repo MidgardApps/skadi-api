@@ -56,6 +56,8 @@ def _target(db: Db, caller: Caller, body: EnvelopeBody) -> tuple[Enrollment, Tea
         )
         .where(TeamRace.team_id == body.team_id, TeamRace.race_id == body.race_id)
         .where(Enrollment.user_id == caller.user.id)
+        .order_by(Enrollment.status == "cancelled")
+        .limit(1)
     ).one_or_none()
     if found is None or body.athlete_id != caller.user.id:
         raise not_found()

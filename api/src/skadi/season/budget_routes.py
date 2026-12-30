@@ -23,6 +23,8 @@ class Total(BaseModel):
 
     id: UUID
     name: str
+    # Of a race that belongs to a section.
+    section_id: UUID | None = None
     enrollments: int
     total_cents: int
     team_cents: int
@@ -38,11 +40,12 @@ class Budget(BaseModel):
     athletes: list[Total]
 
 
-def _total(ident: UUID, name: str, rows: list[Enrollment]) -> Total:
+def _total(ident: UUID, name: str, rows: list[Enrollment], section_id: UUID | None = None) -> Total:
     """Add up some enrollments."""
     return Total(
         id=ident,
         name=name,
+        section_id=section_id,
         enrollments=len(rows),
         total_cents=sum(price_of(row) for row in rows),
         team_cents=sum(row.team_share_cents for row in rows),
@@ -71,7 +74,7 @@ def budget(
             athletes[user.id] = user
     return Budget(
         races=[
-            _total(race.id, race.facts.name, by_race[entry.id])
+            _total(race.id, race.facts.name, by_race[entry.id], entry.section_id)
             for entry, race in races
             if entry.id in by_race
         ],

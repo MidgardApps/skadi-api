@@ -31,6 +31,12 @@ class TermsBody(Body):
     section_id: UUID | None = None
 
 
+class NewEntry(TermsBody):
+    """A race for the season, with its terms."""
+
+    race_id: UUID
+
+
 def check_terms(body: TermsBody, race: Race) -> None:
     """Refuse terms that make no sense for the race."""
     if any(race.facts.distance(ident) is None for ident in body.distance_ids):

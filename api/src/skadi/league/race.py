@@ -7,9 +7,10 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from skadi.catalog.facts import Facts
+from skadi.catalog.models import Race
 from skadi.errors import ApiError
 from skadi.league.measures import RaceRunBody, Surface
-from skadi.season.queries import get_entry, own_enrollment
+from skadi.season.queries import check_in_season, enrollment_of
 
 # Watches and courses differ, more so under trees and between mountains.
 _SHARE, _METRES = 0.2, 1000
@@ -47,11 +48,11 @@ def check_race(
     db: Session, team_id: UUID, race_id: UUID, user_id: UUID, body: RaceRunBody
 ) -> tuple[Surface, int | None]:
     """Return the surface and the official length of a race that somebody ran."""
-    entry, race = get_entry(db, team_id, race_id)
-    own = own_enrollment(db, entry, user_id)
+    check_in_season(db, team_id, race_id)
+    own = enrollment_of(db, team_id, race_id, user_id)
     if own is None or own.status not in {"enrolled", "confirmed"}:
         raise ApiError(409, "not_enrolled", "Só podes juntar o mapa de uma prova com inscrição.")
-    facts = race.facts
+    facts = db.get_one(Race, race_id).facts
     found = facts.distance(own.distance_id) if own.distance_id else None
     course_m = round(found.distance_km * 1000) if found else None
     if not _fits(body, facts, course_m):

@@ -1,4 +1,4 @@
-"""What two entries of one team for the same race become when the races merge."""
+"""Turn two entries of a team for one race into one."""
 
 from datetime import datetime
 from uuid import UUID
@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 
 from skadi.catalog.merge_twins import Twins
 from skadi.deps import Context
+from skadi.season.choice import STAGE
 from skadi.season.models import Enrollment, TeamRace
 from skadi.social.models import Trip
 from skadi.vault.drops import close
 
-_STAGE = {"dropped": 0, "candidate": 1, "selected": 2}
 _STATUS = {"cancelled": 0, "interested": 1, "approved": 2, "enrolled": 3, "confirmed": 4}
 
 
@@ -25,7 +25,10 @@ def mapped(ids: list[UUID], mapping: Twins) -> list[UUID]:
 def join_entries(
     app: Context, db: Session, old: TeamRace, target: TeamRace, mapping: Twins
 ) -> None:
-    """Combine the two entries of a team for the same race. The higher stage decides."""
+    """Combine two entries for the same race. The higher stage decides, and the caller the section.
+
+    The caller holds the locks of the team and of the athletes.
+    """
     _settle_terms(old, target)
     both = old.distance_ids and target.distance_ids
     target.distance_ids = (
@@ -40,7 +43,7 @@ def join_entries(
 
 def _rank(entry: TeamRace) -> tuple[int, float]:
     """Order entries: the higher stage, then the older one."""
-    return _STAGE[entry.stage], -entry.created_at.timestamp()
+    return STAGE[entry.stage], -entry.created_at.timestamp()
 
 
 def _settle_terms(old: TeamRace, target: TeamRace) -> None:
@@ -48,7 +51,6 @@ def _settle_terms(old: TeamRace, target: TeamRace) -> None:
     if _rank(old) > _rank(target):
         target.stage, target.deadline = old.stage, old.deadline
         target.subsidy_kind, target.subsidy_value = old.subsidy_kind, old.subsidy_value
-        target.section_id = old.section_id
     if old.notes and old.notes != target.notes:
         target.notes = f"{target.notes}\n{old.notes}".strip()
 
@@ -59,7 +61,7 @@ def _join_enrollments(app: Context, db: Session, old: TeamRace, target: TeamRace
     for row in _enrollments(db, old.id):
         other = theirs.get(row.user_id)
         if other is not None:
-            loser = _loser(row, other)
+            loser = loser_of(row, other)
             close(app, db, loser.id, "merged", None)
             db.delete(loser)
             db.flush()
@@ -76,7 +78,7 @@ def _enrollments(db: Session, entry_id: UUID) -> list[Enrollment]:
     return list(rows)
 
 
-def _loser(first: Enrollment, second: Enrollment) -> Enrollment:
+def loser_of(first: Enrollment, second: Enrollment) -> Enrollment:
     """Pick the enrollment to close: the lower status, then the older one."""
 
     def rank(row: Enrollment) -> tuple[int, datetime]:

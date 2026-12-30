@@ -15,7 +15,9 @@ class TeamRace(Base):
 
     __tablename__ = "team_races"
     __table_args__ = (
-        UniqueConstraint("team_id", "race_id"),
+        # A race is for the whole team, or for some sections with an entry each. `check_place` in
+        # `season/choice.py` keeps the two apart, under the lock of the team.
+        UniqueConstraint("team_id", "race_id", "section_id", postgresql_nulls_not_distinct=True),
         CheckConstraint("stage in ('candidate', 'selected', 'dropped')", name="stage"),
         CheckConstraint("subsidy_kind in ('none', 'percent', 'cap')", name="subsidy_kind"),
     )
@@ -24,7 +26,7 @@ class TeamRace(Base):
     team_id: Mapped[TeamRef]
     # No cascade: a race that a team uses cannot be deleted on its own.
     race_id: Mapped[UUID] = mapped_column(ForeignKey("races.id"), index=True)
-    # Empty for a race of the whole team, also after its section is deleted.
+    # Empty for a race of the whole team.
     section_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("sections.id", ondelete="SET NULL"), index=True
     )

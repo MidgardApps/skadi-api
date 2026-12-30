@@ -14,6 +14,7 @@ from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
 from skadi.fields import Body, Line
 from skadi.scoring.saved import copy_scoring
+from skadi.season.settled import leave_section
 from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership, Section, SectionMember
 from skadi.teams.queries import Role, get_section, lock_team
@@ -125,10 +126,12 @@ def change_section(section_id: UUID, body: SectionBody, access: Admin, db: Db) -
 
 
 @router.delete("/{section_id}", status_code=204)
-def delete_section(section_id: UUID, access: Admin, db: Db) -> None:
+def delete_section(section_id: UUID, access: Admin, app: App, db: Db) -> None:
     """Delete a section. Its races stay, and belong to the whole team."""
     lock_team(db, access.team.id)
-    db.delete(get_section(db, access.team.id, section_id))
+    section = get_section(db, access.team.id, section_id)
+    leave_section(app, db, access.team.id, section_id)
+    db.delete(section)
     db.commit()
 
 

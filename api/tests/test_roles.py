@@ -32,6 +32,7 @@ POST /results/layouts
 POST /sections/{section_id}/ranking/preview
 PUT /league/runs/{run_id}/hidden
 PUT /races/{race_id}/circuits
+POST /season
 PUT /season/{race_id}
 PUT /sections/{section_id}/scoring
 """

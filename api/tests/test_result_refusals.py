@@ -47,7 +47,7 @@ def test_a_refusal_follows_a_race_that_the_calendar_joined(listed: ListRace) -> 
     before = len(listed.web.read_pages)
     listed.after(1)
     listed.after(1)
-    assert listed.ana.call("GET", f"{path.replace('/season/', '/races/')}/results").json() == []
+    assert listed.ana.call("GET", f"{path.replace('/season/', '/races/')}/results").content == b"[]"
     assert len(listed.web.read_pages) == before
 
 

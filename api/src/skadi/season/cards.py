@@ -29,6 +29,7 @@ def cards_of(app: Context, db: Session, access: Access, year: int) -> list[Seaso
     due = unanswered(db, access.team.id, chosen, app.now().date())
     return [
         SeasonCard(
+            entry_id=entry.id,
             race=card(race),
             terms=terms(entry, race.facts),
             going=going[entry.id],

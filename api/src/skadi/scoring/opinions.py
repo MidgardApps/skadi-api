@@ -13,6 +13,7 @@ from skadi.history.models import PastRace
 from skadi.scoring.saved import Panel
 from skadi.scoring.signals import Opinion
 from skadi.scoring.voices import Voices
+from skadi.season.choice import STAGE
 from skadi.season.models import Enrollment, TeamRace
 from skadi.social.models import Rating
 
@@ -63,7 +64,7 @@ class Opinions:
 
     def __init__(self, db: Session, panel: Panel, today: date) -> None:
         """Read everything once."""
-        self._panel, team_id = panel, panel.team.id
+        team_id = panel.team.id
         self._attendance = attendance(db, team_id, today)
         self._voices = Voices(db, panel)
         self._by_series: defaultdict[str, list[float]] = defaultdict(list)
@@ -76,13 +77,12 @@ class Opinions:
         for past in db.scalars(imported):
             if past.series_key is not None and past.rating is not None:
                 self._by_series[past.series_key].append(past.rating)
-        rows = db.scalars(select(TeamRace).where(TeamRace.team_id == team_id))
-        self._decided = {row.race_id: row for row in rows}
-
-    def _decision(self, race_id: UUID) -> TeamRace | None:
-        """Return what the team or the section decided. A decision of another section is not one."""
-        row = self._decided.get(race_id)
-        return row if row and self._panel.considers(row.section_id) else None
+        # What counts here. A decision of another section does not.
+        self._stages: dict[UUID, str] = {}
+        for row in db.scalars(select(TeamRace).where(TeamRace.team_id == team_id)):
+            before = self._stages.get(row.race_id, row.stage)
+            if panel.considers(row.section_id):
+                self._stages[row.race_id] = max(before, row.stage, key=STAGE.__getitem__)
 
     def _rating(self, race: Race, organizer: str | None) -> float | None:
         """Average the ratings of the series, or else of the organizer."""
@@ -99,11 +99,9 @@ class Opinions:
         )
 
     def stage(self, race_id: UUID) -> str | None:
-        """Return what the team decided about a race."""
-        row = self._decided.get(race_id)
-        return row.stage if row else None
+        """Return what was decided about a race. Of several sections, the furthest one counts."""
+        return self._stages.get(race_id)
 
     def chosen(self) -> set[UUID]:
         """Return the races of the season."""
-        found = {race_id: self._decision(race_id) for race_id in self._decided}
-        return {race_id for race_id, row in found.items() if row and row.stage == "selected"}
+        return {race_id for race_id, stage in self._stages.items() if stage == "selected"}

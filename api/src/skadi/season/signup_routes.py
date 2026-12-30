@@ -9,9 +9,10 @@ from skadi.catalog.facts import Facts
 from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
 from skadi.fields import Body
+from skadi.season.choice import EntryId, shown_entry
 from skadi.season.ledger import share_cost, take_quote
 from skadi.season.models import Enrollment, TeamRace
-from skadi.season.queries import get_entry, own_enrollment
+from skadi.season.queries import check_goes_once, own_enrollment
 from skadi.season.views import EnrollmentView, enrollment_view, offered
 from skadi.teams.access import Member
 from skadi.teams.queries import lock_team
@@ -60,15 +61,18 @@ def _check_mine(row: Enrollment) -> None:
 
 
 @router.put("")
-def sign_up(race_id: UUID, body: Signup, access: Member, app: App, db: Db) -> EnrollmentView:
+def sign_up(
+    race_id: UUID, body: Signup, access: Member, app: App, db: Db, entry_id: EntryId = None
+) -> EnrollmentView:
     """Sign up, or change the distance."""
     lock_team(db, access.team.id)
-    entry, race = get_entry(db, access.team.id, race_id)
+    entry, race = shown_entry(db, access, race_id, entry_id)
     facts, now = race.facts, app.now()
     row = own_enrollment(db, entry, access.user.id)
     if row is None or row.status == "cancelled":
         # Whoever is in already can still change the distance after leaving the section.
         access.require_place(entry.section_id)
+        check_goes_once(db, entry, access.user.id)
     _check_open(entry, facts, now)
     name = _distance_name(entry, facts, body.distance_id)
     if row is None:
@@ -101,10 +105,10 @@ def sign_up(race_id: UUID, body: Signup, access: Member, app: App, db: Db) -> En
 
 
 @router.delete("", status_code=204)
-def leave(race_id: UUID, access: Member, app: App, db: Db) -> None:
+def leave(race_id: UUID, access: Member, app: App, db: Db, entry_id: EntryId = None) -> None:
     """Give up before the team enrolls the athlete."""
     lock_team(db, access.team.id)
-    entry, _ = get_entry(db, access.team.id, race_id)
+    entry, _ = shown_entry(db, access, race_id, entry_id)
     row = own_enrollment(db, entry, access.user.id)
     if row is None:
         raise not_found()

@@ -13,7 +13,7 @@ from skadi.league.keep import add_run, enter_league, get_run, put_race_run, runs
 from skadi.league.measures import RaceRunBody, TrainingBody, check_measures
 from skadi.league.race import check_race
 from skadi.league.views import RaceRunView, RunView, race_views, run_views
-from skadi.season.queries import section_of
+from skadi.season.queries import sections_of
 from skadi.teams.access import Lead, Member
 from skadi.teams.queries import lock_team
 
@@ -62,7 +62,7 @@ def _decide(db: Db, access: Lead, run_id: UUID, reason: str | None) -> None:
     """Take a run out of the boards, or put it back."""
     lock_team(db, access.team.id)
     row = get_run(db, access.team.id, run_id)
-    access.require(section_of(db, access.team.id, row.race_id) if row.race_id else None)
+    access.require_one(sections_of(db, access.team.id, row.race_id) if row.race_id else {None})
     row.hidden_reason = reason
     db.commit()
 

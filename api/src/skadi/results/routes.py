@@ -17,7 +17,7 @@ from skadi.notices.notify import notify
 from skadi.results.entry import MatchedEntry, OwnEntry, ResultView, result_view
 from skadi.results.models import Result
 from skadi.results.store import store_entry
-from skadi.season.queries import section_of
+from skadi.season.queries import sections_of
 from skadi.teams.access import Lead, Member
 from skadi.teams.queries import lock_team, members_with
 
@@ -42,7 +42,7 @@ def finished_race(app: App, db: Db, team_id: UUID, race_id: UUID) -> Race:
 def race_results(race_id: UUID, access: Member, db: Db) -> list[ResultView]:
     """List the results of a race, best first. Open matches are only for admins and the athlete."""
     race = get_race(db, access.team.id, race_id)
-    decides = access.manages(section_of(db, access.team.id, race_id))
+    decides = access.manages_one(sections_of(db, access.team.id, race_id))
     rows = db.execute(
         select(Result, User)
         .join(User, User.id == Result.user_id)
@@ -71,7 +71,7 @@ def enter_own(race_id: UUID, body: OwnEntry, access: Member, app: App, db: Db) -
 def enter_matches(race_id: UUID, body: Batch, access: Lead, app: App, db: Db) -> None:
     """Store the matched rows, and ask athletes about the unsure ones."""
     lock_team(db, access.team.id)
-    access.require(section_of(db, access.team.id, race_id))
+    access.require_one(sections_of(db, access.team.id, race_id))
     race = finished_race(app, db, access.team.id, race_id)
     members = {row.user_id for row in members_with(db, access.team.id)}
     for entry in body.rows:

@@ -1,5 +1,6 @@
 """Move the data of the old race to the race that survives, and ask for sealed data again."""
 
+from collections import defaultdict
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -7,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from skadi.catalog import source
 from skadi.catalog.facts import Facts
-from skadi.catalog.merge_entries import join_entries, mapped
 from skadi.catalog.merge_rows import move_circuits, move_results, move_votes
 from skadi.catalog.merge_twins import Twins
 from skadi.catalog.models import Race, RaceChange
@@ -15,7 +15,9 @@ from skadi.deps import Context
 from skadi.league.keep import move_runs
 from skadi.notices.models import Notice
 from skadi.refunds.models import Refund
+from skadi.season.joined import mapped
 from skadi.season.models import Enrollment, TeamRace
+from skadi.season.settled import settle_entries
 from skadi.vault.drops import drop, lock_envelopes
 from skadi.vault.models import Envelope
 from skadi.vault.sharing import reask
@@ -81,21 +83,16 @@ def _ask_again(app: Context, db: Session, row: Envelope) -> None:
 def move_children(app: Context, db: Session, gone: Race, kept: Race, mapping: Twins) -> None:
     """Move what teams keep on the old race to the kept race, and delete the old race."""
     facts = kept.facts
-    survivors = {
-        entry.team_id: entry
-        for entry in db.scalars(select(TeamRace).where(TeamRace.race_id == kept.id))
-    }
-    moved: list[UUID] = []
-    for entry in db.scalars(select(TeamRace).where(TeamRace.race_id == gone.id)).all():
-        target = survivors.get(entry.team_id)
-        if target is None:
-            entry.race_id = kept.id
-            entry.distance_ids = mapped(entry.distance_ids, mapping)
-            moved.append(entry.id)
-            continue
-        join_entries(app, db, entry, target, mapping)
-        moved.append(target.id)
-    db.flush()
+    by_team: defaultdict[UUID, list[TeamRace]] = defaultdict(list)
+    for race in (kept, gone):
+        rows = select(TeamRace).where(TeamRace.race_id == race.id).order_by(TeamRace.created_at)
+        for entry in db.scalars(rows).all():
+            by_team[entry.team_id].append(entry)
+    moved = [
+        ident
+        for team_id in sorted(by_team)
+        for ident in settle_entries(app, db, by_team[team_id], kept.id, mapping)
+    ]
     _remap(app, db, moved, mapping, facts)
     move_votes(db, gone.id, kept.id)
     move_results(db, gone.id, kept.id)

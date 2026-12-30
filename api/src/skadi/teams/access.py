@@ -1,6 +1,6 @@
 """Which team a request is about, and what the caller may do there."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Annotated
 from uuid import UUID
@@ -41,6 +41,15 @@ class Access:
     def require(self, section_id: UUID | None) -> None:
         """Refuse a caller who does not decide about a section, or about the whole team."""
         if not self.manages(section_id):
+            raise self.refusal()
+
+    def manages_one(self, sections: Collection[UUID | None]) -> bool:
+        """Tell whether the caller decides about a race that some sections share."""
+        return any(self.manages(ident) for ident in sections)
+
+    def require_one(self, sections: Collection[UUID | None]) -> None:
+        """Refuse a caller who decides about none of the sections of a race."""
+        if not self.manages_one(sections):
             raise self.refusal()
 
     def belongs(self, section_id: UUID | None) -> bool:

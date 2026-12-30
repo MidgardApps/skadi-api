@@ -2900,6 +2900,58 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "season"
+        ],
+        "summary": "Add Entry",
+        "description": "Add a race for the whole team, or for a section next to the ones that have it.",
+        "operationId": "add_entry_api_v1_teams__team_id__season_post",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewEntry"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonRace"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/teams/{team_id}/season/{race_id}": {
@@ -2930,6 +2982,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "responses": {
@@ -2960,7 +3031,7 @@
           "season"
         ],
         "summary": "Decide",
-        "description": "Add a race to the season, or change its terms.",
+        "description": "Add a race to the season, or change its terms.\n\nWithout `entry_id`, a race of several sections changes in the one of `section_id`.",
         "operationId": "decide_api_v1_teams__team_id__season__race_id__put",
         "parameters": [
           {
@@ -2982,6 +3053,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "requestBody": {
@@ -3044,6 +3134,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "responses": {
@@ -3091,6 +3200,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "requestBody": {
@@ -3153,6 +3281,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "responses": {
@@ -3200,6 +3347,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "responses": {
@@ -3761,6 +3927,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "responses": {
@@ -3817,6 +4002,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "requestBody": {
@@ -5361,6 +5565,25 @@
               "format": "uuid",
               "title": "Team Id"
             }
+          },
+          {
+            "name": "entry_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The entry, when several sections have this race. Without it, the server chooses one.",
+              "title": "Entry Id"
+            },
+            "description": "The entry, when several sections have this race. Without it, the server chooses one."
           }
         ],
         "responses": {
@@ -10034,6 +10257,39 @@
         "title": "EnrollmentView",
         "description": "An enrollment with its costs. Only admins and the athlete see it."
       },
+      "EntryRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_id",
+          "stage"
+        ],
+        "title": "EntryRef",
+        "description": "An entry of a race: for the whole team, or for one section."
+      },
       "EnvelopeBody": {
         "properties": {
           "id": {
@@ -11641,6 +11897,93 @@
         ],
         "title": "NewAccount",
         "description": "Who may join without a team, and create one."
+      },
+      "NewEntry": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/Stage",
+            "default": "selected"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "distance_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Distance Ids",
+            "default": []
+          },
+          "subsidy_kind": {
+            "$ref": "#/components/schemas/Subsidy",
+            "default": "none"
+          },
+          "subsidy_value": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Subsidy Value",
+            "default": 0
+          },
+          "priority": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": -2.0,
+            "title": "Priority",
+            "description": "Ignored.",
+            "default": 0
+          },
+          "quality": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": -2.0,
+            "title": "Quality",
+            "description": "Ignored.",
+            "default": 0
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Notes",
+            "default": ""
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "race_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Race Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "race_id"
+        ],
+        "title": "NewEntry",
+        "description": "A race for the season, with its terms."
       },
       "NewOwner": {
         "properties": {
@@ -13856,6 +14199,11 @@
             "format": "uuid",
             "title": "Race Id"
           },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -13908,6 +14256,7 @@
         "type": "object",
         "required": [
           "race_id",
+          "entry_id",
           "name",
           "start_date",
           "section_id",
@@ -14295,6 +14644,11 @@
       },
       "SeasonCard": {
         "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
           "race": {
             "$ref": "#/components/schemas/RaceCard"
           },
@@ -14322,6 +14676,7 @@
         },
         "type": "object",
         "required": [
+          "entry_id",
           "race",
           "terms",
           "going",
@@ -14329,7 +14684,7 @@
           "review_due"
         ],
         "title": "SeasonCard",
-        "description": "A race of the season in a list."
+        "description": "A race of the season in a list. A race of two sections has a card for each."
       },
       "SeasonRace": {
         "properties": {
@@ -14337,6 +14692,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Race Id"
+          },
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryRef"
+            },
+            "type": "array",
+            "title": "Entries"
           },
           "terms": {
             "$ref": "#/components/schemas/Terms"
@@ -14362,6 +14729,8 @@
         "type": "object",
         "required": [
           "race_id",
+          "entry_id",
+          "entries",
           "terms",
           "runners",
           "mine"
@@ -15124,6 +15493,18 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
           },
           "enrollments": {
             "type": "integer",

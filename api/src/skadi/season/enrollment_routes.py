@@ -11,10 +11,11 @@ from skadi.auth.models import User
 from skadi.catalog.models import Race
 from skadi.deps import App, Db
 from skadi.fields import Body
+from skadi.season.choice import EntryId, led_entry
 from skadi.season.ledger import share_cost
 from skadi.season.models import Enrollment
 from skadi.season.progress import move
-from skadi.season.queries import get_enrollment, get_entry, people
+from skadi.season.queries import get_enrollment, people
 from skadi.season.views import EnrollmentView, Payment, Status, enrollment_view
 from skadi.teams.access import Lead
 from skadi.teams.queries import lock_team
@@ -44,10 +45,11 @@ class Progress(Body):
 
 
 @router.get("/season/{race_id}/enrollments")
-def enrollments(race_id: UUID, access: Lead, app: App, db: Db) -> list[EnrollmentView]:
+def enrollments(
+    race_id: UUID, access: Lead, app: App, db: Db, entry_id: EntryId = None
+) -> list[EnrollmentView]:
     """List everybody who signed up for a race."""
-    entry, race = get_entry(db, access.team.id, race_id)
-    access.require(entry.section_id)
+    entry, race = led_entry(db, access, race_id, entry_id)
     facts, now = race.facts, app.now()
     rows = people(db, [entry.id])
     sharing = sharing_of(db, [row.id for row, _ in rows])
