@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0] - 2026-12-30
+
+### Added
+
+- **Default model:** `LLM_DEFAULT_API_KEY` in `.env` turns on the model that reads the columns of lists, with the
+  cheapest Gemini model and 10 calls in a day. `LLM_DEFAULT_PROVIDER`, `LLM_DEFAULT_MODEL`, and
+  `LLM_DEFAULT_DAILY_BUDGET` change that. The choice of an app admin still comes first, and can use the same key.
+
+### Changed
+
+- `POST /admin/model/forget` returns to the model of the deployment. If only that one is left, it answers 409
+  `model_of_server`.
+- The image scan ignores two notices of Alpine packages without a fix until 2027-01-13 (SKA-041).
+
 ## [1.14.1] - 2026-12-30
 
 ### Changed

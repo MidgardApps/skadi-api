@@ -121,9 +121,13 @@ Both are off after a new installation.
 
 1. Put `RESULTS_FETCH=true` in `.env` and run the `up` command again. The worker then reads public lists after a race,
    and the page that an athlete gives.
-2. In "Administração", "Modelos", choose a cheap model, type in its key, and set a limit such as 10 calls in a day.
-   "Testar" asks one small question. Set a limit of money at the provider too. The key belongs only in this form,
-   never in a file, a chat, or an issue.
+2. Put `LLM_DEFAULT_API_KEY` in the same `.env`, which has mode 600. It turns on the cheapest Gemini model with 10 calls
+   in a day. `LLM_DEFAULT_PROVIDER`, `LLM_DEFAULT_MODEL`, and `LLM_DEFAULT_DAILY_BUDGET` change that. Gemini counts its
+   quota for each Google Cloud project, so a key of the same project shares it with sports-scraper.
+3. "Administração", "Modelos" shows the model, and "Testar" asks one small question. A choice on that page comes before
+   `.env`. It can bring its own key, which is stored encrypted, or use the one of `.env` for the same provider.
+
+Set a limit of money at the provider too. A key belongs only in `.env` or on that page, never in a chat or an issue.
 
 Without a model, lists with known column titles still work.
 
@@ -196,3 +200,4 @@ Do it once before the first tester joins, and then every three months, with `RES
 | Date | Backup | Result |
 |---|---|---|
 | 2026-12-29 | `skadi-20261229T163220Z` from the bucket | Opened and restored into a throwaway database. The data equals the server |
+| 2026-12-30 | Two made on the machine before the upgrade to 1.14.1 | Both restored into a throwaway database, and the data equals the server. The first was also moved to 1.14.0 and restored again, as the way back |

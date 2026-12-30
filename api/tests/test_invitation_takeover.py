@@ -13,6 +13,7 @@ def test_an_invitation_takes_over_an_unconfirmed_account(town: Town) -> None:
     rui.email = stranger.email = "rui@example.org"
     squat: Json = {"email": rui.email, "alias": "Outro", "password": "uma frase do estranho"}
     stranger.call("POST", "/auth/register", squat, 202)
+    town.work()
     ana.call("POST", f"{team}/invitations", {"email": rui.email}, 201)
     account: Json = {"token": town.link(rui.email), "alias": "Rui", "password": PHRASE}
     rui.call("POST", "/invitations/register", account, 204)

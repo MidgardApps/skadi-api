@@ -22,6 +22,7 @@ def test_a_password_link_reaches_only_the_owner(town: Town) -> None:
     rui.call("POST", "/auth/register", {"email": rui.email, "password": PHRASE}, 202)
     waiting = admin.find(rui)
     assert (waiting.state, waiting.last_seen_at) == ("unconfirmed", None)
+    town.work()
     admin.person.call("POST", f"/admin/accounts/{waiting.id}/password-link", None, 202)
     town.work()
     assert town.world.mails[-1].subject == "Confirma o teu endereço"

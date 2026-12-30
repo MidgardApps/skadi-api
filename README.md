@@ -44,6 +44,9 @@ This stack is for your own computer. To run Skadi for other people, follow
 | `PASSWORD_HASH_WAIT_SECONDS` | How long a request waits for a slot before `503 busy` | `2` |
 | `CATALOG_SYNC` | With `false`, the scheduler does not read the calendar | `true` |
 | `RESULTS_FETCH` | With `true`, the worker reads public result lists after a race, and the page that an athlete gives, as described below | `false` |
+| `LLM_DEFAULT_API_KEY` | Key of the model that reads the columns of lists, until an app admin chooses a model in the app. Without a key and a choice, no model is asked | empty |
+| `LLM_DEFAULT_PROVIDER`, `LLM_DEFAULT_MODEL` | `gemini`, `anthropic`, or `openai`, and a model of it. Without a model, the cheapest suggestion | `gemini`, empty |
+| `LLM_DEFAULT_DAILY_BUDGET` | Questions to that model in a day (UTC), at most 1000 | `10` |
 | `MAIL_FROM` | Sender of every mail | `Skadi <skadi@localhost>` |
 | `REGISTRATION_OPEN` | With `false`, only an invited address can create an account, and only an allowed account a team | `true` |
 | `ADMIN_SECOND_FACTOR` | With `true`, an admin of a team or a section needs a second factor for what only an admin may do | `false` |

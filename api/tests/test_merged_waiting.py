@@ -49,8 +49,9 @@ def test_a_merge_does_not_hold_the_feed_for_ever(scene: Scene) -> None:
     _merge_later(scene)
     town.pass_time(days=9)
     town.sync()
-    # Seven days for the merge, and the day that the review of this run set the feed back.
-    assert town.world.now - _mark(scene).read_until == timedelta(days=8)
+    # Seven days for the merge. The review adds one day if it runs after the read.
+    late = town.world.now - _mark(scene).read_until
+    assert late in {timedelta(days=7), timedelta(days=8)}
     town.sync()
     assert _mark(scene).read_until == town.world.now
 

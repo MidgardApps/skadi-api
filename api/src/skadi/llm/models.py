@@ -9,7 +9,7 @@ from skadi.models import Base
 
 
 class ModelChoice(Base):
-    """The model that an app admin chose. Without a row, nothing is asked."""
+    """The model that an app admin chose. Without a row, the one of the deployment counts."""
 
     __tablename__ = "model_choices"
     __table_args__ = (
@@ -17,12 +17,13 @@ class ModelChoice(Base):
         CheckConstraint("test_state in ('none', 'waiting', 'works', 'failed')", name="test_state"),
     )
 
-    # Only `columns` today.
+    # `columns`, or `deployed` for the last test of the model of the deployment.
     use: Mapped[str] = mapped_column(primary_key=True)
     provider: Mapped[str]
     model: Mapped[str]
     daily_calls: Mapped[int]
-    # Encrypted with a key that is derived from `AUDIT_SECRET`, for this provider only.
+    # Encrypted with a key that is derived from `AUDIT_SECRET`, for this provider only. Empty when
+    # the key of the deployment is used.
     sealed_key: Mapped[bytes]
     key_set_at: Mapped[datetime]
     tested_at: Mapped[datetime | None]

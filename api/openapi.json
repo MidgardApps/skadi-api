@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "skadi-api",
-    "version": "1.14.1"
+    "version": "1.15.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -7789,7 +7789,7 @@
           "admin"
         ],
         "summary": "Forget Model",
-        "description": "Delete the choice with its key. Then no list goes to a model.",
+        "description": "Delete the choice with its key. Then the model of the deployment counts, if there is one.",
         "operationId": "forget_model_api_v1_admin_model_forget_post",
         "requestBody": {
           "content": {

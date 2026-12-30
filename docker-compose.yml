@@ -24,6 +24,11 @@ x-api: &api
     SCRAPER_API_BASE_URL: ${SCRAPER_API_BASE_URL:?set SCRAPER_API_BASE_URL}
     SCRAPER_API_TOKEN: ${SCRAPER_API_TOKEN:-}
     RESULTS_FETCH: ${RESULTS_FETCH:-false}
+    # The model until an app admin chooses one. The key alone turns it on.
+    LLM_DEFAULT_PROVIDER: ${LLM_DEFAULT_PROVIDER:-gemini}
+    LLM_DEFAULT_MODEL: ${LLM_DEFAULT_MODEL:-}
+    LLM_DEFAULT_API_KEY: ${LLM_DEFAULT_API_KEY:-}
+    LLM_DEFAULT_DAILY_BUDGET: ${LLM_DEFAULT_DAILY_BUDGET:-10}
     CATALOG_SYNC: ${CATALOG_SYNC:-true}
     # The web app, at the fixed address below. Add the network of an HTTPS proxy in front of it.
     TRUSTED_PROXY_NETWORKS: ${TRUSTED_PROXY_NETWORKS:-${WEB_ADDRESS:-172.29.58.10}/32}

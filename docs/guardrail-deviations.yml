@@ -8,7 +8,16 @@
 #
 # Being stricter than the org default is always allowed and needs no entry here.
 
-deviations: []
+deviations:
+  - id: DOCKER-SEC-001
+    why: >-
+      .grype.yaml ignores CVE-2026-157324 (BusyBox web server, which the image does not contain) and
+      CVE-2026-120664 (OpenSSL rates it Low, and it needs a program that accepts invalid certificates),
+      for the package versions of Alpine 3.25 that have no fix yet. Every other finding still fails.
+    epic: SKA-041
+    owner: pirlruc
+    approved_by: pirlruc
+    review: 2027-01-13
 
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.

@@ -1,6 +1,6 @@
 """Process settings. They come only from the environment."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BeforeValidator, Field, IPvAnyNetwork, SecretStr
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     catalog_sync: bool = True
     # With true the worker reads public result lists for athletes who gave a name to look for.
     results_fetch: bool = False
+    # The model that reads the columns of lists until an app admin chooses one. A key turns it on.
+    llm_default_provider: Literal["anthropic", "gemini", "openai"] = "gemini"
+    # Without a value, the first suggestion for the provider.
+    llm_default_model: str = ""
+    llm_default_api_key: SecretStr = SecretStr("")
+    llm_default_daily_budget: Annotated[int, Field(ge=0, le=1000)] = 10
     smtp_host: str = "127.0.0.1"
     smtp_port: int = 1025
     smtp_user: str = ""

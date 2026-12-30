@@ -26,7 +26,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-020` Owner, sections, shown profile | Done. `teams/access.py` (`Lead`, `Owner`, `Access.require`), `teams/section_routes.py`, `teams/profile_routes.py`, `teams/photo.py` |
 | `SKA-022` League | Done. `league/` (`ranking.py` has the one query of the boards, `race.py` the checks of a race) |
 | `SKA-023` Circuits and refunds | Done. `circuits/`, `refunds/` (`keep.py` deletes the documents, `close.py` has the order of the states), protocol 1.2 |
-| `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). Off until `RESULTS_FETCH=true`, which waits for the upgrade of the test server |
+| `SKA-021` Results from public lists | Code done in 1.5.0. `lists/` (sites, download, layout, match). On at the test server since 2026-12-30 (`RESULTS_FETCH=true`). `SKA-021-T3` stays open until a race shows its results without an import |
 | `SKA-024` Optional name, address by choice | Code done in 1.8.0. `auth/labels.py`, `teams/address_routes.py`. T3 waits for a second person to read `tester-notice.md` |
 | `SKA-025` Fixes of the list reader | Done in 1.8.0. `result_refusals` keeps a rejected match away |
 | `SKA-026` Link of the own result | Done in 1.8.0 |
@@ -40,7 +40,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-034` Roles of a section | Done in 1.13.0. `teams/access.py` (`belongs`, `require_place`), `scoring/saved.py` and `scoring/paged.py` (team or section), `social/again.py`, `season/part.py` (who ran a race) |
 | `SKA-035` Both times of a run, calendar in production | Done in 1.13.0. `league/keep.py` (`_older` replaces a run of an older app), `scripts/calendar-stub.py` |
 | `SKA-036` App admins, new devices, common passwords | Done in 1.14.0. `admin/` (`access.py` has the only check), `auth/devices.py`, `auth/common.py`. The screens come with skadi-web 1.12.0 |
-| `SKA-037` Own model, page of an athlete | Done in 1.14.0. `llm/` (`choice.py` has the key and the budget, `layouts.py` the answers), `results/pages.py`, `lists/addresses.py` (public addresses only) |
+| `SKA-037` Own model, page of an athlete | Done in 1.14.0. Since 1.15.0 the environment can name a default model (`LLM_DEFAULT_*`), and the choice of an app admin comes first. `llm/` (`choice.py` has the key and the budget, `layouts.py` the answers), `results/pages.py`, `lists/addresses.py` (public addresses only) |
 | `SKA-038` Protocol 2 | Done in 1.14.0. `Sealed.kem_ciphertext` marks it, because another `version` would break API v1. `tests/vectors_2.py`, `tests/devices_2.py` |
 | `SKA-039`, `SKA-040` Key of a section, one race for two sections | Open on purpose. The first waits for protocol 2 |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
@@ -119,6 +119,10 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   --signer-repo pirlruc/containerdevops`. The shared publish workflow signs, so its repository is the signer.
 - The web app needs the released contract of this API, and the production stack here pins a released web app. So a
   feature takes three releases: this API, skadi-web, then a patch here with the new web image. 1.7.1 is such a patch.
+- `.grype.yaml` ignores two notices without an Alpine fix, for exact package versions, until 2027-01-13 (SKA-041).
+  Remove it with its deviation when Alpine has the fixes.
+- Jobs that are due at the same instant run in no fixed order. A test must not expect the last mail to be a certain
+  one if two can wait: call `town.work()` before the second cause, or search for the subject.
 - The hosted typecheck, radon, and pylint runs include the tests, so a long test module can fail the
   maintainability gate. Split tests by subject. The average of all files is 60.15 and the limit 60.0 (2026-12-30), so
   a new module has to be better than the average.
@@ -202,5 +206,6 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.13.0 on 2026-12-30): roles, criteria, and invitations per section (SKA-034), both times of a run and the calendar in production (SKA-035).
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
+- 1.15.0 on 2026-12-30: a default model from `.env` (SKA-037-T3).
 
-*Last updated: 2026-12-30 — 1.14.1 starts skadi-web 1.12.0. Next: the upgrade of the test server. Open: a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-30 — 1.15.0 takes a default model from `.env`. The test server runs 1.14.1 since 2026-12-30, 06:50 UTC. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*

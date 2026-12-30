@@ -6,8 +6,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from skadi.deps import Context
-from skadi.llm.choice import USE, ask
-from skadi.llm.models import ModelChoice
+from skadi.llm.choice import ask, current
 from skadi.llm.transport import ModelError, Question
 from skadi.llm.wire import read_answer, wire_schema
 
@@ -38,7 +37,8 @@ def run(app: Context, db: Session, _payload: dict[str, str]) -> None:
     """Run the test that an app admin asked for, and store how it ended."""
     db.commit()
     state, note = _try(app)
-    row = db.get(ModelChoice, USE, with_for_update=True, populate_existing=True)
+    row = current(app, db, lock=True)
     if row is not None and row.test_state == "waiting":
         row.test_state, row.test_note, row.tested_at = state, note, app.now()
+        db.merge(row)
     db.commit()

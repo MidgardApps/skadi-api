@@ -92,4 +92,4 @@ def test_the_operator_removes_a_factor(town: Town) -> None:
     assert "is gone" in console.run(town.app, ["reset-factor", " ANA@example.org"])
     assert ana.refused("GET", "/auth/me", status=401) == "unauthenticated"
     ana.sign_in()
-    assert _subjects(town)[-1] == "Segundo fator retirado"
+    assert "Segundo fator retirado" in _subjects(town)

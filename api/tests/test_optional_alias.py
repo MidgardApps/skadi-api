@@ -86,5 +86,6 @@ def test_a_stranger_who_registered_first_leaves_no_name(town: Town) -> None:
     team = town.team(ana)
     squat: Json = {"email": "rui@example.org", "alias": "Outro", "password": PHRASE}
     town.visitor().call("POST", "/auth/register", squat, 202)
+    town.work()
     rui = _nameless(town, team, ana, "rui@example.org")
     assert _LABEL.fullmatch(rui.get("/auth/me", Me).alias)
