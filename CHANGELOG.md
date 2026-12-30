@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `GET /teams/{team_id}/statistics?section_id=` counts only the races that the team chose for one section. Who leads the
   section also sees what the team paid.
+- A weekly check that the read tokens of this repository end within 90 days.
 
 ### Changed
 

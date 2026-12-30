@@ -1301,6 +1301,12 @@ milestones:
             instructions:
               files: [.github/workflows/release.yml, .github/workflows/registry-sweep.yml]
             verification: [sh scripts/check-workflow-callers.sh]
+          - id: SKA-035-T4
+            status: done
+            title: Audit the life of the read tokens every week (CI-038)
+            instructions:
+              files: [.github/workflows/rescan.yml, scripts/check-workflow-callers.sh, scripts/check-ci-local.sh]
+            verification: [sh scripts/check-workflow-callers.sh, gh workflow run rescan.yml]
 
       - id: SKA-036
         status: done
