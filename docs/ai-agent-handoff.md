@@ -42,7 +42,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-036` App admins, new devices, common passwords | Done in 1.14.0. `admin/` (`access.py` has the only check), `auth/devices.py`, `auth/common.py`. The screens come with skadi-web 1.12.0 |
 | `SKA-037` Own model, page of an athlete | Done in 1.14.0. Since 1.15.0 the environment can name a default model (`LLM_DEFAULT_*`), and the choice of an app admin comes first. `llm/` (`choice.py` has the key and the budget, `layouts.py` the answers), `results/pages.py`, `lists/addresses.py` (public addresses only) |
 | `SKA-038` Protocol 2 | Done in 1.14.0. `Sealed.kem_ciphertext` marks it, because another `version` would break API v1. `tests/vectors_2.py`, `tests/devices_2.py` |
-| `SKA-042` Simpler criteria and terms, statistics of a section | Done in 1.16.0 |
+| `SKA-042` Simpler criteria and terms, statistics of a section | Done in 1.16.0, with the screens in 1.16.1 |
 | `SKA-039` Key of a section | Done in 1.17.0. `vault/target.py` says whose key is right, `vault/ending.py` ends keys and asks again (`follow` after a race changed section), `vault/section_key_routes.py`, protocol section 10 |
 | `SKA-040` One race for two sections | Done in 1.17.0. `season/choice.py` (which entry), `season/changes.py`, `season/settled.py` (a section goes, two races join) |
 | `SKA-043` Passkey as second factor | Done in 1.17.0. `auth/passkeys.py`, `auth/webauthn.py` (the only user of `fido2`), `auth/factor.py` (`methods`, `prove`) |
@@ -216,7 +216,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
 - 1.17.0 on 2026-12-30: one race for two sections (SKA-040), the key of a section (SKA-039), a passkey as second factor (SKA-043).
-- 1.16.0 on 2026-12-30: no marks of a race, no preset for road and trail, statistics of a section (SKA-042).
+- 1.16.0 on 2026-12-30: no marks of a race, no preset for road and trail, statistics of a section (SKA-042). 1.16.1
+  starts skadi-web 1.13.0 with the screens.
 - 1.15.0 on 2026-12-30: a default model from `.env` (SKA-037-T3).
 
 *Last updated: 2026-12-30 — 1.17.0 lets sections work alone and takes a passkey as second factor.*

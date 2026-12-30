@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Two confirmations at the same instant cannot take away the last two methods of the second factor.
 
+## [1.16.1] - 2026-12-30
+
+### Changed
+
+- Both Compose files start skadi-web 1.13.0, with the simpler decision about a race, the climb next to each distance, the
+  statistics of a section, and the key of the second factor as text.
+
 ## [1.16.0] - 2026-12-30
 
 ### Added
