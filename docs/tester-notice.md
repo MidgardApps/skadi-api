@@ -9,7 +9,9 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 >
 > **O que guardamos:** o teu e-mail, as equipas, as provas em que te inscreves, os teus resultados, votos e
 > boleias. Cada conta tem um número interno, e tudo o que fazes fica ligado a esse número.
-> Se ligares o segundo fator (o código de uma aplicação no telemóvel), guardamos também a chave dele, cifrada.
+> Se ligares o segundo fator com uma aplicação de códigos, guardamos também a chave dele, cifrada. Se usares uma
+> chave de acesso, guardamos o nome que lhe deres e a parte pública dela. A tua impressão digital ou o teu rosto
+> nunca saem do dispositivo.
 >
 > **O que é opcional:** o nome. Sem nome, a equipa vê "Atleta" e cinco algarismos. Também podes mostrar um nome
 > completo e uma fotografia à equipa, o teu e-mail aos administradores da equipa, e uma ligação para o teu
@@ -24,8 +26,9 @@ Send it before the invitation. The app is in Portuguese, so the text is too.
 > mapa. Ao saíres da liga, tudo isto é apagado.
 >
 > **O que não conseguimos ler:** os dados do teu cofre (nome completo, documento, data de nascimento, contactos
-> e o resto). São cifrados no teu dispositivo. Só os administradores da equipa os abrem, para a prova que tu
-> escolheres e até ao prazo que vês. O cofre tem uma palavra-passe só dele,
+> e o resto). São cifrados no teu dispositivo. Só os abrem os administradores da equipa e, se a secção da prova
+> tiver uma chave própria, os administradores dessa secção. É para a prova que tu escolheres e até ao prazo que
+> vês. Antes de partilhares, vês os nomes de quem os pode abrir. O cofre tem uma palavra-passe só dele,
 > diferente da palavra-passe da conta. Se a perderes, ninguém a recupera.
 >
 > **Se procurarmos o teu resultado:** só o fazemos se nos deres o nome que aparece nas classificações, ou a página
