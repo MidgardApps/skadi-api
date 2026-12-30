@@ -124,16 +124,19 @@ its own rules for them.
 
 ### Second factor
 
-An account can ask for a code of an authenticator app after the password (RFC 6238). A code works once.
+After the password, an account can ask for a code of an authenticator app (RFC 6238), for a passkey (WebAuthn), or for
+either of them. A code and the answer of a passkey work once.
 
-- **Sign in:** with a second factor, `POST /auth/login` opens no session. It answers with a `challenge` for 5 minutes, and `POST /auth/login/code` takes it with a code.
+- **Sign in:** with a second factor, `POST /auth/login` opens no session. It answers with a `challenge` for 5 minutes, and `POST /auth/login/code` takes it with a code. `POST /auth/login/passkey/options` and `POST /auth/login/passkey` do it with a passkey.
+- **Passkeys:** at most ten, tied to the host of `PUBLIC_URL`. A new host makes them useless, and then the recovery codes help. The passkey that opens the vault is another one, with another user handle.
+- **More than one method:** adding one needs a proof with a method that is there. Taking the last one away turns the second factor off.
 - **Guessing:** 5 codes for a challenge, and 10 in an hour for an account.
 - **Lost phone:** each of ten recovery codes works once in place of a code. Without one, the operator runs `python -m skadi.auth.console reset-factor ana@example.org` after talking to the person.
 - **New browser:** a sign-in from a browser that the account does not know sends a mail. A cookie for each account recognises the browser. The server always chooses its value, and it is of no use for signing in.
 - **Weak passwords:** a new password from a list of common ones is refused (`auth/common_passwords.bin`, hashes only).
 - **Forgotten password:** the link in the mail sets a new password, and the sign-in still asks for the code.
 - **Admins:** with `ADMIN_SECOND_FACTOR=true`, an admin without a second factor gets the rights of an athlete. `teams/access.py` decides this in one place.
-- **Stored:** the key of the app is encrypted with a key derived from `AUDIT_SECRET`, and a recovery code only as a digest. When `AUDIT_SECRET` is lost, the recovery codes still work.
+- **Stored:** the key of the app is encrypted with a key derived from `AUDIT_SECRET`, a passkey only as its public key, and a recovery code only as a digest. When `AUDIT_SECRET` is lost, the recovery codes still work.
 
 ### Change `AUDIT_SECRET`
 

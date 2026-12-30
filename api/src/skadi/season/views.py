@@ -72,8 +72,9 @@ class Runner(BaseModel):
 
 
 class SeasonCard(BaseModel):
-    """A race of the season in a list."""
+    """A race of the season in a list. A race of two sections has a card for each."""
 
+    entry_id: UUID
     race: RaceCard
     terms: Terms
     going: int
@@ -82,10 +83,24 @@ class SeasonCard(BaseModel):
     review_due: bool
 
 
+class EntryRef(BaseModel):
+    """An entry of a race: for the whole team, or for one section."""
+
+    id: UUID
+    # Empty for the whole team.
+    section_id: UUID | None
+    stage: str
+
+
 class SeasonRace(BaseModel):
     """A race of the season with everybody who goes."""
 
     race_id: UUID
+    entry_id: UUID
+    # Every entry of the race, also this one.
+    entries: list[EntryRef]
+    # The section whose key opens the data for this race. Empty means the key of the team.
+    key_section_id: UUID | None
     terms: Terms
     runners: list[Runner]
     mine: EnrollmentView | None

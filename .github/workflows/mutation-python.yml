@@ -62,12 +62,15 @@ jobs:
           - part: auth-factor
             names: >-
               skadi.auth.challenges.* skadi.auth.factor.* skadi.auth.factor_keys.*
+              skadi.auth.factor_app.*
               skadi.auth.factor_routes.* skadi.auth.factor_setup.* skadi.auth.one_time.*
               skadi.auth.recovery.* skadi.auth.sealing.*
+          - part: auth-passkeys
+            names: skadi.auth.passkeys.* skadi.auth.passkey_routes.* skadi.auth.webauthn.*
           - part: catalog
             names: >-
               skadi.catalog.client.* skadi.catalog.custom.* skadi.catalog.distances.*
-              skadi.catalog.facts.* skadi.catalog.merge.* skadi.catalog.merge_entries.*
+              skadi.catalog.facts.* skadi.catalog.merge.*
               skadi.catalog.merge_moves.* skadi.catalog.merge_rows.* skadi.catalog.merge_twins.*
               skadi.catalog.models.* skadi.catalog.names.* skadi.catalog.queries.*
               skadi.catalog.routes.* skadi.catalog.source.* skadi.catalog.views.*
@@ -93,7 +96,9 @@ jobs:
             names: >-
               skadi.season.cards.* skadi.season.enrollment_routes.* skadi.season.part.* skadi.season.progress.*
               skadi.season.queries.*
-              skadi.season.race_routes.* skadi.season.section_rules.* skadi.season.views.*
+              skadi.season.changes.* skadi.season.choice.* skadi.season.decide.* skadi.season.joined.*
+              skadi.season.settled.*
+              skadi.season.race_routes.* skadi.season.views.*
           - part: teams
             names: skadi.teams.*
           - part: vault

@@ -23,7 +23,8 @@ def test_races_of_another_section_do_not_clash(town: Town) -> None:
     assert clashes == [True, True]
     seen = ranking_of(rui, trail)
     assert not seen[near].score.clash
-    assert seen[chosen.rpartition("/")[2]].stage == "selected"
+    # The other section can still choose the race for itself.
+    assert seen[chosen.rpartition("/")[2]].stage is None
     ana.call("PUT", chosen, of_section(None))
     assert ranking_of(rui, trail)[near].score.clash
 

@@ -9,11 +9,13 @@ and [vectors/v1.1.json](vectors/v1.1.json). Version 1.2 adds [section 8](#8-refu
 **Version 2** adds [section 9](#9-protocol-2-two-secrets) and [vectors/v2.json](vectors/v2.json): a second key pair
 that a quantum computer cannot break as far as anybody knows. A team uses it from its next key on. A client
 of version 1 can then no longer share data with that team, and the server asks it to update.
+Version 2.1 adds [section 10](#10-the-key-of-a-section-since-21) and [vectors/v2.1.json](vectors/v2.1.json).
 
 ## Goal and limits
 
 Enrollment data (names, identity numbers, medical dates) leaves an athlete's device only encrypted
-for the admins of one team, for one race, for a short time.
+for the admins of one team, for one race, for a short time. With the key of a section (section 10), these
+are the admins of that section and of the team.
 
 | Attacker | Result |
 |---|---|
@@ -373,9 +375,60 @@ accept the change.
   an athlete already has.
 - Whatever protocol 1 sealed before. Somebody who stored it can still wait.
 
+## 10. The key of a section (since 2.1)
+
+A section of a team, such as trail, can have a key of its own. It opens the enrollment data of the races of that
+section and nothing else: no data of another section or of the whole team, and no refund. Its holders are the admins of the
+section **and** the admins of the team. Without such a key, only the admins of the team open data, as before.
+
+### 10.1 Keys and messages
+
+The key has both key pairs of 9.1. There is no key of a section with P-256 alone. Sealing is the one of 9.2.
+
+| Message | Lines of the context | Plaintext |
+|---|---|---|
+| Copy for one admin | `skadi/section-key/1`, team id, section id, version, admin id | As a team key in 9.3 |
+| Envelope | `skadi/section-envelope/1`, team id, section id, version, race id, distance id, athlete id, envelope id, fields, expiry | As in section 4 |
+
+The version counts within the section and never starts again, also after the section went back to the key of the team.
+In [schemas/envelope.json](schemas/envelope.json), `section_id` names the section, and `team_key_version` is then the version
+of the key of that section. An envelope without `section_id` belongs to the key of the team.
+
+The fingerprint is the one of 9.4 with the kind `skadi/section-public/1` and the section id.
+
+The messages in [vectors/v2.1.json](vectors/v2.1.json) have no `ephemeral_key` in `sealed`, as in `v1.2.json`. Compute it
+from `ephemeral_private_key`.
+
+### 10.2 Which key to use
+
+The server says for each race whose key opens it (`key_section_id`). For one enrollment there is exactly one right key,
+and the server refuses the other one. When a race gets another key, its open envelopes are deleted and asked for again.
+
+A client does these checks. The server alone could lie about each of them:
+
+- After opening a copy: the check of 7.2, and the KEM public key that comes from the seed (9.3).
+- The content of the vault gets `trusted_sections`: section id to fingerprint, as `trusted` for teams. A fingerprint that
+  is not the recorded one is shown as changed before anything is sealed.
+- A copy goes only to a person in `people` with `compared: true` for both keys. The comparison is the same one as
+  for the key of the team, so nobody compares twice.
+- Before an athlete shares, the client shows the names of everybody who can hold the key (`holders`).
+- An opened envelope has to name the section that the client asked for, in addition to the values of 7.7.
+
+### 10.3 When the key ends
+
+| Event | Result |
+|---|---|
+| An admin of the section stops being one, and is not an admin of the team | The key ends |
+| An admin of the team stops being one | The key of the team ends, and the key of every section that this person does not lead |
+| A race moves to another section, or its section is deleted | Its open envelopes are deleted and asked for again |
+| An admin of the team removes the key | The races go back to the key of the team, and data is asked for again |
+
+A key that ended takes no new envelope. Any holder can create the next version.
+
 ## Change rules
 
 A new format gets a new number in its context and a new vector file. Old vectors never change. Version 1.1
 adds rules and `v1.1.json`, and no format, so `v1.json` stays as it is. Version 1.2 adds a document with
 a context of its own, and `v1.2.json`. Version 2 adds new contexts, one optional member of a sealed message, and
-`v2.json`. A client of version 2 still opens every message of version 1.
+`v2.json`. A client of version 2 still opens every message of version 1. Version 2.1 adds two contexts, one optional
+member of an envelope, and `v2.1.json`.

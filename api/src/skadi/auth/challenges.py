@@ -7,8 +7,10 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from skadi.auth.factor import prove, wrong_code
+from skadi.auth import passkeys
+from skadi.auth.factor import prove, wrong_proof
 from skadi.auth.models import LoginChallenge, User
+from skadi.auth.passkey_schemas import PasskeyOptions, Proof
 from skadi.auth.sessions import Client
 from skadi.auth.throttle import CODE_CHALLENGE, spend
 from skadi.deps import Context
@@ -47,18 +49,29 @@ def ask(app: Context, db: Session, user_id: UUID, client: Client, device: str) -
     return token
 
 
-def answer(app: Context, db: Session, token: str, code: str) -> Proved:
-    """Return who answers a challenge with a right code. It works once."""
+def _open(app: Context, db: Session, token: str) -> LoginChallenge:
+    """Return the challenge of a token."""
     hashed = digest(app.settings, "challenge", token)
     row = db.scalar(select(LoginChallenge).where(LoginChallenge.token_hash == hashed))
     if row is None or row.expires_at <= app.now():
         raise _over()
+    return row
+
+
+def passkey_options(app: Context, db: Session, token: str) -> PasskeyOptions:
+    """Ask the passkeys of whoever gave the password. The names of the keys need it too."""
+    return passkeys.options(app, db, _open(app, db, token).user_id, "login")
+
+
+def answer(app: Context, db: Session, token: str, proof: Proof) -> Proved:
+    """Return who answers a challenge with a right proof. It works once."""
+    row = _open(app, db, token)
     # The limit commits, and another request may delete the row then.
     row_id, user_id, device = row.id, row.user_id, row.device
     client: Client = "mobile" if row.client == "mobile" else "web"
     spend(app, db, CODE_CHALLENGE, str(row_id))
-    if not prove(app, db, user_id, code):
-        raise wrong_code(401)
+    if not prove(app, db, user_id, proof, "login"):
+        raise wrong_proof(proof, 401)
     used = db.scalar(
         delete(LoginChallenge).where(LoginChallenge.id == row_id).returning(LoginChallenge.id)
     )

@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives.asymmetric import mlkem
 
 import reference as ref
 from skadi.vault.documents import EnvelopeBody, Sealed
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from vaults import moment, new_key
 
 
@@ -43,11 +43,16 @@ def public_of(view: KeyView) -> tuple[bytes, bytes]:
 
 def bound_of(document: dict[str, object]) -> bytes:
     """Build the authenticated values of an envelope."""
-    names = ("team_id", "team_key_version", "race_id", "distance_id", "athlete_id", "id")
+    section = document.get("section_id")
+    names = ("team_key_version", "race_id", "distance_id", "athlete_id", "id")
     fields = document["fields"]
     assert isinstance(fields, list)
-    lines = [str(document[name]) for name in names]
-    return ref.context("skadi/envelope/2", *lines, ",".join(fields), str(document["expires_at"]))
+    rest = [str(document[name]) for name in names]
+    rest += [",".join(fields), str(document["expires_at"])]
+    if section is None:
+        return ref.context("skadi/envelope/2", str(document["team_id"]), *rest)
+    head = ("skadi/section-envelope/1", str(document["team_id"]), str(section))
+    return ref.context(*head, *rest)
 
 
 def read_envelope(key: ref.Hybrid, body: EnvelopeBody) -> bytes:

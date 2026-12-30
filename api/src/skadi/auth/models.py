@@ -150,6 +150,35 @@ class LoginChallenge(Base):
     expires_at: Mapped[datetime]
 
 
+class Passkey(Base):
+    """A passkey as a second factor. The one that opens the vault is another one."""
+
+    __tablename__ = "passkeys"
+
+    id: Mapped[Key]
+    user_id: Mapped[UserRef]
+    credential_id: Mapped[bytes] = mapped_column(unique=True)
+    # The id and the public key, in the form of the protocol.
+    credential: Mapped[bytes]
+    # How often the key signed, to notice a copy.
+    counter: Mapped[int] = mapped_column(BigInteger)
+    name: Mapped[str]
+    created_at: Mapped[datetime]
+    last_used_at: Mapped[datetime | None]
+
+
+class PasskeyChallenge(Base):
+    """A question that waits for a passkey. Only its digest is stored, and it works once."""
+
+    __tablename__ = "passkey_challenges"
+    __table_args__ = (CheckConstraint("purpose in ('add', 'login', 'confirm')", name="purpose"),)
+
+    digest: Mapped[bytes] = mapped_column(primary_key=True)
+    user_id: Mapped[UserRef]
+    purpose: Mapped[str]
+    expires_at: Mapped[datetime]
+
+
 class Throttle(Base):
     """Attempts in the current window of one key. The key is a digest."""
 

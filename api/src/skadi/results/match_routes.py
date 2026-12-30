@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from skadi.deps import Db
 from skadi.errors import not_found
 from skadi.results.models import Result, ResultRefusal
-from skadi.season.queries import section_of
+from skadi.season.queries import sections_of
 from skadi.teams.access import Access, Member
 from skadi.teams.models import Membership
 from skadi.teams.queries import lock_team
@@ -20,8 +20,8 @@ def _reach(db: Db, access: Access, result_id: UUID) -> Result:
     row = db.get(Result, result_id)
     if row is None or row.team_id != access.team.id:
         raise not_found()
-    if row.user_id != access.user.id and not access.manages(
-        section_of(db, row.team_id, row.race_id)
+    if row.user_id != access.user.id and not access.manages_one(
+        sections_of(db, row.team_id, row.race_id)
     ):
         raise not_found()
     return row

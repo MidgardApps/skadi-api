@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -13,7 +14,7 @@ from skadi.errors import ApiError
 from skadi.fields import Body
 from skadi.vault.audit import lock_athlete
 from skadi.vault.documents import Digest, FieldName, KemPublicKey, PublicKey, VaultBackup
-from skadi.vault.models import TeamKeyWrap, UserVault
+from skadi.vault.models import SectionKeyWrap, TeamKeyWrap, UserVault
 
 router = APIRouter(prefix="/api/v1/me/vault", tags=["vault"])
 
@@ -73,6 +74,12 @@ def _check_backup(body: VaultBody, caller: Caller) -> None:
         raise ApiError(422, "invalid_vault", "Esta cópia do cofre não é válida.")
 
 
+def _forget_copies(db: Db, user_id: UUID) -> None:
+    """Delete the copies of the keys that only the old vault could open."""
+    for table in (TeamKeyWrap, SectionKeyWrap):
+        db.execute(delete(table).where(table.user_id == user_id))
+
+
 def _change_keys(db: Db, row: UserVault, body: VaultBody) -> None:
     """Store new public keys. Nobody can open what was sealed to the old ones."""
     kem = body.kem_public_key
@@ -81,7 +88,7 @@ def _change_keys(db: Db, row: UserVault, body: VaultBody) -> None:
         kem = kem or row.kem_public_key
     replaced = row.kem_public_key is not None and row.kem_public_key != kem
     if row.public_key != body.public_key or replaced:
-        db.execute(delete(TeamKeyWrap).where(TeamKeyWrap.user_id == row.user_id))
+        _forget_copies(db, row.user_id)
     row.public_key, row.kem_public_key = body.public_key, kem
 
 
@@ -109,6 +116,6 @@ def put_vault(body: VaultBody, caller: Caller, app: App, db: Db) -> VaultView:
 @router.delete("", status_code=204)
 def delete_vault(caller: Caller, db: Db) -> None:
     """Forget the vault and its backup. The copy on the device stays."""
-    db.execute(delete(TeamKeyWrap).where(TeamKeyWrap.user_id == caller.user.id))
+    _forget_copies(db, caller.user.id)
     db.execute(delete(UserVault).where(UserVault.user_id == caller.user.id))
     db.commit()

@@ -5,7 +5,7 @@ import pytest
 import reference as ref
 from devices_2 import NewDevice, upgrade
 from scene import Scene
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from vaults import new_key
 
 

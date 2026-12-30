@@ -12,6 +12,7 @@ from skadi.notices.notify import notify
 from skadi.notices.texts import TEXTS
 from skadi.season.models import Enrollment, TeamRace
 from skadi.season.pricing import quote
+from skadi.season.queries import entry_that_runs
 from skadi.social.again import unanswered
 from skadi.teams.queries import audience, members_with
 
@@ -71,7 +72,11 @@ def _remind_deadline(app: Context, db: Session, entry: TeamRace) -> None:
     if end is None or not now < end <= now + _SOON:
         return
     members = {row.user_id for row in audience(db, entry.team_id, entry.section_id)}
-    missing = members - going(db, entry).keys()
+    missing = {
+        user_id
+        for user_id in members
+        if entry_that_runs(db, entry.team_id, entry.race_id, user_id) is None
+    }
     notify(db, now, missing, "deadline", entry.team_id, entry.race_id, end.isoformat())
 
 

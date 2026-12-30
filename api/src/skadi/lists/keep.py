@@ -14,7 +14,7 @@ from skadi.notices.notify import notify
 from skadi.results.entry import Entry, with_line
 from skadi.results.models import Result, ResultRefusal
 from skadi.results.store import store_entry
-from skadi.season.queries import section_of
+from skadi.season.queries import sections_of
 from skadi.teams.models import SectionMember
 from skadi.teams.queries import lock_team, members_with
 
@@ -64,10 +64,10 @@ def tell_leads(app: Context, db: Session, race_id: UUID, teams: list[UUID]) -> N
     """Ask who decides about the race to import the list by hand, once."""
     for team_id in teams:
         admins = {row.user_id for row in members_with(db, team_id, "admin")}
-        section = section_of(db, team_id, race_id)
-        if section is not None:
-            leads = select(SectionMember.user_id).where(
-                SectionMember.section_id == section, SectionMember.role == "admin"
-            )
-            admins |= set(db.scalars(leads))
+        # SQL finds nobody for the empty section of the whole team.
+        leads = select(SectionMember.user_id).where(
+            SectionMember.section_id.in_(sections_of(db, team_id, race_id)),
+            SectionMember.role == "admin",
+        )
+        admins |= set(db.scalars(leads))
         notify(db, app.now(), sorted(admins), "results_unread", team_id, race_id)

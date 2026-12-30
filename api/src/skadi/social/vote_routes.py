@@ -13,7 +13,7 @@ from skadi.deps import Db
 from skadi.errors import ApiError
 from skadi.fields import Body
 from skadi.season.models import TeamRace
-from skadi.season.queries import find_entry
+from skadi.season.queries import entries_of
 from skadi.social.models import Vote
 from skadi.teams.access import Access, Member
 from skadi.vault.audit import lock_athlete
@@ -58,11 +58,13 @@ def _count(race_id: UUID, given: dict[UUID, int], user_id: UUID) -> Votes:
     )
 
 
-def _check_candidate(access: Access, entry: TeamRace | None) -> None:
-    """Refuse a vote on a race that the team does not consider now, or that is for others."""
-    if entry is None or entry.stage != "candidate":
+def _check_candidate(access: Access, entries: list[TeamRace]) -> None:
+    """Refuse a vote on a race that nobody considers now, or that only others consider."""
+    asked = [row.section_id for row in entries if row.stage == "candidate"]
+    if not asked:
         raise ApiError(409, "not_candidate", "Esta prova não está em votação.")
-    access.require_place(entry.section_id)
+    if not any(access.belongs(section_id) for section_id in asked):
+        access.require_place(asked[0])
 
 
 @router.put("/races/{race_id}/vote", status_code=204)
@@ -76,7 +78,7 @@ def vote(race_id: UUID, body: VoteBody, access: Member, db: Db) -> None:
     lock_athlete(db, access.user.id)
     own = db.get(Vote, (access.team.id, race_id, access.user.id))
     if body.value is not None:
-        _check_candidate(access, find_entry(db, access.team.id, race_id))
+        _check_candidate(access, entries_of(db, access.team.id, race_id))
         db.merge(
             Vote(team_id=access.team.id, race_id=race_id, user_id=access.user.id, value=body.value)
         )

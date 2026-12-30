@@ -47,7 +47,7 @@ def test_a_text_that_no_column_can_hold_is_an_invalid_request(
             headers={"x-csrf-token": ana.csrf},
         )
     assert (reply.status_code, doc(reply)["code"]) == (422, "invalid_request")
-    assert ana.call("GET", path).json() == []
+    assert ana.call("GET", path).content == b"[]"
     said = [record.getMessage() for record in caplog.records if record.name == "skadi"]
     assert len(said) == 1
     assert "unstorable_value" in said[0]

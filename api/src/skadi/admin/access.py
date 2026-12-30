@@ -31,7 +31,7 @@ AppAdmin = Annotated[CallerInfo, Depends(get_app_admin)]
 def confirm(app: Context, db: Session, caller: CallerInfo, proof: Identity) -> None:
     """Ask for the password and a code again, so an open browser alone changes nothing."""
     spend(app, db, LOGIN_PAIR, str(caller.user.id))
-    factor.check_identity(app, db, caller.user, proof.password, proof.code)
+    factor.check_identity(app, db, caller.user, proof.password, proof)
 
 
 def note(app: Context, db: Session, admin: UUID | None, action: str, user: UUID | None) -> None:

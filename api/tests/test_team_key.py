@@ -6,7 +6,7 @@ from cryptography.exceptions import InvalidTag
 import reference as ref
 from kit import Town
 from people import Json
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from vaults import Device
 
 

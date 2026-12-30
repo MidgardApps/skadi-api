@@ -8,30 +8,64 @@ from sqlalchemy.orm import Session
 
 from skadi.auth.models import User
 from skadi.catalog.models import Race
-from skadi.errors import not_found
+from skadi.errors import ApiError, not_found
 from skadi.season.models import Enrollment, TeamRace
 
 
-def find_entry(db: Session, team_id: UUID, race_id: UUID) -> TeamRace | None:
-    """Return what a team decided about a race, if it did."""
+def entries_of(db: Session, team_id: UUID, race_id: UUID) -> list[TeamRace]:
+    """List what a team and its sections decided about a race, the oldest first."""
+    return list(
+        db.scalars(
+            select(TeamRace)
+            .where(TeamRace.team_id == team_id, TeamRace.race_id == race_id)
+            .order_by(TeamRace.created_at, TeamRace.id)
+        )
+    )
+
+
+def sections_of(db: Session, team_id: UUID, race_id: UUID) -> set[UUID | None]:
+    """Return whose race it is. The whole team decides about one outside of the season."""
+    return {row.section_id for row in entries_of(db, team_id, race_id)} or {None}
+
+
+def entry_that_runs(db: Session, team_id: UUID, race_id: UUID, user_id: UUID) -> TeamRace | None:
+    """Return the entry with which somebody goes to a race. Nobody goes with two."""
     row: TeamRace | None = db.scalar(
-        select(TeamRace).where(TeamRace.team_id == team_id, TeamRace.race_id == race_id)
+        select(TeamRace)
+        .join(Enrollment, Enrollment.team_race_id == TeamRace.id)
+        .where(TeamRace.team_id == team_id, TeamRace.race_id == race_id)
+        .where(Enrollment.user_id == user_id, Enrollment.status != "cancelled")
+        .limit(1)
     )
     return row
 
 
-def section_of(db: Session, team_id: UUID, race_id: UUID) -> UUID | None:
-    """Return the section of a race. Empty also when the race is not in the season."""
-    entry = find_entry(db, team_id, race_id)
-    return entry.section_id if entry else None
+def enrollment_of(db: Session, team_id: UUID, race_id: UUID, user_id: UUID) -> Enrollment | None:
+    """Return the enrollment of somebody for a race: the one that counts, or a cancelled one."""
+    row: Enrollment | None = db.scalar(
+        select(Enrollment)
+        .join(TeamRace, TeamRace.id == Enrollment.team_race_id)
+        .where(TeamRace.team_id == team_id, TeamRace.race_id == race_id)
+        .where(Enrollment.user_id == user_id)
+        # False comes before true, so the one that counts comes before a cancelled one.
+        .order_by(Enrollment.status == "cancelled", Enrollment.updated_at.desc())
+        .limit(1)
+    )
+    return row
 
 
-def get_entry(db: Session, team_id: UUID, race_id: UUID) -> tuple[TeamRace, Race]:
-    """Return a race in the season of a team."""
-    entry = find_entry(db, team_id, race_id)
-    if entry is None:
+def check_in_season(db: Session, team_id: UUID, race_id: UUID) -> None:
+    """Refuse a race that is not in the season of the team."""
+    if not entries_of(db, team_id, race_id):
         raise not_found()
-    return entry, db.get_one(Race, race_id)
+
+
+def check_goes_once(db: Session, entry: TeamRace, user_id: UUID) -> None:
+    """Refuse a second enrollment for a race, so that nothing counts or costs twice."""
+    other = entry_that_runs(db, entry.team_id, entry.race_id, user_id)
+    if other is not None and other.id != entry.id:
+        title = "Já há uma inscrição nesta prova por outra secção."
+        raise ApiError(409, "already_going", title)
 
 
 def entries(

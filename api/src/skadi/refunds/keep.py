@@ -17,6 +17,7 @@ from skadi.notices.notify import notify
 from skadi.refunds.documents import DocumentBody
 from skadi.refunds.models import Refund, RefundDocument
 from skadi.vault.audit import Action, lock_athlete, record
+from skadi.vault.documents import old_protocol
 from skadi.vault.drops import event_about
 from skadi.vault.models import TeamKey
 
@@ -32,8 +33,7 @@ def put_document(
     if key is None or key.retired_at is not None or key.version != body.team_key_version:
         raise ApiError(409, "key_changed", "A chave da equipa mudou. Volta a enviar.")
     if not body.sealed.fits(key.kem_public_key):
-        title = "Esta página é antiga. Atualiza-a e tenta outra vez."
-        raise ApiError(409, "old_protocol", title)
+        raise old_protocol()
     lock_athlete(db, row.user_id)
     db.merge(
         RefundDocument(

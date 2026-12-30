@@ -17,7 +17,7 @@ from skadi.auth.schemas import Me
 from skadi.deps import Context
 from skadi.teams.access import get_admin, get_lead
 from skadi.teams.routes import TeamView
-from skadi.teams.section_routes import SectionView
+from skadi.teams.section_views import SectionView
 
 
 @pytest.fixture

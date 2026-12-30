@@ -4,11 +4,14 @@ from fastapi import APIRouter, Request, Response
 
 from skadi.auth import accounts, challenges, devices, factor
 from skadi.auth.caller import Caller, clear_cookie, set_cookie
+from skadi.auth.passkey_schemas import PasskeyOptions, Proof
 from skadi.auth.refresh import rotate
 from skadi.auth.schemas import (
     Confirmation,
     Login,
+    LoginChallengeOnly,
     LoginCode,
+    LoginPasskey,
     Refresh,
     Registration,
     SignedIn,
@@ -66,10 +69,11 @@ def login(body: Login, request: Request, response: Response, app: App, db: Db) -
     user = accounts.sign_in(app, db, body.email, body.password)
     forgive(app, db, LOGIN_PAIR, pair)
     forgive(app, db, LOGIN_PAIR_HOUR, pair)
-    if factor.is_on(db, user.id):
+    methods = factor.methods(db, user.id)
+    if methods:
         challenge = challenges.ask(app, db, user.id, body.client, body.device)
         db.commit()
-        return SignedIn(tokens=None, challenge=challenge)
+        return SignedIn(tokens=None, challenge=challenge, methods=methods)
     opened = open_session(app, db, user, body.client, body.device)
     return _welcome(app, db, request, response, opened)
 
@@ -77,8 +81,34 @@ def login(body: Login, request: Request, response: Response, app: App, db: Db) -
 @router.post("/login/code")
 def login_code(body: LoginCode, request: Request, response: Response, app: App, db: Db) -> SignedIn:
     """Finish a sign-in with a code of the second factor."""
+    return _finish(body.challenge, Proof(code=body.code), request, response, app, db)
+
+
+@router.post("/login/passkey/options")
+def login_passkey_options(
+    body: LoginChallengeOnly, request: Request, app: App, db: Db
+) -> PasskeyOptions:
+    """Return what a browser needs to ask a passkey of the account that gave its password."""
     spend(app, db, LOGIN_IP, caller_address(request, app.settings))
-    proved = challenges.answer(app, db, body.challenge, body.code)
+    found = challenges.passkey_options(app, db, body.challenge)
+    db.commit()
+    return found
+
+
+@router.post("/login/passkey")
+def login_passkey(
+    body: LoginPasskey, request: Request, response: Response, app: App, db: Db
+) -> SignedIn:
+    """Finish a sign-in with a passkey."""
+    return _finish(body.challenge, Proof(passkey=body.passkey), request, response, app, db)
+
+
+def _finish(
+    challenge: str, proof: Proof, request: Request, response: Response, app: App, db: Db
+) -> SignedIn:
+    """Open the session of a sign-in with a second factor."""
+    spend(app, db, LOGIN_IP, caller_address(request, app.settings))
+    proved = challenges.answer(app, db, challenge, proof)
     opened = open_session(app, db, proved.user, proved.client, proved.device, proved=True)
     return _welcome(app, db, request, response, opened)
 

@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.0] - 2026-12-30
+
+### Added
+
+- Two sections of a team can have the same race, each with its own state, price, and deadline. `POST /teams/{team_id}/season`
+  adds an entry, and `entry_id` chooses one where a race has several. An athlete goes with one of them, so the budget
+  counts everybody once.
+- A section can have a key of its own (`/teams/{team_id}/sections/{section_id}/key`). Its admins and the admins of the
+  team then open the data that athletes share for the races of that section, and nothing else.
+- The key of a team and of a section name everybody who can hold it, so an athlete sees it before sharing.
+- [Protocol 2.1](protocol/README.md#10-the-key-of-a-section-since-21) with its vectors.
+- A passkey as second factor, at the sign-in and for confirmations, alone or next to an authenticator app.
+
+### Changed
+
+- With a second factor on, another method needs a proof with the first one.
+- When an admin of the team leaves, the keys of the sections that this person does not lead end too.
+
+### Security
+
+- Two confirmations at the same instant cannot take away the last two methods of the second factor.
+
 ## [1.16.1] - 2026-12-30
 
 ### Changed

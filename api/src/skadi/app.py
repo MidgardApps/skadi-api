@@ -6,7 +6,7 @@ from sqlalchemy.exc import DataError
 
 from skadi import __version__, health
 from skadi.admin import account_list, account_routes, invitation_list, state_routes
-from skadi.auth import factor_routes, hash_pool, me_routes, password_routes
+from skadi.auth import factor_routes, hash_pool, me_routes, passkey_routes, password_routes
 from skadi.auth import routes as auth
 from skadi.catalog import routes as races
 from skadi.circuits import routes as circuits
@@ -54,6 +54,7 @@ from skadi.vault import (
     key_routes,
     own_routes,
     question_routes,
+    section_key_routes,
     team_routes,
 )
 
@@ -63,6 +64,7 @@ _ROUTERS = (
     password_routes.router,
     me_routes.router,
     factor_routes.router,
+    passkey_routes.router,
     teams.router,
     member_routes.router,
     invitation_routes.router,
@@ -97,6 +99,7 @@ _ROUTERS = (
     team_refunds.router,
     own_routes.router,
     key_routes.router,
+    section_key_routes.router,
     envelope_routes.router,
     question_routes.router,
     team_routes.router,

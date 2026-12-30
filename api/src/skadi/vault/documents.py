@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field
 
+from skadi.errors import ApiError
 from skadi.fields import Body
 
 B64 = r"^[A-Za-z0-9_-]+$"
@@ -41,6 +42,12 @@ Iv = Annotated[str, Field(min_length=16, max_length=16, pattern=B64)]
 FieldNames = Annotated[list[FieldName], Field(min_length=1, max_length=13)]
 
 
+def old_protocol() -> ApiError:
+    """Build the reply for a document that is sealed in a way that its key does not take."""
+    title = "Esta página é antiga. Atualiza-a e tenta outra vez."
+    return ApiError(409, "old_protocol", title)
+
+
 class Sealed(Body):
     """A message sealed to a public key. With a KEM ciphertext it is one of protocol 2.
 
@@ -63,6 +70,9 @@ class EnvelopeBody(Body):
 
     id: UUID
     team_id: UUID
+    # Whose key it is sealed to. Without it, the key of the team.
+    section_id: UUID | None = None
+    # The version of that key.
     team_key_version: Annotated[int, Field(ge=1)]
     race_id: UUID
     distance_id: UUID

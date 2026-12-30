@@ -13,6 +13,7 @@ from skadi.notices.notify import notify
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.audit import Event, lock_athlete, record
 from skadi.vault.models import DataRequest, Envelope
+from skadi.vault.target import key_sections
 
 ANSWER_TIME = timedelta(hours=72)
 ASK_AGAIN = timedelta(days=7)
@@ -39,23 +40,31 @@ def sharing_of(db: Session, enrollment_ids: list[UUID]) -> dict[UUID, Sharing]:
     }
 
 
-def open_questions(db: Session, team_id: UUID) -> list[Row[DataRequest, Enrollment, TeamRace]]:
-    """List the questions of a team without an answer."""
-    rows = db.execute(
+def open_questions(
+    db: Session, team_id: UUID, section_id: UUID | None
+) -> list[Row[DataRequest, Enrollment, TeamRace]]:
+    """List the questions without an answer that wait for one key: of a section, or of the team."""
+    query = (
         select(DataRequest, Enrollment, TeamRace)
         .join(Enrollment, Enrollment.id == DataRequest.enrollment_id)
         .join(TeamRace, TeamRace.id == Enrollment.team_race_id)
         .where(DataRequest.team_id == team_id)
         .order_by(Enrollment.user_id)
     )
-    return list(rows)
+    if section_id is not None:
+        return list(db.execute(query.where(TeamRace.section_id == section_id)))
+    # A section without a key of its own uses the one of the team, so its questions wait for that.
+    others = key_sections(db, team_id)
+    return [row for row in db.execute(query) if row[2].section_id not in others]
 
 
-def ask_again(app: Context, db: Session, team_id: UUID, version: int) -> None:
+def ask_again(
+    app: Context, db: Session, team_id: UUID, version: int, section_id: UUID | None = None
+) -> None:
     """Tell athletes with an open question that there is a new key."""
-    for _, enrollment, entry in open_questions(db, team_id):
-        about = f"{enrollment.id}:{version}"
-        people = [enrollment.user_id]
+    key = f"{section_id}:{version}" if section_id else str(version)
+    for _, enrollment, entry in open_questions(db, team_id, section_id):
+        about, people = f"{enrollment.id}:{key}", [enrollment.user_id]
         notify(db, app.now(), people, "share_again", team_id, entry.race_id, about)
 
 

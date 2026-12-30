@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from skadi.errors import ApiError
 from skadi.refunds.models import Refund, RefundDocument
-from skadi.season.queries import find_entry, own_enrollment
+from skadi.season.queries import enrollment_of
 
 # The team can check a payment for a month.
 _AFTER_CLOSING = timedelta(days=30)
@@ -23,8 +23,7 @@ def check_step(row: Refund, state: str, reason: str | None) -> None:
 
 def _settle(db: Session, row: Refund) -> None:
     """Write what the team paid into the costs of the season."""
-    entry = find_entry(db, row.team_id, row.race_id)
-    enrollment = own_enrollment(db, entry, row.user_id) if entry else None
+    enrollment = enrollment_of(db, row.team_id, row.race_id, row.user_id)
     if enrollment is not None:
         enrollment.payment = "reimbursed"
         enrollment.team_share_cents, enrollment.team_share_fixed = row.amount_cents, True

@@ -100,7 +100,7 @@ monitoring service.
 
 ## Testers
 
-- **Admins:** an admin of a team or a section needs a second factor, a code of an authenticator app. Until then the
+- **Admins:** an admin of a team or a section needs a second factor: an authenticator app or a passkey. Until then the
   account has the rights of an athlete, and the app says so and links to "Perfil". This holds for the first
   account too. `ADMIN_SECOND_FACTOR=false` in `.env` turns the rule off, for example while a lost factor is
   replaced.
@@ -143,8 +143,13 @@ A release before 1.12.0 lets everybody with an account create a team.
 of them creates a new team key. From then on the team uses [protocol 2](../protocol/README.md#9-protocol-2-two-secrets).
 Athletes who shared data are asked again. The mail server has to support TLS 1.3.
 
+**After the upgrade to 1.17.0:** nothing has to be done. A section whose admins should open the data of their races gets
+a key of its own on the page of its keys, after they compared their fingerprints. Athletes who shared data for these races are asked again.
+
 To go back, stop the stack, put the old `release.env` in place, and restore the backup from before the upgrade
 ([restore](#restore)). An older release cannot read a newer database.
+A release before 1.17.0 knows no passkeys: an account with only a passkey then signs in with its password alone, and
+its admin rights stay closed until it sets up an authenticator app.
 
 ## Move to another server
 

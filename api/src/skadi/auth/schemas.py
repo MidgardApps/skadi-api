@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from skadi.auth.passkey_schemas import PasskeyProof, PasskeyView, Proof
 from skadi.fields import Address, Body, Code, Line, Password, Secret
 from skadi.teams.queries import TeamSummary
 
@@ -63,10 +64,8 @@ class PasswordOnly(Body):
     password: Secret
 
 
-class Identity(PasswordOnly):
-    """The current password, and a code when the account has a second factor."""
-
-    code: Code | None = None
+class Identity(PasswordOnly, Proof):
+    """The current password, and a proof when the account has a second factor."""
 
 
 class CodeOnly(Body):
@@ -80,6 +79,18 @@ class LoginCode(Body):
 
     challenge: Secret
     code: Code
+
+
+class LoginChallengeOnly(Body):
+    """The challenge of the first step of a sign-in."""
+
+    challenge: Secret
+
+
+class LoginPasskey(LoginChallengeOnly):
+    """The second step of a sign-in with a passkey."""
+
+    passkey: PasskeyProof
 
 
 class Refresh(Body):
@@ -106,8 +117,11 @@ class SignedIn(BaseModel):
     """Result of a sign-in. A browser gets no tokens."""
 
     tokens: Tokens | None
-    # With a second factor nobody is signed in yet. `POST /auth/login/code` takes this and a code.
+    # With a second factor nobody is signed in yet. `POST /auth/login/code` takes this and a code,
+    # and `POST /auth/login/passkey` this and the answer of a passkey.
     challenge: str | None = None
+    # `code` and `passkey`. A recovery code works with both. The list can grow.
+    methods: list[str] = []
 
 
 class FactorView(BaseModel):
@@ -115,6 +129,9 @@ class FactorView(BaseModel):
 
     on: bool
     recovery_codes_left: int
+    # Whether an authenticator app is set up.
+    app: bool
+    passkeys: list[PasskeyView]
 
 
 class FactorSetup(BaseModel):
@@ -125,7 +142,10 @@ class FactorSetup(BaseModel):
 
 
 class RecoveryCodes(BaseModel):
-    """Codes for somebody without the phone. Each works once, and they are shown only here."""
+    """Codes for somebody without the phone. Each works once, and they are shown only here.
+
+    Empty for an account that has its codes already.
+    """
 
     codes: list[str]
 

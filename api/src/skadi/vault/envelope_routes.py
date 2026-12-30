@@ -14,11 +14,11 @@ from skadi.season.models import Enrollment, TeamRace
 from skadi.teams.models import Membership
 from skadi.teams.queries import lock_team
 from skadi.vault.audit import lock_athlete, record
-from skadi.vault.documents import EnvelopeBody
+from skadi.vault.documents import EnvelopeBody, old_protocol
 from skadi.vault.drops import close, drop, event_of, lock_envelopes
 from skadi.vault.models import Envelope
 from skadi.vault.sharing import ANSWER_TIME
-from skadi.vault.team_keys import newest_key, old_protocol
+from skadi.vault.target import key_of, key_section
 
 router = APIRouter(prefix="/api/v1/me", tags=["vault"])
 
@@ -32,6 +32,8 @@ class SharedView(BaseModel):
     team_id: UUID
     race_id: UUID
     distance_id: UUID
+    # The section whose key opens it. Empty means the key of the team.
+    section_id: UUID | None
     fields: list[str]
     created_at: datetime
     expires_at: datetime
@@ -56,16 +58,27 @@ def _target(db: Db, caller: Caller, body: EnvelopeBody) -> tuple[Enrollment, Tea
         )
         .where(TeamRace.team_id == body.team_id, TeamRace.race_id == body.race_id)
         .where(Enrollment.user_id == caller.user.id)
+        .order_by(Enrollment.status == "cancelled")
+        .limit(1)
     ).one_or_none()
     if found is None or body.athlete_id != caller.user.id:
         raise not_found()
     return found[0], found[1]
 
 
-def _check_key(db: Db, body: EnvelopeBody) -> None:
-    """Refuse an envelope that is not sealed to the key that the team has now."""
-    key = newest_key(db, body.team_id)
-    if key is None or key.retired_at is not None or key.version != body.team_key_version:
+def _check_key(db: Db, body: EnvelopeBody, entry: TeamRace) -> None:
+    """Refuse an envelope that is not sealed to the key that opens this race now."""
+    section_id = key_section(db, entry)
+    if body.section_id is None and section_id is not None:
+        # A page from before the keys of sections names none, so it cannot answer here.
+        raise old_protocol()
+    key = key_of(db, body.team_id, section_id)
+    if (
+        body.section_id != section_id
+        or key is None
+        or key.retired_at is not None
+        or key.version != body.team_key_version
+    ):
         raise ApiError(409, "key_changed", "A chave da equipa mudou. Volta a partilhar.")
     if not body.sealed.fits(key.kem_public_key):
         raise old_protocol()
@@ -78,7 +91,7 @@ def _check(app: App, db: Db, body: EnvelopeBody, row: Enrollment, entry: TeamRac
     # Without a distance, the race stands in its place.
     if body.distance_id != (row.distance_id or entry.race_id):
         raise ApiError(409, "other_distance", "Mudaste de distância. Volta a partilhar.")
-    _check_key(db, body)
+    _check_key(db, body, entry)
     if not app.now() < body.expires_at <= _latest_expiry(entry, app.now()):
         raise ApiError(422, "invalid_expiry", "A validade desta partilha não é permitida.")
 
@@ -99,6 +112,7 @@ def share(body: EnvelopeBody, caller: Caller, app: App, db: Db) -> SharedView:
         user_id=caller.user.id,
         race_id=body.race_id,
         distance_id=body.distance_id,
+        section_id=body.section_id,
         key_version=body.team_key_version,
         fields=sorted(body.fields),
         expires_at=body.expires_at,
@@ -118,6 +132,7 @@ def _shared(row: Envelope) -> SharedView:
         team_id=row.team_id,
         race_id=row.race_id,
         distance_id=row.distance_id,
+        section_id=row.section_id,
         fields=row.fields,
         created_at=row.created_at,
         expires_at=row.expires_at,

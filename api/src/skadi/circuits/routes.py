@@ -17,7 +17,7 @@ from skadi.deps import Db
 from skadi.fields import Body, Line
 from skadi.results.entry import ResultView, result_view
 from skadi.results.models import Result
-from skadi.season.queries import section_of
+from skadi.season.queries import sections_of
 from skadi.teams.access import Lead, Member
 from skadi.teams.queries import lock_team
 
@@ -134,7 +134,7 @@ def set_race_circuits(race_id: UUID, body: CircuitNames, access: Lead, db: Db) -
     team_id = access.team.id
     lock_team(db, team_id)
     race = get_race(db, team_id, race_id)
-    access.require(section_of(db, team_id, race_id))
+    access.require_one(sections_of(db, team_id, race_id))
     known = {name.casefold() for name in race.facts.circuits}
     db.execute(
         delete(RaceCircuit).where(RaceCircuit.team_id == team_id, RaceCircuit.race_id == race_id)

@@ -1,4 +1,4 @@
-"""Reference implementation of `protocol/README.md`, versions 1 and 2.
+"""Reference implementation of `protocol/README.md`, versions 1 to 2.1.
 
 It lives with the tests on purpose. The service must not contain code that decrypts.
 """
@@ -266,7 +266,8 @@ def unseal_twice(receiver: Hybrid, message: SealedTwice, bound: bytes) -> bytes:
 
 
 def fingerprint_twice(kind: str, owner: str, public: tuple[bytes, bytes]) -> str:
-    """Return the text people compare for a `team` or a `user` with two keys."""
-    head = context(f"skadi/{kind}-public/2", owner, "")
+    """Return the text people compare for a `team`, a `user`, or a `section` with two keys."""
+    # A section never had a key of protocol 1, so its texts start at 1.
+    head = context(f"skadi/{kind}-public/{1 if kind == 'section' else 2}", owner, "")
     text = base64.b32encode(hashlib.sha256(head + b"".join(public)).digest()[:10]).decode()
     return " ".join(text[start : start + 4] for start in range(0, 16, 4))

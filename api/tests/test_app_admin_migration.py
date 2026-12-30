@@ -8,7 +8,7 @@ from devices_2 import NewDevice
 from kit import Town
 from new_device import news
 from people import Json
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from skadi.vault.own_routes import VaultView
 
 _LEFT = text(

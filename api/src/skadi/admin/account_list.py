@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import ColumnElement, func, or_, select
 
 from skadi.admin.access import AppAdmin
-from skadi.auth.models import AuthSession, SecondFactor, User
+from skadi.auth.models import AuthSession, Passkey, SecondFactor, User
 from skadi.deps import Db
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
@@ -65,11 +65,12 @@ def accounts(
 ) -> AccountPage:
     """List accounts by address."""
     seen = select(func.max(AuthSession.last_seen_at)).where(AuthSession.user_id == User.id)
-    has_factor = select(SecondFactor.user_id).where(
+    has_app = select(SecondFactor.user_id).where(
         SecondFactor.user_id == User.id, SecondFactor.confirmed_at.is_not(None)
     )
+    has_passkey = select(Passkey.user_id).where(Passkey.user_id == User.id)
     rows = db.execute(
-        select(User, seen.scalar_subquery(), has_factor.exists())
+        select(User, seen.scalar_subquery(), or_(has_app.exists(), has_passkey.exists()))
         .where(*_fitting(q))
         .order_by(User.email)
         .limit(_MOST)

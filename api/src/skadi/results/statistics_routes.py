@@ -7,8 +7,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import Exists, select
+from sqlalchemy.orm import Session, aliased
 
 from skadi.auth.models import User
 from skadi.catalog.models import Race
@@ -41,6 +41,19 @@ class Statistics(BaseModel):
     years: list[YearTotals]
 
 
+def _elsewhere(section_id: UUID) -> Exists:
+    """Tell whether the athlete of a result went with another section that has the race too."""
+    other = aliased(TeamRace)
+    return (
+        select(Enrollment.id)
+        .join(other, other.id == Enrollment.team_race_id)
+        .where(other.team_id == Result.team_id, other.race_id == Result.race_id)
+        .where(other.section_id != section_id)
+        .where(Enrollment.user_id == Result.user_id, Enrollment.status != "cancelled")
+        .exists()
+    )
+
+
 def _performances(db: Session, team_id: UUID, section_id: UUID | None) -> list[Performance]:
     """Read every confirmed result, or those of the races of one section."""
     query = (
@@ -53,7 +66,7 @@ def _performances(db: Session, team_id: UUID, section_id: UUID | None) -> list[P
     if section_id is not None:
         query = query.join(
             TeamRace, (TeamRace.team_id == Result.team_id) & (TeamRace.race_id == Result.race_id)
-        ).where(TeamRace.section_id == section_id)
+        ).where(TeamRace.section_id == section_id, ~_elsewhere(section_id))
     found = []
     for row, race, user in db.execute(query):
         facts = race.facts

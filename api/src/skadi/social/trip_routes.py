@@ -12,8 +12,8 @@ from skadi.auth.models import User
 from skadi.deps import Db
 from skadi.errors import ApiError, not_found
 from skadi.fields import Body, Line
+from skadi.season.choice import EntryId, shown_entry
 from skadi.season.models import TeamRace
-from skadi.season.queries import get_entry
 from skadi.social.models import Trip, TripPlace
 from skadi.teams.access import Access, Member
 
@@ -52,9 +52,9 @@ class TripView(BaseModel):
 
 
 @router.get("/season/{race_id}/trips")
-def trips(race_id: UUID, access: Member, db: Db) -> list[TripView]:
+def trips(race_id: UUID, access: Member, db: Db, entry_id: EntryId = None) -> list[TripView]:
     """List the offers for a race."""
-    entry, _ = get_entry(db, access.team.id, race_id)
+    entry, _ = shown_entry(db, access, race_id, entry_id)
     offers = db.execute(
         select(Trip, User)
         .join(User, User.id == Trip.user_id)
@@ -88,9 +88,11 @@ def _person(user: User) -> Person:
 
 
 @router.post("/season/{race_id}/trips", status_code=204)
-def offer_trip(race_id: UUID, body: TripBody, access: Member, db: Db) -> None:
+def offer_trip(
+    race_id: UUID, body: TripBody, access: Member, db: Db, entry_id: EntryId = None
+) -> None:
     """Offer places."""
-    entry, _ = get_entry(db, access.team.id, race_id)
+    entry, _ = shown_entry(db, access, race_id, entry_id)
     db.add(
         Trip(
             team_race_id=entry.id,

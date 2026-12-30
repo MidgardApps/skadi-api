@@ -13,6 +13,7 @@ from skadi.errors import not_found
 from skadi.season.models import Enrollment, TeamRace
 from skadi.vault.audit import Event, lock_athlete, record
 from skadi.vault.models import DataRequest
+from skadi.vault.target import key_section
 
 router = APIRouter(prefix="/api/v1/me/questions", tags=["vault"])
 
@@ -24,6 +25,8 @@ class QuestionView(BaseModel):
     team_id: UUID
     race_id: UUID
     distance_id: UUID | None
+    # The section whose key the answer needs. Empty means the key of the team.
+    key_section_id: UUID | None
     fields: list[str]
     expires_at: datetime
 
@@ -44,6 +47,7 @@ def questions(caller: Caller, app: App, db: Db) -> list[QuestionView]:
             team_id=entry.team_id,
             race_id=entry.race_id,
             distance_id=row.distance_id,
+            key_section_id=key_section(db, entry),
             fields=request.fields,
             expires_at=request.expires_at,
         )

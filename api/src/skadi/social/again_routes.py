@@ -24,6 +24,8 @@ class Review(BaseModel):
     """What the team thinks of a race that is over. No name is in it."""
 
     race_id: UUID
+    # Each section that chose the race has a line, with the same answers.
+    entry_id: UUID
     name: str
     start_date: date
     # Empty for a race of the whole team.
@@ -43,6 +45,7 @@ def _review(entry: TeamRace, race: Race, runners: int, given: list[Rating]) -> R
     values = [row.again for row in given if row.again is not None]
     return Review(
         race_id=race.id,
+        entry_id=entry.id,
         name=race.facts.name,
         start_date=race.start_date,
         section_id=entry.section_id,
@@ -54,11 +57,11 @@ def _review(entry: TeamRace, race: Race, runners: int, given: list[Rating]) -> R
     )
 
 
-def _order(item: Review) -> tuple[float, float, date, UUID]:
+def _order(item: Review) -> tuple[float, float, date, UUID, UUID]:
     """Sort by the wish to come back, then by the rating. A race without answers comes last."""
     answers = item.yes + item.maybe + item.no
     wish = (2 * item.yes + item.maybe) / answers if answers else -1.0
-    return -wish, -(item.average or 0.0), item.start_date, item.race_id
+    return -wish, -(item.average or 0.0), item.start_date, item.race_id, item.entry_id
 
 
 def _shown(access: Access, entry: TeamRace) -> bool:

@@ -3,12 +3,20 @@
 from dataclasses import replace
 
 from pydantic import SecretStr
+from sqlalchemy.orm import Session
 
 from factors import answer, ask, refused, turn_on
 from kit import Town
-from people import PHRASE, Json
+from people import PHRASE, Json, Person
 from skadi.auth import factor, factor_keys
+from skadi.auth.passkey_schemas import Proof
 from skadi.auth.schemas import FactorView, RecoveryCodes
+from skadi.deps import Context
+
+
+def _proves(app: Context, db: Session, person: Person, code: str) -> bool:
+    """Tell whether a code is right for somebody who is signed in."""
+    return factor.prove(app, db, person.id, Proof(code=code), "confirm")
 
 
 def test_new_recovery_codes_replace_the_old_ones(town: Town) -> None:
@@ -43,7 +51,7 @@ def test_a_recovery_code_needs_no_setting(town: Town) -> None:
     phone = turn_on(town, ana)
     other = town.app.settings.model_copy(update={"audit_secret": SecretStr("x" * 32)})
     with town.app.sessions() as db:
-        assert factor.prove(replace(town.app, settings=other), db, ana.id, phone.paper[3])
+        assert _proves(replace(town.app, settings=other), db, ana, phone.paper[3])
 
 
 def test_a_change_of_the_audit_secret_keeps_the_factor(town: Town) -> None:
@@ -54,14 +62,14 @@ def test_a_change_of_the_audit_secret_keeps_the_factor(town: Town) -> None:
     both = town.app.settings.model_copy(update={"audit_secret": new, "audit_secret_previous": old})
     only = both.model_copy(update={"audit_secret_previous": SecretStr("")})
     with town.app.sessions() as db:
-        assert not factor.prove(replace(town.app, settings=only), db, ana.id, phone.fresh())
+        assert not _proves(replace(town.app, settings=only), db, ana, phone.fresh())
         db.rollback()
         factor_keys.change_keys(replace(town.app, settings=only), db, {})
         factor_keys.change_keys(replace(town.app, settings=both), db, {})
-        assert factor.prove(replace(town.app, settings=only), db, ana.id, phone.code())
+        assert _proves(replace(town.app, settings=only), db, ana, phone.code())
         db.commit()
         # Between the change and the job, a sign-in works too.
-        assert factor.prove(replace(town.app, settings=both), db, ana.id, phone.fresh())
+        assert _proves(replace(town.app, settings=both), db, ana, phone.fresh())
 
 
 def test_no_secret_is_readable_in_the_database_or_the_mails(town: Town) -> None:

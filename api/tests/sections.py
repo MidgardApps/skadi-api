@@ -4,7 +4,7 @@ from pydantic import TypeAdapter
 
 from kit import Town
 from people import Json, Person
-from skadi.teams.section_routes import SectionMemberView, SectionView
+from skadi.teams.section_views import SectionMemberView, SectionView
 
 _SECTIONS = TypeAdapter(list[SectionView])
 _PEOPLE = TypeAdapter(list[SectionMemberView])

@@ -10,7 +10,7 @@ from people import Json, Person
 from scene import Scene
 from skadi.refunds.team_routes import OpenedDocument
 from skadi.refunds.views import RefundView
-from skadi.vault.key_routes import KeyView
+from skadi.vault.key_views import KeyView
 from vaults import read_sealed, seal
 
 VIEWS = TypeAdapter(list[RefundView])

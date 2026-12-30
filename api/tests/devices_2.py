@@ -12,7 +12,8 @@ from people import Json
 from scene import Scene
 from sealing_2 import bound_of, new_pair, public_of, read, seal
 from skadi.season.views import EnrollmentView
-from skadi.vault.key_routes import KeyView
+from skadi.vault.documents import Sealed
+from skadi.vault.key_views import KeyView
 from skadi.vault.own_routes import VaultView
 from vaults import DETAILS, Device, moment
 
@@ -65,15 +66,21 @@ class NewDevice(Device):
         view = self.person.get(f"{team}/key", KeyView)
         assert view.own_wrap is not None
         bound = ref.context("skadi/team-key/2", team[7:], view.version, str(self.person.id))
-        raw = ref.unseal_twice(self.pair, read(view.own_wrap), bound)
+        return self.opened(view.own_wrap, bound)
+
+    def opened(self, copy: Sealed, bound: bytes) -> ref.Hybrid:
+        """Read both private keys out of a copy."""
+        raw = ref.unseal_twice(self.pair, read(copy), bound)
         curve = serialization.load_der_private_key(raw[64:], None)
         assert isinstance(curve, ec.EllipticCurvePrivateKey)
         return ref.Hybrid(curve, ref.lattice_key(raw[:64]))
 
-    def envelope_both(self, race: str, mine: EnrollmentView) -> dict[str, object]:
-        """Encrypt the details for one race with protocol 2."""
+    def envelope_both(
+        self, race: str, mine: EnrollmentView, place: str | None = None
+    ) -> dict[str, object]:
+        """Encrypt the details for one race with protocol 2, for the team or for a section."""
         team, _, race_id = race.partition("/season/")
-        view = self.person.get(f"{team}/key", KeyView)
+        view = self.person.get(f"{place or team}/key", KeyView)
         until = moment(self.town.world.now + timedelta(hours=48))
         document: dict[str, object] = {
             "id": str(uuid4()),
@@ -85,6 +92,8 @@ class NewDevice(Device):
             "fields": sorted(DETAILS),
             "expires_at": until,
         }
+        if place is not None:
+            document["section_id"] = place.rpartition("/")[2]
         bound = bound_of(document)
         return {**document, "sealed": seal(public_of(view), ref.padded(DETAILS), bound)}
 
