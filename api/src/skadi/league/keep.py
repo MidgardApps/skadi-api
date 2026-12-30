@@ -68,9 +68,8 @@ def _older(db: Session, access: Access, body: Measures) -> Run | None:
     """
     if body.moving_seconds is None:
         return None
-    row: Run | None = db.scalar(
-        select(Run)
-        .where(
+    found = db.scalars(
+        select(Run).where(
             Run.team_id == access.team.id,
             Run.user_id == access.user.id,
             Run.race_id.is_(None),
@@ -79,10 +78,8 @@ def _older(db: Session, access: Access, body: Measures) -> Run | None:
             Run.seconds.between(0.7 * body.seconds, body.seconds + 1),
             Run.distance_m.between(0.98 * body.distance_m, 1.02 * body.distance_m),
         )
-        .order_by(func.abs(Run.distance_m - body.distance_m), Run.id)
-        .limit(1)
     )
-    return row
+    return min(found, key=lambda row: (abs(row.distance_m - body.distance_m), row.id), default=None)
 
 
 def put_race_run(

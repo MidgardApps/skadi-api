@@ -75,6 +75,12 @@ class _Document(BaseModel):
     paths: dict[str, dict[str, object]]
 
 
+class _Refusal(BaseModel):
+    """The part of an error that names its reason."""
+
+    code: str
+
+
 def _routes(town: Town) -> Iterator[str]:
     """Yield method and path of every route of a team."""
     document = town.visitor().get("/openapi.json", _Document)
@@ -100,7 +106,7 @@ def _refusal(person: Person, team: str, section: str, route: str) -> str:
     assert reply.status_code < 500, f"{route}: {reply.text}"
     if reply.status_code != 403:
         return ""
-    return str(reply.json()["code"])
+    return _Refusal.model_validate_json(reply.content).code
 
 
 def test_every_list_names_real_routes(town: Town) -> None:

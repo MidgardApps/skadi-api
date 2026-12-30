@@ -296,7 +296,7 @@ def seeds(stack: Stack) -> Json:
         "params": params,
         "routes": {
             f"GET /api/v1/teams/{{team_id}}/{name}": {"query": {"year": 2027}}
-            for name in ("season", "budget", "league/runs", "refunds")
+            for name in ("season", "budget", "league/runs", "refunds", "reviews")
         }
         | {
             "GET /api/v1/teams/{team_id}/league/boards": {"query": {"kind": "training"}},
