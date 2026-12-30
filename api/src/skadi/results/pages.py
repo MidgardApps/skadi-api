@@ -62,6 +62,15 @@ def _wanted(db: Session, page: ResultPage) -> Wanted:
     return Wanted(page.team_id, page.user_id, names, bib or "")
 
 
+def _finish(app: Context, db: Session, page: ResultPage, state: str, line: Line | None) -> None:
+    """Store how the reading ended, and keep the row if the athlete has no result yet."""
+    entry = _entry(page, line) if line else None
+    page.state, page.name = "unreadable" if line and not entry else state, None
+    log("result page read", kind=page.state)
+    if entry is not None and result_of(db, page.team_id, page.race_id, page.user_id) is None:
+        _keep(app, db, page, entry)
+
+
 def fetch(app: Context, db: Session, payload: dict[str, str]) -> None:
     """Read one page, keep the row of its athlete, and ask whether it is right."""
     key = (UUID(payload["team"]), UUID(payload["user"]), UUID(payload["race"]))
@@ -76,11 +85,7 @@ def fetch(app: Context, db: Session, payload: dict[str, str]) -> None:
     # The athlete can ask for another page, or leave the team, while this one is read.
     if page is None or page.address != address:
         return
-    entry = _entry(page, line) if line else None
-    page.state, page.name = "unreadable" if line and not entry else state, None
-    log("result page read", kind=page.state)
-    if entry is not None and result_of(db, page.team_id, page.race_id, page.user_id) is None:
-        _keep(app, db, page, entry)
+    _finish(app, db, page, state, line)
     db.commit()
 
 

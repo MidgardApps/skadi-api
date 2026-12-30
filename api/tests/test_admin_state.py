@@ -19,16 +19,12 @@ def test_the_state_counts_the_jobs_of_each_kind(town: Town) -> None:
         db.commit()
     town.work()
     state = admin.person.get("/admin/state", ServiceState)
-    assert (state.version, state.registration_open, state.results_fetch) == (
-        __version__,
-        True,
-        False,
-    )
-    assert state.races == 1
+    shown = (state.version, state.races, state.registration_open, state.results_fetch)
+    assert shown == (__version__, 1, True, False)
     jobs = {job.kind: job for job in state.jobs}
     assert (jobs["mail"].waiting, jobs["mail"].last_error) == (1, "ConnectionError")
-    assert (jobs["catalog"].waiting, jobs["catalog"].failed) == (0, 0)
-    assert jobs["catalog"].last_done_at is not None
+    calendar = jobs["catalog"]
+    assert (calendar.waiting, calendar.failed, calendar.last_done_at is None) == (0, 0, False)
     for _ in range(5):
         town.pass_time(hours=12)
         town.work()

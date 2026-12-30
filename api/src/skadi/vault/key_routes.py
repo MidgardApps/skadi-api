@@ -113,6 +113,14 @@ def get_key(access: Member, db: Db) -> KeyView:
     return _show(db, access)
 
 
+def _check_wrap(key: TeamKey, wrap: WrapBody, kem_public_key: str | None) -> None:
+    """Refuse a copy that only one secret protects: it would weaken the whole key."""
+    if not wrap.sealed.fits(key.kem_public_key):
+        raise old_protocol()
+    if key.kem_public_key is not None and kem_public_key is None:
+        raise ApiError(409, "vault_too_old", "Este administrador tem de abrir o cofre primeiro.")
+
+
 def _add_wraps(db: Db, access: Access, key: TeamKey, wraps: list[WrapBody]) -> None:
     """Store the copies. Only admins can get one, and only with the protocol of the key."""
     admins = _admins(db, access.team.id, key.version)
@@ -120,13 +128,7 @@ def _add_wraps(db: Db, access: Access, key: TeamKey, wraps: list[WrapBody]) -> N
     if not {item.user_id for item in wraps} <= set(known):
         raise ApiError(422, "not_an_admin", "A chave só pode ir para administradores com cofre.")
     for item in wraps:
-        # A copy that only one secret protects would weaken the whole key.
-        if not item.sealed.fits(key.kem_public_key):
-            raise old_protocol()
-        if key.kem_public_key is not None and known[item.user_id] is None:
-            raise ApiError(
-                409, "vault_too_old", "Este administrador tem de abrir o cofre primeiro."
-            )
+        _check_wrap(key, item, known[item.user_id])
     for item in wraps:
         sealed = item.sealed.model_dump_json()
         db.merge(

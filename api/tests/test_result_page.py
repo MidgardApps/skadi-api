@@ -16,8 +16,7 @@ def test_the_own_row_waits_for_a_yes(given: Given) -> None:
     asked = given.ask()
     assert (asked.address, asked.state, asked.asked_at) == (PAGE, "waiting", given.town.world.now)
     given.town.work()
-    assert given.state() == "found"
-    assert given.opened == [PAGE]
+    assert (given.state(), given.opened) == ("found", [PAGE])
     (own,) = given.race.results()
     assert (own.seconds, own.overall_rank, own.confirmed) == (2449, 7, False)
     assert (own.distance_name, own.distance_km, own.link) == ("Longo", 21.1, PAGE)

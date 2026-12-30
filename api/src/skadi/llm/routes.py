@@ -65,18 +65,33 @@ class ModelView(BaseModel):
 
 def _view(app: App, db: Db) -> ModelView:
     """Describe the choice."""
+    calls = calls_on(db, app.now())
+    providers = [ProviderView(code=code, models=names) for code, names in _MODELS.items()]
     row = db.get(ModelChoice, USE)
+    if row is None:
+        return ModelView(
+            provider=None,
+            model="",
+            daily_calls=_FIRST_CALLS,
+            calls_today=calls,
+            key_set_at=None,
+            key_unreadable=False,
+            test_state="none",
+            test_note="",
+            tested_at=None,
+            providers=providers,
+        )
     return ModelView(
-        provider=row.provider if row else None,
-        model=row.model if row else "",
-        daily_calls=row.daily_calls if row else _FIRST_CALLS,
-        calls_today=calls_on(db, app.now()),
-        key_set_at=row.key_set_at if row else None,
-        key_unreadable=row is not None and not is_readable(app, row),
-        test_state=row.test_state if row else "none",
-        test_note=row.test_note if row else "",
-        tested_at=row.tested_at if row else None,
-        providers=[ProviderView(code=code, models=names) for code, names in _MODELS.items()],
+        provider=row.provider,
+        model=row.model,
+        daily_calls=row.daily_calls,
+        calls_today=calls,
+        key_set_at=row.key_set_at,
+        key_unreadable=not is_readable(app, row),
+        test_state=row.test_state,
+        test_note=row.test_note,
+        tested_at=row.tested_at,
+        providers=providers,
     )
 
 

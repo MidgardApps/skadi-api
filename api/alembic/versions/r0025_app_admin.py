@@ -7,10 +7,11 @@ revision = "0025"
 down_revision = "0024"
 
 _TIME = sa.DateTime(timezone=True)
-# The release before this one cannot read a document of protocol 2.
+# The release before this one cannot read a document of protocol 2. The app writes this text itself,
+# without spaces. A cast to JSON would stop the way back at the first row that is not JSON.
 _DROP_SEALED = (
-    "DELETE FROM envelopes WHERE sealed::json ->> 'kem_ciphertext' IS NOT NULL",
-    "DELETE FROM refund_documents WHERE sealed::json ->> 'kem_ciphertext' IS NOT NULL",
+    """DELETE FROM envelopes WHERE sealed LIKE '%"kem_ciphertext":"%'""",
+    """DELETE FROM refund_documents WHERE sealed LIKE '%"kem_ciphertext":"%'""",
 )
 
 

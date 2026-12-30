@@ -62,6 +62,15 @@ def _target(db: Db, caller: Caller, body: EnvelopeBody) -> tuple[Enrollment, Tea
     return found[0], found[1]
 
 
+def _check_key(db: Db, body: EnvelopeBody) -> None:
+    """Refuse an envelope that is not sealed to the key that the team has now."""
+    key = newest_key(db, body.team_id)
+    if key is None or key.retired_at is not None or key.version != body.team_key_version:
+        raise ApiError(409, "key_changed", "A chave da equipa mudou. Volta a partilhar.")
+    if not body.sealed.fits(key.kem_public_key):
+        raise old_protocol()
+
+
 def _check(app: App, db: Db, body: EnvelopeBody, row: Enrollment, entry: TeamRace) -> None:
     """Refuse an envelope that the team could not open or does not need."""
     if row.status not in ("interested", "approved"):
@@ -69,11 +78,7 @@ def _check(app: App, db: Db, body: EnvelopeBody, row: Enrollment, entry: TeamRac
     # Without a distance, the race stands in its place.
     if body.distance_id != (row.distance_id or entry.race_id):
         raise ApiError(409, "other_distance", "Mudaste de distância. Volta a partilhar.")
-    key = newest_key(db, body.team_id)
-    if key is None or key.retired_at is not None or key.version != body.team_key_version:
-        raise ApiError(409, "key_changed", "A chave da equipa mudou. Volta a partilhar.")
-    if not body.sealed.fits(key.kem_public_key):
-        raise old_protocol()
+    _check_key(db, body)
     if not app.now() < body.expires_at <= _latest_expiry(entry, app.now()):
         raise ApiError(422, "invalid_expiry", "A validade desta partilha não é permitida.")
 

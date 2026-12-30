@@ -15,9 +15,9 @@ def test_accounts_are_found_by_address_and_name(town: Town) -> None:
     assert [one.alias for one in admin.accounts(" ana@ ")] == ["Ana"]
     assert admin.accounts("%25") == []
     seen, own = admin.find(ana), admin.find(admin.person)
-    assert (seen.state, seen.second_factor, seen.app_admin) == ("active", False, False)
+    shown = (seen.state, seen.second_factor, seen.app_admin, seen.last_seen_at is None)
+    assert shown == ("active", False, False, False)
     assert (own.second_factor, own.app_admin) == (True, True)
-    assert seen.last_seen_at is not None
     assert admin.person.get("/admin/accounts?q=rui", AccountPage).total == 1
 
 

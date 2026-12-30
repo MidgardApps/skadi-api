@@ -31,8 +31,7 @@ def test_the_key_goes_in_and_never_comes_back(town: Town) -> None:
     body = admin.proof(provider="openai", model="m", daily_calls=1)
     assert admin.person.refused("PUT", "/admin/model", body, 409) == "key_needed"
     first = choose(admin)
-    assert KEY not in first.model_dump_json()
-    assert first.key_set_at == town.world.now
+    assert (KEY in first.model_dump_json(), first.key_set_at) == (False, town.world.now)
     with town.app.sessions() as db:
         row = db.get_one(ModelChoice, choice.USE)
         assert KEY.encode() not in row.sealed_key
