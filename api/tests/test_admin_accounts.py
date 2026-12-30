@@ -1,5 +1,7 @@
 """What an app admin does with accounts and sees of invitations."""
 
+from uuid import uuid4
+
 from admins import keeper
 from kit import Town
 from people import PHRASE, Json
@@ -43,5 +45,5 @@ def test_an_app_admin_is_changed_on_the_server_only(town: Town) -> None:
     for one in (admin.person, other.person):
         path = f"/admin/accounts/{one.id}/block"
         assert admin.person.refused("POST", path, admin.proof()) == "app_admin"
-    missing = f"/admin/accounts/{town.person('Ana').id}"[:-1] + "0"
-    assert admin.person.refused("POST", f"{missing}/block", admin.proof(), 404) == "not_found"
+    missing = f"/admin/accounts/{uuid4()}/block"
+    assert admin.person.refused("POST", missing, admin.proof(), 404) == "not_found"
