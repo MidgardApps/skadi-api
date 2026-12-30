@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `POST /admin/model/forget` returns to the model of the deployment. If only that one is left, it answers 409
   `model_of_server`.
+- The image scan ignores two notices of Alpine packages without a fix until 2027-01-29 (SKA-041).
 
 ## [1.14.1] - 2026-12-30
 
