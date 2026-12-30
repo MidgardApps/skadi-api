@@ -1,4 +1,4 @@
-"""The model that an app admin chose, with its key and its limit of calls in a day."""
+"""The model of an app admin or of the deployment, with its key and its limit of calls in a day."""
 
 from datetime import UTC, datetime
 from uuid import UUID
@@ -14,6 +14,14 @@ from skadi.llm.transport import ModelError, Profile, Question
 from skadi.logging import log
 
 USE = "columns"
+# Under this name the table keeps only the last test of the model of the deployment.
+DEPLOYED = "deployed"
+# Suggestions, cheapest first. Any other model of the provider can be typed in.
+SUGGESTED: dict[str, list[str]] = {
+    "gemini": ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
+    "anthropic": ["claude-haiku-5-5"],
+    "openai": [],
+}
 # A key is encrypted for its provider, so it opens for no other one.
 _OWNERS = {
     "anthropic": UUID(int=1),
@@ -28,8 +36,50 @@ def seal_key(app: Context, provider: str, key: SecretStr) -> bytes:
     return seal(app.settings.audit_secret, _OWNERS[provider], value, MODEL_KEY)
 
 
+def deployed_key(app: Context, provider: str) -> SecretStr | None:
+    """Return the key of the deployment, for its own provider only."""
+    key = app.settings.llm_default_api_key
+    same = provider == app.settings.llm_default_provider
+    return key if same and key.get_secret_value() else None
+
+
+def _deployed(app: Context, db: Session) -> ModelChoice | None:
+    """Return the model that the environment names, with its last test. It is not in the session."""
+    settings = app.settings
+    provider = settings.llm_default_provider
+    model = settings.llm_default_model or next(iter(SUGGESTED[provider]), "")
+    if not model or deployed_key(app, provider) is None:
+        return None
+    row = ModelChoice(
+        use=DEPLOYED,
+        provider=provider,
+        model=model,
+        daily_calls=settings.llm_default_daily_budget,
+        sealed_key=b"",
+        key_set_at=app.now(),
+        test_state="none",
+        test_note="",
+    )
+    last = db.get(ModelChoice, DEPLOYED, populate_existing=True)
+    if last is not None and (last.provider, last.model) == (provider, model):
+        row.test_state, row.test_note, row.tested_at = (
+            last.test_state,
+            last.test_note,
+            last.tested_at,
+        )
+    return row
+
+
+def current(app: Context, db: Session, *, lock: bool = False) -> ModelChoice | None:
+    """Return the choice of an app admin, or else the model of the deployment."""
+    row = db.get(ModelChoice, USE, with_for_update=lock, populate_existing=True)
+    return row or _deployed(app, db)
+
+
 def _reveal(app: Context, row: ModelChoice) -> SecretStr | None:
     """Decrypt a key. One of before a change of `AUDIT_SECRET` gets the new secret."""
+    if not row.sealed_key:
+        return deployed_key(app, row.provider)
     owner = _OWNERS[row.provider]
     key = unseal(app.settings.audit_secret, owner, row.sealed_key, MODEL_KEY)
     previous = app.settings.audit_secret_previous
@@ -77,9 +127,9 @@ def _take_call(app: Context, most: int) -> bool:
 
 
 def ask(app: Context, question: Question) -> str:
-    """Ask the chosen model within its budget. No connection stays open while it thinks."""
+    """Ask the current model within its budget. No connection stays open while it thinks."""
     with app.sessions() as db:
-        row = db.get(ModelChoice, USE)
+        row = current(app, db)
         if row is None:
             raise ModelError("off")
         key, most = _reveal(app, row), row.daily_calls

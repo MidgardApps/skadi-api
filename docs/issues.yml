@@ -1374,6 +1374,12 @@ milestones:
             instructions:
               files: [api/src/skadi/results/pages.py, api/src/skadi/lists/addresses.py]
             verification: [uv run pytest tests/test_result_page.py tests/test_list_addresses.py]
+          - id: SKA-037-T3
+            status: done
+            title: Take a default model and its key from the environment
+            instructions:
+              files: [api/src/skadi/llm/choice.py, api/src/skadi/config.py, docker-compose.prod.yml]
+            verification: [uv run pytest tests/test_model_deployed.py]
 
       - id: SKA-038
         status: done
