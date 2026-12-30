@@ -4,3 +4,11 @@ version = 1
 path = "**"
 SPDX-FileCopyrightText = "2026 Nuno Monteiro (MidgardApps)"
 SPDX-License-Identifier = "AGPL-3.0-only"
+
+# Hashes of the 46,146 entries of 12 characters or more in a public list of leaked passwords:
+# SecLists, Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt.
+[[annotations]]
+path = "api/src/skadi/auth/common_passwords.bin"
+precedence = "override"
+SPDX-FileCopyrightText = "2018 Daniel Miessler"
+SPDX-License-Identifier = "MIT"

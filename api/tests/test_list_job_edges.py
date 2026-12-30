@@ -9,6 +9,7 @@ from people import Json
 from sections import add, of_section, put
 from skadi.jobs.models import Job
 from skadi.lists.roles import ColumnRoles
+from skadi.llm.models import ListLayout
 
 
 def test_an_unread_list_goes_to_who_decides(listed: ListRace) -> None:
@@ -82,7 +83,13 @@ def test_the_browser_asks_about_an_uploaded_list(listed: ListRace) -> None:
     question = {"platform": "upload", "columns": columns}
     url = f"{listed.team}/results/layout"
     assert b"layout_unknown" in listed.ana.post_json(url, question, 503)
-    listed.web.roles = ColumnRoles(name=[0], time=1)
+    listed.town.work()
+    # Nobody chose a model, so the worker cannot say it either.
+    assert b"layout_unknown" in listed.ana.post_json(url, question, 503)
+    with listed.town.app.sessions() as db:
+        layout = db.scalars(select(ListLayout)).one()
+        layout.state, layout.roles = "known", '{"name": [0], "time": 1}'
+        db.commit()
     assert ColumnRoles.model_validate_json(listed.ana.post_json(url, question, 200)).time == 1
     assert b"admin_only" in listed.rui.post_json(url, question, 403)
     readable = {"platform": "upload", "columns": [{"shapes": ["Rita Lobo"]}, {}]}

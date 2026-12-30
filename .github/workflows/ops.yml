@@ -162,6 +162,19 @@ jobs:
         GET /api/v1/me/audit: the log of the caller
         GET /api/v1/me/refunds: requests of the caller
         GET /api/v1/teams/{team_id}/races/{race_id}/distances/{distance_id}/elevation: calls the scraper, which a custom race has not
+        GET /api/v1/admin/accounts: 404 for everybody but an app admin with a second factor
+        POST /api/v1/admin/accounts: 404 for everybody but an app admin with a second factor
+        POST /api/v1/admin/accounts/{user_id}/block: 404 for everybody but an app admin with a second factor
+        POST /api/v1/admin/accounts/{user_id}/unblock: 404 for everybody but an app admin with a second factor
+        PUT /api/v1/admin/accounts/{user_id}/teams: 404 for everybody but an app admin with a second factor
+        POST /api/v1/admin/accounts/{user_id}/password-link: 404 for everybody but an app admin with a second factor
+        GET /api/v1/admin/invitations: 404 for everybody but an app admin with a second factor
+        GET /api/v1/admin/state: 404 for everybody but an app admin with a second factor
+        GET /api/v1/admin/actions: 404 for everybody but an app admin with a second factor
+        GET /api/v1/admin/model: 404 for everybody but an app admin with a second factor
+        PUT /api/v1/admin/model: 404 for everybody but an app admin with a second factor
+        POST /api/v1/admin/model/forget: 404 for everybody but an app admin with a second factor
+        POST /api/v1/admin/model/test: 404 for everybody but an app admin with a second factor
       unproven_routes: |
         DELETE /api/v1/auth/sessions/{session_id}: no GET shows one session
         DELETE /api/v1/me/envelopes/{envelope_id}: an envelope needs a vault and keys, so pytest covers it

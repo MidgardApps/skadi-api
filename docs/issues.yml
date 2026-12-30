@@ -1302,6 +1302,106 @@ milestones:
               files: [.github/workflows/release.yml, .github/workflows/registry-sweep.yml]
             verification: [sh scripts/check-workflow-callers.sh]
 
+      - id: SKA-036
+        status: done
+        title: Give the app its own administration, apart from the teams
+        overview:
+          problem: >-
+            Whoever looks after the service had only commands on the server. Nobody could see from the app which
+            accounts exist, what became of an invitation, or whether the jobs run.
+          goal: An app admin looks after accounts and the service in the app, and learns nothing about a team.
+        decision: >-
+          In the context of a service with teams that do not know each other, facing work that belongs to no team,
+          we decided to add the role of an app admin that is given on the server, needs a second factor, and is a
+          stranger for every team, to achieve help for people without a command line, accepting that a lost second
+          factor and the role itself stay commands on the server.
+        acceptance_criteria:
+          - Everybody else gets 404 on every route of the administration
+          - An app admin gets 404 on every route of a team of others
+          - An app admin never sees or sets a password, and another app admin cannot be blocked in the app
+          - Each change asks for the password and a code, and is written down
+          - A sign-in on a new browser sends a mail, and a common password is refused
+        guardrail_refs: [APP-AUTH-003, APP-TENANT-002, APP-HTTP-004, APP-SQL-001]
+        tasks:
+          - id: SKA-036-T1
+            status: done
+            title: Add the role, its routes, and its commands
+            instructions:
+              files: [api/src/skadi/admin/, api/src/skadi/auth/console.py]
+            verification: [uv run pytest tests/test_admin_access.py tests/test_admin_accounts.py tests/test_admin_state.py]
+          - id: SKA-036-T2
+            status: done
+            title: Tell about a new device, and refuse common passwords
+            instructions:
+              files: [api/src/skadi/auth/devices.py, api/src/skadi/auth/common.py]
+            verification: [uv run pytest tests/test_devices.py tests/test_common_passwords.py]
+
+      - id: SKA-037
+        status: done
+        title: Read results with an own model, and from the page that an athlete gives
+        overview:
+          problem: >-
+            Skadi asked sports-scraper what the columns of a list hold, so two services shared one model and one
+            limit. An athlete whose race has no known page of results had to type the result.
+          goal: Skadi has its own model with its own limit, and reads the one page that an athlete gives.
+        decision: >-
+          In the context of results on many sites, facing the cost of a model and the rules of each site, we
+          decided to let code read the lists, to ask a cheap model only what each column holds, and to open an
+          address only for the athlete who gave it, to achieve results at almost no cost, accepting that a page
+          that needs a script or forbids reading still means typing.
+        acceptance_criteria:
+          - No name, time, or bib goes to a model
+          - The key of the model is encrypted, never shown, and goes only to its provider
+          - Private addresses are refused, also after a redirect or a change of the name server
+          - The worker keeps only the row of the athlete who asked, and it counts after a confirmation
+        guardrail_refs: [APP-LLM-001, APP-HTTP-004, APP-SQL-001]
+        tasks:
+          - id: SKA-037-T1
+            status: done
+            title: Choose, limit, and test a model
+            instructions:
+              files: [api/src/skadi/llm/]
+            verification: [uv run pytest tests/test_model_choice.py tests/test_model_layouts.py tests/test_model_eval.py]
+          - id: SKA-037-T2
+            status: done
+            title: Read the page that an athlete gives
+            instructions:
+              files: [api/src/skadi/results/pages.py, api/src/skadi/lists/addresses.py]
+            verification: [uv run pytest tests/test_result_page.py tests/test_list_addresses.py]
+
+      - id: SKA-038
+        status: done
+        title: Seal personal data so that a quantum computer alone cannot open it
+        overview:
+          problem: >-
+            Personal data is sealed with P-256. Somebody can store the ciphertext today and open it once a large
+            quantum computer exists.
+          goal: Reading sealed data needs the secrets of two different methods.
+        decision: >-
+          In the context of identity numbers that stay valid for decades, facing P-256 that a quantum computer
+          could break, we decided to mix it with ML-KEM-768 in a protocol 2 that a team enters with its next key,
+          to achieve safety as long as one of the two methods holds, accepting that everybody compares the
+          fingerprints once more and that clients need a library until browsers have the method.
+        acceptance_criteria:
+          - The vectors of protocol 2 open in Python and in the browser, and those of version 1 did not change
+          - One right secret of the two does not open a message
+          - The server refuses a document with the protocol of another key, and a way back to protocol 1
+          - API v1 has no breaking change
+        guardrail_refs: [APP-HTTP-004, APP-SQL-001]
+        tasks:
+          - id: SKA-038-T1
+            status: done
+            title: Write protocol 2 and its vectors
+            instructions:
+              files: [protocol/README.md, protocol/vectors/v2.json]
+            verification: [uv run pytest tests/test_protocol_2.py]
+          - id: SKA-038-T2
+            status: done
+            title: Store the second keys, and refuse a step back
+            instructions:
+              files: [api/src/skadi/vault/]
+            verification: [uv run pytest tests/test_protocol_2_routes.py]
+
       - id: SKA-039
         status: open
         title: Let the admins of a section open the enrolment data of their section

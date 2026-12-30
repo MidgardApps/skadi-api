@@ -28,6 +28,7 @@ POST /invitations
 POST /races
 POST /races/{race_id}/results
 POST /results/layout
+POST /results/layouts
 POST /sections/{section_id}/ranking/preview
 PUT /league/runs/{run_id}/hidden
 PUT /races/{race_id}/circuits

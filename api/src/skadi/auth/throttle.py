@@ -40,6 +40,8 @@ MAIL_IP = Limit("mail-ip", 20, timedelta(hours=1))
 # Invitations have limits of their own, so an admin cannot use up the password resets of an address.
 INVITE_ADDRESS = Limit("invite-address", 5, timedelta(days=1))
 INVITE_SENDER = Limit("invite-sender", 100, timedelta(hours=1))
+# Each one makes the worker open a page that somebody chose.
+RESULT_PAGE = Limit("result-page", 10, timedelta(days=1))
 
 
 type Network = IPv4Network | IPv6Network

@@ -33,18 +33,29 @@ type FieldName = Annotated[
 ]
 
 PublicKey = Annotated[str, Field(min_length=87, max_length=87, pattern=B64)]
+# ML-KEM-768 (FIPS 203): 1184 bytes for the key, and 1088 for the ciphertext.
+KemPublicKey = Annotated[str, Field(min_length=1579, max_length=1579, pattern=B64)]
+KemCiphertext = Annotated[str, Field(min_length=1451, max_length=1451, pattern=B64)]
 Digest = Annotated[str, Field(min_length=43, max_length=43, pattern=B64)]
 Iv = Annotated[str, Field(min_length=16, max_length=16, pattern=B64)]
 FieldNames = Annotated[list[FieldName], Field(min_length=1, max_length=13)]
 
 
 class Sealed(Body):
-    """A message sealed to a public key."""
+    """A message sealed to a public key. With a KEM ciphertext it is one of protocol 2.
+
+    `version` is the form of the document in API v1, so it does not change with the protocol.
+    """
 
     version: Literal[1]
     ephemeral_key: PublicKey
+    kem_ciphertext: KemCiphertext | None = None
     iv: Iv
     ciphertext: Annotated[str, Field(max_length=24_000, pattern=B64)]
+
+    def fits(self, kem_public_key: str | None) -> bool:
+        """Tell whether the message has the protocol that the key of the receiver asks for."""
+        return (self.kem_ciphertext is None) == (kem_public_key is None)
 
 
 class EnvelopeBody(Body):

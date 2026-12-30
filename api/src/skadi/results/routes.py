@@ -30,7 +30,7 @@ class Batch(Body):
     rows: Annotated[list[MatchedEntry], Field(min_length=1, max_length=300)]
 
 
-def _finished_race(app: App, db: Db, team_id: UUID, race_id: UUID) -> Race:
+def finished_race(app: App, db: Db, team_id: UUID, race_id: UUID) -> Race:
     """Return a race that has started."""
     race = get_race(db, team_id, race_id)
     if race.start_date > app.now().date():
@@ -60,7 +60,7 @@ def race_results(race_id: UUID, access: Member, db: Db) -> list[ResultView]:
 def enter_own(race_id: UUID, body: OwnEntry, access: Member, app: App, db: Db) -> ResultView:
     """Enter the own result by hand, with a page about it if the athlete wants."""
     lock_team(db, access.team.id)
-    race = _finished_race(app, db, access.team.id, race_id)
+    race = finished_race(app, db, access.team.id, race_id)
     row = store_entry(db, app.now(), race.id, access.team.id, access.user.id, body)
     row.link, row.confirmed = body.link, True
     db.commit()
@@ -72,7 +72,7 @@ def enter_matches(race_id: UUID, body: Batch, access: Lead, app: App, db: Db) ->
     """Store the matched rows, and ask athletes about the unsure ones."""
     lock_team(db, access.team.id)
     access.require(section_of(db, access.team.id, race_id))
-    race = _finished_race(app, db, access.team.id, race_id)
+    race = finished_race(app, db, access.team.id, race_id)
     members = {row.user_id for row in members_with(db, access.team.id)}
     for entry in body.rows:
         if entry.user_id not in members:

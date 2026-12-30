@@ -11,7 +11,7 @@ from skadi.deps import Context
 from skadi.lists.match import near
 from skadi.lists.visits import Found
 from skadi.notices.notify import notify
-from skadi.results.entry import Entry
+from skadi.results.entry import Entry, with_line
 from skadi.results.models import Result, ResultRefusal
 from skadi.results.store import store_entry
 from skadi.season.queries import section_of
@@ -47,19 +47,13 @@ def keep(
         distance, sure = _distance(facts, item)
         if item.match.wanted.team_id != team_id or distance is None or user_id not in waiting:
             continue
-        entry = Entry(
+        ran = Entry(
             distance_name=distance.name[:120],
             distance_km=distance.distance_km,
             elevation_gain_m=distance.elevation_gain_m,
-            outcome=line.outcome,
-            seconds=line.seconds,
-            overall_rank=line.rank,
-            gender_rank=line.gender_rank,
-            category_rank=line.category_rank,
-            category=line.category,
             finishers=item.finishers,
         )
-        row = store_entry(db, app.now(), race_id, team_id, user_id, entry)
+        row = store_entry(db, app.now(), race_id, team_id, user_id, with_line(ran, line))
         row.confirmed = sure and item.match.certain
         kind = "result_added" if row.confirmed else "result_match"
         notify(db, app.now(), [user_id], kind, team_id, race_id)

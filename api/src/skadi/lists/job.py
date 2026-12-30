@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import timedelta
+from functools import partial
 from uuid import UUID
 
 from sqlalchemy import select
@@ -14,8 +15,10 @@ from skadi.jobs.queue import enqueue
 from skadi.lists.keep import keep, tell_leads
 from skadi.lists.match import Wanted
 from skadi.lists.reader import RaceReader
+from skadi.lists.source import ListSource
 from skadi.lists.visits import Found, Reading
 from skadi.lists.wanted import find_wanted
+from skadi.llm.layouts import answer
 from skadi.logging import log
 from skadi.season.models import TeamRace
 
@@ -68,12 +71,19 @@ def _still_waiting(wanted: list[Wanted], found: list[Found]) -> list[UUID]:
 
 def _read(app: Context, facts: Facts, wanted: list[Wanted]) -> Reading:
     """Read every page of a race, and keep one line for each athlete."""
-    reader = RaceReader(app.lists, wanted, facts.active_distances())
+    reader = RaceReader(source_of(app), wanted, facts.active_distances())
     for address, length in _addresses(facts):
         reader.read(address, length)
     found = _best(reader.reading.found)
     log("results read", count=len(found), kind="unread" if reader.reading.unread else "read")
     return replace(reader.reading, found=found)
+
+
+def source_of(app: Context) -> ListSource:
+    """Return the ways to the lists, with the chosen model for the columns that no rule knows."""
+    if app.lists.ask is not None:
+        return app.lists
+    return replace(app.lists, ask=partial(answer, app))
 
 
 def _addresses(facts: Facts) -> list[tuple[str, float | None]]:

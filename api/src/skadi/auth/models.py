@@ -38,6 +38,9 @@ class User(Base):
     disabled_at: Mapped[datetime | None]
     # The operator of the server gives it. It counts only while registration is closed.
     may_create_teams: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Runs the app: accounts, invitations, and the model. It opens nothing of a team. Only a command
+    # on the server gives it.
+    app_admin: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class ExternalIdentity(Base):
@@ -70,6 +73,16 @@ class AuthSession(Base):
     last_seen_at: Mapped[datetime]
     # When this session gave a code of the second factor.
     factor_at: Mapped[datetime | None]
+
+
+class KnownDevice(Base):
+    """A browser that signed in before, or a mark that the account did. A new one gets a mail."""
+
+    __tablename__ = "known_devices"
+
+    token_hash: Mapped[bytes] = mapped_column(primary_key=True)
+    user_id: Mapped[UserRef]
+    last_seen_at: Mapped[datetime]
 
 
 class RefreshToken(Base):

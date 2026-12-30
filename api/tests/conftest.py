@@ -17,6 +17,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
 from databases import own_database
+from given_page import Given, make_given
 from kit import Town, World
 from list_race import ListRace, make_race
 from scene import Scene, make_scene
@@ -124,6 +125,12 @@ def scene(town: Town) -> Scene:
 def listed(town: Town) -> ListRace:
     """A race in three days, whose page of results is known."""
     return make_race(town)
+
+
+@pytest.fixture
+def given(listed: ListRace) -> Given:
+    """A race that is over, and a page that the athlete gives."""
+    return make_given(listed)
 
 
 @pytest.fixture

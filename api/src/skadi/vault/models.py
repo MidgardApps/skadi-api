@@ -20,6 +20,8 @@ class UserVault(Base):
     )
     revision: Mapped[int]
     public_key: Mapped[str]
+    # The ML-KEM-768 key of protocol 2. Empty until the vault was opened with a newer client.
+    kem_public_key: Mapped[str | None]
     checksum: Mapped[str]
     # Names of the profile fields that have a value, never the values.
     filled_fields: Mapped[list[str]] = mapped_column(ARRAY(Text))
@@ -38,6 +40,8 @@ class TeamKey(Base):
     )
     version: Mapped[int] = mapped_column(primary_key=True)
     public_key: Mapped[str]
+    # With this key, everything for the team is sealed with protocol 2.
+    kem_public_key: Mapped[str | None]
     created_at: Mapped[datetime]
     # Set when an admin leaves. Nothing can be shared until there is a new version.
     retired_at: Mapped[datetime | None]

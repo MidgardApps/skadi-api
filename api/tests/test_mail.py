@@ -1,5 +1,7 @@
 """The mail server."""
 
+import ssl
+
 import pytest
 from pydantic import SecretStr
 
@@ -20,6 +22,13 @@ def test_mail_about_a_deleted_row_is_dropped(town: Town) -> None:
     assert not town.world.mails
 
 
+def _only_new_tls(context: ssl.SSLContext) -> None:
+    """TLS 1.3 or nothing, and only with a certificate for the name of the server."""
+    assert context.minimum_version is ssl.TLSVersion.TLSv1_3
+    assert context.check_hostname
+    assert context.verify_mode is ssl.CERT_REQUIRED
+
+
 class _Server:
     """Stand-in for `smtplib.SMTP` that records the conversation."""
 
@@ -36,9 +45,9 @@ class _Server:
     def __exit__(self, *_: object) -> None:
         """Close."""
 
-    def starttls(self, context: object) -> None:
+    def starttls(self, context: ssl.SSLContext) -> None:
         """Record the encryption."""
-        assert context is not None
+        _only_new_tls(context)
         self.said.append("tls")
 
     def login(self, user: str, password: str) -> None:
@@ -81,10 +90,10 @@ def test_port_465_is_encrypted_from_the_first_byte(monkeypatch: pytest.MonkeyPat
 
         said: list[str] = []
 
-        def __init__(self, host: str, port: int, timeout: int, context: object) -> None:
+        def __init__(self, host: str, port: int, timeout: int, context: ssl.SSLContext) -> None:
             """Record the connection and that it was encrypted."""
             super().__init__(host, port, timeout)
-            assert context is not None
+            _only_new_tls(context)
 
     monkeypatch.setattr("skadi.mail.smtplib.SMTP_SSL", _Encrypted)
     settings = Settings(

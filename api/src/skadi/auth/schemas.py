@@ -140,6 +140,8 @@ class Me(BaseModel):
     alias_chosen: bool
     teams: list[TeamSummary]
     may_create_teams: bool
+    # Runs the app. The pages of `/admin` also need a session with a second factor.
+    app_admin: bool
     # Browsers send it as X-CSRF-Token with every change.
     csrf_token: str
 

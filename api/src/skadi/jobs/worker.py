@@ -8,7 +8,7 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from skadi import mailing
-from skadi.auth import challenges, factor_keys, factor_setup, sessions, throttle
+from skadi.auth import challenges, devices, factor_keys, factor_setup, sessions, throttle
 from skadi.catalog import sync
 from skadi.config import Settings, load_settings, validate_settings
 from skadi.deps import Context, make_context
@@ -16,9 +16,11 @@ from skadi.jobs.alive import beat
 from skadi.jobs.models import Job
 from skadi.jobs.queue import claim, enqueue, fail, finish, prune
 from skadi.lists import job as lists
+from skadi.llm import choice, layouts, trial
 from skadi.logging import configure_logging, log
 from skadi.notices import news
 from skadi.notices.notify import deliver_push
+from skadi.results import pages
 from skadi.teams import invitations
 from skadi.vault import audit, expiry
 
@@ -34,7 +36,16 @@ def _clean(app: Context, db: Session, _payload: dict[str, str]) -> None:
     challenges.prune(db, app.now())
     factor_setup.prune(db, app.now())
     invitations.prune(db, app.now())
+    devices.prune(db, app.now())
+    pages.prune(db, app.now())
+    layouts.prune(app, db)
     prune(db, app.now())
+
+
+def _change_keys(app: Context, db: Session, payload: dict[str, str]) -> None:
+    """Encrypt what the server keeps with a new `AUDIT_SECRET`."""
+    factor_keys.change_keys(app, db, payload)
+    choice.change_key(app, db)
 
 
 HANDLERS: Mapping[str, Handler] = {
@@ -44,11 +55,14 @@ HANDLERS: Mapping[str, Handler] = {
     "catalog_review": sync.review,
     "expire": expiry.expire,
     "audit_handover": audit.hand_over_all,
-    "factor_keys": factor_keys.change_keys,
+    "factor_keys": _change_keys,
     "remind": news.remind,
     "push": deliver_push,
     "results_plan": lists.plan,
     "results": lists.fetch,
+    "result_page": pages.fetch,
+    "layout": layouts.answer_waiting,
+    "model_test": trial.run,
 }
 PERIODS: Mapping[str, timedelta] = {
     "clean": timedelta(hours=1),

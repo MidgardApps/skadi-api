@@ -12,6 +12,7 @@ from skadi.catalog.client import Fetch, http_fetch
 from skadi.config import Settings
 from skadi.db import Sessions, make_engine, make_sessions
 from skadi.lists.source import ListSource, http_lists
+from skadi.llm.transport import AskModel, http_model, no_model
 from skadi.mail import Sender, smtp_sender
 from skadi.notices.push import Push, http_push
 
@@ -32,6 +33,7 @@ class Context:
     push: Push
     now: Callable[[], datetime] = utc_now
     lists: ListSource = field(default_factory=ListSource)
+    ask_model: AskModel = no_model
 
 
 def make_context(settings: Settings) -> Context:
@@ -44,6 +46,7 @@ def make_context(settings: Settings) -> Context:
         http_fetch(settings),
         http_push(),
         lists=http_lists(settings),
+        ask_model=http_model(),
     )
 
 

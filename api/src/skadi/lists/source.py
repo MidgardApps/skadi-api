@@ -1,10 +1,10 @@
-"""What the results job needs from outside: public pages, and the layout of an unknown list."""
+"""What the results jobs need from outside: public pages, and the layout of an unknown list."""
 
 from dataclasses import dataclass
 
 from skadi.config import Settings
-from skadi.lists.layout import AskLayout, http_layouts
-from skadi.lists.pages import PageRefused, ReadPage, http_pages
+from skadi.lists.layout import AskLayout
+from skadi.lists.pages import PageRefused, ReadPage, http_pages, is_allowed, is_open
 
 
 def _nothing(_address: str) -> str:
@@ -16,11 +16,16 @@ def _nothing(_address: str) -> str:
 class ListSource:
     """Both questions. Tests answer them from memory."""
 
+    # A page on one of the sites that the worker knows.
     read: ReadPage = _nothing
-    ask: AskLayout = lambda _question: None
+    # Without one, only lists with known titles are read. The jobs ask the model that was chosen.
+    ask: AskLayout | None = None
+    # A page that an athlete gave.
+    read_given: ReadPage = _nothing
 
 
 def http_lists(settings: Settings) -> ListSource:
-    """Connect to the sites and to the calendar. Without the setting, no page is ever read."""
-    read = http_pages() if settings.results_fetch else _nothing
-    return ListSource(read, http_layouts(settings))
+    """Connect to the sites. Without the setting, no page is ever read."""
+    if not settings.results_fetch:
+        return ListSource()
+    return ListSource(http_pages(is_allowed), read_given=http_pages(is_open))
