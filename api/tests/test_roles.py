@@ -116,36 +116,51 @@ def test_every_list_names_real_routes(town: Town) -> None:
     assert sum(map(len, lists)) == len(set().union(*lists))
 
 
+class _Cast:
+    """A team with two sections, and somebody in each role."""
+
+    def __init__(self, town: Town) -> None:
+        """Rui runs one section, Zoe runs two, and Ivo is an admin of the team."""
+        self.owner, self.lead, self.athlete, self.team, self.trail = club(town)
+        self.road = add(self.owner, self.team, "Estrada", "road")
+        self.both, self.admin = town.person("Zoe"), town.person("Ivo")
+        for person in (self.both, self.admin):
+            self.owner.call("POST", f"{self.team}/invitations", {"email": person.email}, 201)
+            person.call("POST", "/invitations/accept", {"token": town.link(person.email)})
+        for section in (self.trail, self.road):
+            put(self.owner, section, self.both, "admin")
+        self.owner.call("PUT", f"{self.team}/members/{self.admin.id}", {"role": "admin"}, 204)
+
+    def refusals(self, route: str, section: str, *people: Person) -> list[str]:
+        """Call a route as several people."""
+        return [_refusal(person, self.team, section, route) for person in people]
+
+
 def test_each_role_reaches_its_routes(town: Town) -> None:
-    """An athlete, an admin of one section, one of two, an admin of the team, and the owner."""
-    ana, rui, eva, team, trail = club(town)
-    road = add(ana, team, "Estrada", "road")
-    zoe, ivo = town.person("Zoe"), town.person("Ivo")
-    for person in (zoe, ivo):
-        ana.call("POST", f"{team}/invitations", {"email": person.email}, 201)
-        token = town.link(person.email)
-        person.call("POST", "/invitations/accept", {"token": token})
-    for section in (trail, road):
-        put(ana, section, zoe, "admin")
-    ana.call("PUT", f"{team}/members/{ivo.id}", {"role": "admin"}, 204)
-    section_routes, team_routes, owner = _lines(SECTION), _lines(TEAM), _lines(OWNER)
-    for route in sorted(set(_routes(town)) - {OWN_PLACE} - owner):
+    """An athlete, an admin of one section, one of two, and an admin of the team."""
+    cast = _Cast(town)
+    lead_routes, team_routes = _lines(SECTION), _lines(TEAM)
+    for route in sorted(set(_routes(town)) - {OWN_PLACE} - _lines(OWNER)):
+        people = (cast.athlete, cast.lead, cast.both)
+        found = [code == "admin_only" for code in cast.refusals(route, cast.trail, *people)]
         closed = route in team_routes
-        expected = (
-            (eva, closed or route in section_routes),
-            (rui, closed),
-            (zoe, closed),
-            (ivo, False),
-        )
-        for person, refused in expected:
-            # What an admin of the team calls works, so it gets a section that nobody has.
-            section = str(uuid4()) if person is ivo else trail
-            found = _refusal(person, team, section, route)
-            assert (found == "admin_only") == refused, f"{person.email} {route}: {found}"
-        if "{section_id}" in route and route in section_routes:
-            assert _refusal(rui, team, road, route) == "admin_only", route
-            assert _refusal(zoe, team, road, route) == "", route
-    for route in owner:
-        codes = [_refusal(who, team, trail, route) for who in (eva, rui, ivo, ana)]
-        assert codes[:3] == ["admin_only", "admin_only", "owner_only"], route
-        assert codes[3] == "", route
+        assert found == [closed or route in lead_routes, closed, closed], route
+        # What an admin of the team calls works, so it gets a section that nobody has.
+        assert cast.refusals(route, str(uuid4()), cast.admin) != ["admin_only"], route
+
+
+def test_an_admin_of_a_section_has_no_right_in_another(town: Town) -> None:
+    """Somebody with two sections reaches both."""
+    cast = _Cast(town)
+    for route in sorted(one for one in _lines(SECTION) if "{section_id}" in one):
+        codes = cast.refusals(route, cast.road, cast.lead, cast.both)
+        assert codes == ["admin_only", ""], route
+
+
+def test_only_the_owner_gives_the_team_away(town: Town) -> None:
+    """Not even another admin of the team."""
+    cast = _Cast(town)
+    people = (cast.athlete, cast.lead, cast.admin, cast.owner)
+    for route in _lines(OWNER):
+        codes = cast.refusals(route, cast.trail, *people)
+        assert codes == ["admin_only", "admin_only", "owner_only", ""], route

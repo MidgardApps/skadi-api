@@ -51,3 +51,8 @@ def club(town: Town) -> tuple[Person, Person, Person, str, str]:
 def of_section(section: str | None, **terms: str) -> Json:
     """Return the terms of a race for a section, or for the whole team."""
     return {**terms, "section_id": ident(section) if section else None}
+
+
+def into(section: str, email: str, **more: str) -> Json:
+    """Return an invitation into a section."""
+    return {"email": email, "section_id": ident(section), **more}

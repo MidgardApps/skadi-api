@@ -117,7 +117,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - The web app needs the released contract of this API, and the production stack here pins a released web app. So a
   feature takes three releases: this API, skadi-web, then a patch here with the new web image. 1.7.1 is such a patch.
 - The hosted typecheck, radon, and pylint runs include the tests, so a long test module can fail the
-  maintainability gate. Split tests by subject.
+  maintainability gate. Split tests by subject. The average of all files is 60.15 and the limit 60.0 (2026-12-30), so
+  a new module has to be better than the average.
 - Every service in Compose needs a health check. The hosted Compose version refuses to wait for one
   without it, while 5.8 accepts it.
 - BuildKit of Docker 28, which CI uses, gives a folder made by `COPY --chmod` the mode 0755. So the

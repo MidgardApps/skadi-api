@@ -1,7 +1,5 @@
 """Routes of the races in a season."""
 
-from collections import Counter
-from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -9,24 +7,16 @@ from fastapi import APIRouter, Query
 
 from skadi.catalog.models import Race
 from skadi.catalog.queries import get_race
-from skadi.catalog.views import card
 from skadi.deps import App, Db
 from skadi.errors import ApiError
 from skadi.notices.notify import notify
+from skadi.season.cards import cards_of
 from skadi.season.ledger import share_cost
 from skadi.season.models import TeamRace
-from skadi.season.queries import entries, find_entry, get_entry, people
+from skadi.season.queries import find_entry, get_entry, people
 from skadi.season.section_rules import check_section
 from skadi.season.terms import TermsBody, apply_terms, check_terms
-from skadi.season.views import (
-    EnrollmentView,
-    SeasonCard,
-    SeasonRace,
-    enrollment_view,
-    runner,
-    terms,
-)
-from skadi.social.again import unanswered
+from skadi.season.views import SeasonCard, SeasonRace, enrollment_view, runner, terms
 from skadi.teams.access import Access, Lead, Member
 from skadi.teams.queries import audience, lock_team
 from skadi.vault.drops import close
@@ -40,31 +30,7 @@ def season(
     access: Member, app: App, db: Db, year: Annotated[int, Query(ge=2000, le=2100)]
 ) -> list[SeasonCard]:
     """List the races of a year."""
-    rows = entries(db, access.team.id, date(year, 1, 1), date(year, 12, 31))
-    everybody = people(db, [entry.id for entry, _ in rows])
-    going = Counter(row.team_race_id for row, _ in everybody if row.status != "cancelled")
-    own = {row.team_race_id: row for row, user in everybody if user.id == access.user.id}
-    sharing = sharing_of(db, [row.id for row in own.values()])
-    chosen = [race for entry, race in rows if entry.stage == "selected"]
-    due = unanswered(db, access.team.id, chosen, app.now().date())
-
-    def mine(entry: TeamRace, race: Race) -> EnrollmentView | None:
-        """Show the enrollment of the caller in one race."""
-        row = own.get(entry.id)
-        if row is None:
-            return None
-        return enrollment_view(row, access.user, race.facts, app.now(), sharing)
-
-    return [
-        SeasonCard(
-            race=card(race),
-            terms=terms(entry, race.facts, access.manages(entry.section_id)),
-            going=going[entry.id],
-            mine=mine(entry, race),
-            review_due=access.user.id in due.get(race.id, ()),
-        )
-        for entry, race in rows
-    ]
+    return cards_of(app, db, access, year)
 
 
 @router.get("/{race_id}")

@@ -1,4 +1,4 @@
-"""Votes, ratings, and trips."""
+"""Votes and ratings."""
 
 from datetime import date
 
@@ -7,22 +7,15 @@ from pydantic import TypeAdapter
 from calendar_kit import make_facts
 from custom import cards, custom
 from kit import Town
-from people import Json, Person
+from people import Json
 from season import choose
 from sections import club, of_section
 from skadi.catalog.views import RaceView
 from skadi.social.rating_routes import Ratings
-from skadi.social.trip_routes import TripView
 from skadi.social.vote_routes import Votes
 
 VOTES = TypeAdapter(list[Votes])
 OWN: Json = {"distance_km": 12.0, "seconds": 4200}
-TRIPS = TypeAdapter(list[TripView])
-
-
-def _trips(person: Person, race: str) -> list[TripView]:
-    """List the offers for a race."""
-    return TRIPS.validate_json(person.call("GET", f"{race}/trips").content)
 
 
 def test_votes_are_counted(town: Town) -> None:
@@ -80,23 +73,3 @@ def test_ratings_stay_with_the_series(town: Town) -> None:
     assert (found.average, [item.alias for item in found.items]) == (3.5, ["Ana", "Rui"])
     ana.call("DELETE", f"{first}/me", status=204)
     assert ana.refused("DELETE", f"{first}/me", status=404) == "not_found"
-
-
-def test_a_car_fills_up(town: Town) -> None:
-    """The driver has a place already."""
-    ana, rui, eva = town.person("Ana"), town.person("Rui"), town.person("Eva")
-    team = town.team(ana, rui, eva)
-    race = choose(town, ana, team)
-    offer: Json = {"kind": "car", "place": "Sete Rios", "places": 1}
-    rui.call("POST", f"{race}/trips", offer, 204)
-    path = f"{team}/trips/{_trips(eva, race)[0].id}"
-    assert rui.refused("PUT", f"{path}/place", status=409) == "own_trip"
-    for _ in range(2):
-        eva.call("PUT", f"{path}/place", status=204)
-    assert ana.refused("PUT", f"{path}/place", status=409) == "trip_full"
-    assert [guest.alias for guest in _trips(ana, race)[0].guests] == ["Eva"]
-    eva.call("DELETE", f"{path}/place", status=204)
-    assert eva.refused("DELETE", f"{path}/place", status=404) == "not_found"
-    assert eva.refused("DELETE", path) == "not_yours"
-    ana.call("DELETE", path, status=204)
-    assert ana.refused("DELETE", path, status=404) == "not_found"

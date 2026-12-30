@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 
 from custom import custom
 from kit import Town
-from ranked_club import CHANGES, Club
+from ranked_changes import CHANGES
+from ranked_club import Club
 from skadi.catalog.models import Race
 from skadi.deps import Context
 from skadi.scoring.models import RaceScore
