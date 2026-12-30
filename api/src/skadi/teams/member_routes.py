@@ -63,6 +63,7 @@ def members(access: Member, db: Db) -> list[MemberView]:
 def _membership(db: Db, team_id: UUID, user_id: UUID) -> Membership:
     """Lock the team and return one membership."""
     lock_team(db, team_id)
+    # Read again under the lock, because the role can change while this request waits for it.
     row = db.get(Membership, (team_id, user_id), populate_existing=True)
     if row is None:
         raise not_found()

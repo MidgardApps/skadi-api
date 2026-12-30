@@ -69,6 +69,7 @@ def show_key(db: Session, access: Access, section_id: UUID | None = None) -> Key
     key, sealed = _shown(newest), copies(db, newest)
     admins = admins_of(db, access.team.id, section_id, sealed)
     own = sealed.get(access.user.id)
+    # A removed key keeps its number, so that the next one never gets the number of an old copy.
     return KeyView(
         version=newest.version if newest else 0,
         public_key=key.public_key if key else None,

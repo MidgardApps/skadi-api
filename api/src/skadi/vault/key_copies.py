@@ -60,6 +60,7 @@ def check_new(
     newest = key_of(db, access.team.id, section_id)
     if version != (newest.version if newest else 0) + 1:
         raise ApiError(409, "key_changed", "Outro administrador já criou uma chave.")
+    # Without an own copy nobody could open the key or pass it on.
     if access.user.id not in {item.user_id for item in wraps}:
         raise ApiError(422, "own_copy_missing", "Falta a tua cópia da chave.")
     return newest

@@ -54,6 +54,7 @@ def prove(app: Context, db: Session, user_id: UUID, proof: Proof, purpose: Purpo
 
 def _is_code(app: Context, db: Session, user_id: UUID, bare: str) -> bool:
     """Tell whether this is the code of now, or one of the paper."""
+    # A set-up without its first code has a key already, and that key proves nothing yet.
     row = locked(db, user_id)
     if row is not None and row.confirmed_at is not None and fits(app, row, bare):
         return True

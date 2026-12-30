@@ -76,6 +76,7 @@ def _remap(app: Context, db: Session, entry_ids: list[UUID], mapping: Twins, fac
 
 def _ask_again(app: Context, db: Session, row: Envelope) -> None:
     """Drop an envelope that no longer fits its race or distance, and ask for it again."""
+    # The seal names the race and the distance. Only the athlete can write it for others.
     drop(app, db, [row], "merged", None)
     reask(db, row, app.now())
 

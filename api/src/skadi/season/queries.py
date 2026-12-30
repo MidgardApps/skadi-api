@@ -47,6 +47,7 @@ def enrollment_of(db: Session, team_id: UUID, race_id: UUID, user_id: UUID) -> E
         .join(TeamRace, TeamRace.id == Enrollment.team_race_id)
         .where(TeamRace.team_id == team_id, TeamRace.race_id == race_id)
         .where(Enrollment.user_id == user_id)
+        # False comes before true, so the one that counts comes before a cancelled one.
         .order_by(Enrollment.status == "cancelled", Enrollment.updated_at.desc())
         .limit(1)
     )

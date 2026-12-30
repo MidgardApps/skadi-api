@@ -46,7 +46,9 @@ def maintainability(report: Path) -> list[str]:
     scores = {
         path: info["mi"] for path, info in json.loads(report.read_text(encoding="utf-8")).items()
     }
-    average = sum(scores.values()) / len(scores)
+    # The hosted check leaves scripts/ out of the average. Those files are better than the rest.
+    counted = [score for path, score in scores.items() if not path.startswith("scripts/")]
+    average = sum(counted) / len(counted)
     print(f"mi average: {average:.2f} (limit >= {MI_AVERAGE})")
     bad = [f"mi {path} {score:.2f}" for path, score in scores.items() if score < MI_MIN]
     return bad if average >= MI_AVERAGE else [*bad, f"mi average {average:.2f}"]

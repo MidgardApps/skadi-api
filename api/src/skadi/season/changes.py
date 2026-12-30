@@ -31,6 +31,7 @@ def check_place(rows: list[TeamRace], entry: TeamRace | None, section_id: UUID |
     taken = {row.section_id for row in rows if row is not entry}
     if section_id in taken:
         raise ApiError(409, "already_there", "Esta prova já está na época.")
+    # An entry of the whole team is open to the members of every section, so it stands alone.
     if None in taken:
         title = "Esta prova já é de toda a equipa."
         raise ApiError(409, "for_whole_team", title)

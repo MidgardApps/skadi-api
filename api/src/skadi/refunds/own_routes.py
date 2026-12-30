@@ -68,6 +68,7 @@ def ask_refund(body: RefundBody, caller: Caller, app: App, db: Db) -> RefundView
     )
     db.add(row)
     db.flush()
+    # Always the key of the team, also for a race of a section that has its own.
     put_document(app, db, row, newest_key(db, body.team_id), body.document)
     admins = {member.user_id for member in members_with(db, body.team_id, "admin")}
     others = sorted(admins - {caller.user.id})

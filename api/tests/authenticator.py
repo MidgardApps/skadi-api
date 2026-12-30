@@ -46,6 +46,7 @@ class Authenticator:
     def _public(self) -> dict[int, int | bytes]:
         """Return the public key in the form of COSE."""
         point = ref.public_bytes(self.key)
+        # Elliptic curve, ES256, P-256, and the two halves of the point (RFC 9053).
         return {1: 2, 3: -7, -1: 1, -2: point[1:33], -3: point[33:]}
 
     def make(self, options: PasskeySetup, name: str = "Telemóvel") -> dict[str, str]:

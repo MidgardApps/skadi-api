@@ -128,8 +128,9 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Jobs that are due at the same instant run in no fixed order. A test must not expect the last mail to be a certain
   one if two can wait: call `town.work()` before the second cause, or search for the subject.
 - The hosted typecheck, radon, and pylint runs include the tests, so a long test module can fail the
-  maintainability gate. Split tests by subject. The average of all files is 60.0 and the limit 60.0 (2026-12-30), so
-  a new module has to be better than the average.
+  maintainability gate. Split tests by subject. The average of all files is 60.1 and the limit 60.0 (2026-12-30), so
+  a new module has to be better than the average. The hosted check leaves `scripts/` out of the average, and so does
+  `scripts/check-quality-density.py`. A dense module without one comment about a reason scores about 10 points lower.
 - Every service in Compose needs a health check. The hosted Compose version refuses to wait for one
   without it, while 5.8 accepts it.
 - BuildKit of Docker 28, which CI uses, gives a folder made by `COPY --chmod` the mode 0755. So the

@@ -53,6 +53,7 @@ def open_questions(
     )
     if section_id is not None:
         return list(db.execute(query.where(TeamRace.section_id == section_id)))
+    # A section without a key of its own uses the one of the team, so its questions wait for that.
     others = key_sections(db, team_id)
     return [row for row in db.execute(query) if row[2].section_id not in others]
 
