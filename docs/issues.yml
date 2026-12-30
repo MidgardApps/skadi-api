@@ -1527,7 +1527,7 @@ milestones:
             verification: [The image scan passes without .grype.yaml]
 
       - id: SKA-042
-        status: open
+        status: done
         title: Keep only the criteria and terms that somebody uses
         overview:
           problem: >-
@@ -1559,7 +1559,7 @@ milestones:
               files: [api/src/skadi/results/statistics_routes.py, api/src/skadi/scoring/opinions.py]
             verification: [uv run pytest tests/test_statistics.py]
           - id: SKA-042-T3
-            status: open
+            status: done
             title: Start skadi-web 1.13.0
             instructions:
               files: [docker-compose.yml, docker-compose.prod.yml]
