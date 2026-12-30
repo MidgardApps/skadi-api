@@ -203,4 +203,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
 
-*Last updated: 2026-12-30 — 1.14.1 starts skadi-web 1.12.0. The test server runs it since 2026-12-30, 06:48 UTC. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-30 — 1.14.1 starts skadi-web 1.12.0. The test server runs it since 2026-12-30, 06:50 UTC. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
