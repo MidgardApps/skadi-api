@@ -89,9 +89,12 @@ services:
 
   api:
     <<: *api
+    # The height profile of a race comes from the calendar while the page waits. That network leads
+    # nowhere else, so the API still has no way to the internet.
     networks:
       database:
       proxy:
+      catalog:
     depends_on:
       migrate:
         condition: service_completed_successfully
