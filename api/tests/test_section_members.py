@@ -20,17 +20,17 @@ def test_everybody_joins_and_leaves_on_their_own(town: Town) -> None:
     assert rui.refused("DELETE", own, status=404) == "not_found"
 
 
-def test_an_admin_of_a_section_chooses_only_its_athletes(town: Town) -> None:
-    """Its admins come from the admins of the team."""
+def test_an_admin_of_a_section_chooses_its_people(town: Town) -> None:
+    """Also other admins. Only the admins of the team take the rights of an admin away."""
     ana, rui, eva, team, trail = club(town)
     assert inside(eva, trail) == {"Eva": "athlete", "Rui": "admin"}
     assert [str(found) for found in rui.get(team, TeamView).leads] == [ident(trail)]
     theirs = f"{trail}/members/{eva.id}"
-    assert rui.refused("PUT", theirs, {"role": "admin"}) == "admin_only"
-    put(ana, trail, eva, "admin")
+    put(rui, trail, eva, "admin")
     assert rui.refused("PUT", theirs, {"role": "athlete"}) == "admin_only"
     assert rui.refused("DELETE", theirs) == "admin_only"
     put(rui, trail, rui, "athlete")
+    assert rui.refused("PUT", f"{trail}/members/{rui.id}", {"role": "admin"}) == "admin_only"
     assert inside(ana, trail) == {"Eva": "admin", "Rui": "athlete"}
     road = add(ana, team, "Estrada", "road")
     assert eva.refused("PUT", f"{road}/members/{rui.id}", {}) == "admin_only"

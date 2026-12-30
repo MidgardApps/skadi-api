@@ -13,14 +13,16 @@ type Kind = Literal["training", "race"]
 _TOP = 10
 
 # A race counts with its official length and time when the team has them. `effort_m` is the length
-# of a trail with its climb: 100 metres up count as one kilometre.
+# of a trail with its climb: 100 metres up count as one kilometre. A training counts with its moving
+# time.
 _BOARDS = text(
     """
 WITH shown AS (
     SELECT runs.user_id, runs.day, runs.surface, runs.climb_m, runs.best_1k, runs.best_5k,
         runs.best_10k, runs.best_half, runs.best_marathon,
         coalesce(runs.course_m, runs.distance_m)::float8 AS metres,
-        coalesce(results.seconds, runs.seconds)::float8 AS seconds
+        CASE WHEN runs.race_id IS NULL THEN coalesce(runs.moving_seconds, runs.seconds)
+            ELSE coalesce(results.seconds, runs.seconds) END::float8 AS seconds
     FROM runs
     LEFT JOIN results ON results.team_id = runs.team_id AND results.race_id = runs.race_id
         AND results.user_id = runs.user_id AND results.confirmed AND results.seconds IS NOT NULL

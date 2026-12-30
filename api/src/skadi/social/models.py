@@ -34,6 +34,7 @@ class Rating(Base):
     __table_args__ = (
         UniqueConstraint("team_id", "user_id", "series_key", "year"),
         CheckConstraint("overall between 1 and 5", name="overall"),
+        CheckConstraint("again between 0 and 2", name="again"),
     )
 
     id: Mapped[Key]
@@ -44,6 +45,8 @@ class Rating(Base):
     year: Mapped[int]
     organizer: Mapped[str | None]
     overall: Mapped[int]
+    # Whether the member would come back: 0 no, 1 maybe, 2 yes. Empty in ratings of an older app.
+    again: Mapped[int | None]
     course: Mapped[int | None]
     aid_stations: Mapped[int | None]
     organization: Mapped[int | None]

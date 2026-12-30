@@ -81,7 +81,7 @@ def create_team(body: TeamBody, caller: Caller, app: App, db: Db) -> TeamView:
     db.flush()
     db.add(Membership(team_id=team.id, user_id=caller.user.id, role="admin", joined_at=now))
     db.commit()
-    return _view(make_access(app.settings, caller, team, "admin", frozenset()))
+    return _view(make_access(app.settings, caller, team, "admin", {}))
 
 
 @router.get("/teams/{team_id}")

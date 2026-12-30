@@ -27,6 +27,9 @@ class RunView(BaseModel):
     distance_m: int
     climb_m: int
     seconds: int
+    # Empty for a run from an older app. Its `seconds` can be the moving time.
+    moving_seconds: int | None
+    descent_m: int | None
     # Why an admin took it out of the boards.
     hidden_reason: str | None
 
@@ -58,6 +61,8 @@ def run_views(db: Db, rows: Iterable[Run]) -> list[RunView]:
             distance_m=row.distance_m,
             climb_m=row.climb_m,
             seconds=row.seconds,
+            moving_seconds=row.moving_seconds,
+            descent_m=row.descent_m,
             hidden_reason=row.hidden_reason,
         )
         for row in listed

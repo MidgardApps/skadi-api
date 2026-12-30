@@ -5,15 +5,18 @@ from datetime import date
 from pydantic import TypeAdapter
 
 from calendar_kit import make_facts
-from custom import cards
+from custom import cards, custom
 from kit import Town
 from people import Json, Person
 from season import choose
+from sections import club, of_section
+from skadi.catalog.views import RaceView
 from skadi.social.rating_routes import Ratings
 from skadi.social.trip_routes import TripView
 from skadi.social.vote_routes import Votes
 
 VOTES = TypeAdapter(list[Votes])
+OWN: Json = {"distance_km": 12.0, "seconds": 4200}
 TRIPS = TypeAdapter(list[TripView])
 
 
@@ -38,6 +41,20 @@ def test_votes_are_counted(town: Town) -> None:
     assert (found.maybe, found.mine) == (0, None)
 
 
+def test_only_a_candidate_gets_votes(town: Town) -> None:
+    """A section votes on its own ones. A vote can always be taken back."""
+    ana, rui, eva, team, trail = club(town)
+    race = choose(town, rui, team, terms={"stage": "candidate", **of_section(trail)})
+    path = f"{race.replace('/season/', '/races/')}/vote"
+    eva.call("PUT", path, {"value": 2}, 204)
+    assert ana.refused("PUT", path, {"value": 2}) == "not_in_section"
+    rui.call("PUT", race, {"stage": "selected"})
+    assert eva.refused("PUT", path, {"value": 1}, 409) == "not_candidate"
+    eva.call("PUT", path, {"value": None}, 204)
+    own = ana.send("POST", f"{team}/races", custom(), RaceView, 201)
+    assert ana.refused("PUT", f"{team}/races/{own.id}/vote", {"value": 2}, 409) == "not_candidate"
+
+
 def test_ratings_stay_with_the_series(town: Town) -> None:
     """The opinion about one edition helps to decide about the next one."""
     ana, rui = town.person("Ana"), town.person("Rui")
@@ -50,6 +67,9 @@ def test_ratings_stay_with_the_series(town: Town) -> None:
     town.pass_time(days=25)
     ana.sign_in()
     rui.sign_in()
+    assert ana.refused("PUT", f"{first}/me", body, 409) == "not_a_runner"
+    for person in (ana, rui):
+        person.call("PUT", first.replace("ratings", "results/me"), OWN)
     ana.call("PUT", f"{first}/me", body, 204)
     rui.call("PUT", f"{first}/me", {"overall": 4}, 204)
     ana.call("PUT", f"{first}/me", {"overall": 3, "course": 2}, 204)

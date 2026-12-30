@@ -1,5 +1,6 @@
 """Which team a request is about, and what the caller may do there."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Annotated
 from uuid import UUID
@@ -27,6 +28,8 @@ class Access:
     owner: bool = False
     # The sections that this member leads.
     leads: frozenset[UUID] = field(default=frozenset())
+    # The sections that this member is in, in any role.
+    sections: frozenset[UUID] = field(default=frozenset())
     # An admin of the team or of a section whose session gave no second factor. The fields above
     # then say what an athlete may do, so nothing for admins reaches a route by accident.
     locked: bool = False
@@ -40,6 +43,16 @@ class Access:
         if not self.manages(section_id):
             raise self.refusal()
 
+    def belongs(self, section_id: UUID | None) -> bool:
+        """Tell whether a race of a section, or of the whole team, is for the caller."""
+        return section_id is None or section_id in self.sections
+
+    def require_place(self, section_id: UUID | None) -> None:
+        """Refuse a caller who is not in the section of a race."""
+        if not self.belongs(section_id):
+            title = "Esta prova é de uma secção em que não estás. Entra primeiro na secção."
+            raise ApiError(403, "not_in_section", title)
+
     def refusal(self) -> ApiError:
         """Build the reply for a member who may not do this, or not without a second factor."""
         if self.locked:
@@ -49,13 +62,15 @@ class Access:
 
 
 def make_access(
-    settings: Settings, caller: CallerInfo, team: Team, role: str, leads: frozenset[UUID]
+    settings: Settings, caller: CallerInfo, team: Team, role: str, places: Mapping[UUID, str]
 ) -> Access:
-    """Describe what a member may do in a session."""
+    """Describe what a member may do in a session. `places` has the role in each section."""
+    sections = frozenset(places)
+    leads = frozenset(ident for ident, own in places.items() if own == "admin")
     decides = role == "admin" or bool(leads)
     if decides and not has_rights(settings, caller.session):
-        return Access(team, caller.user, "athlete", locked=True)
-    return Access(team, caller.user, role, team.owner_id == caller.user.id, leads)
+        return Access(team, caller.user, "athlete", sections=sections, locked=True)
+    return Access(team, caller.user, role, team.owner_id == caller.user.id, leads, sections)
 
 
 def get_member(team_id: UUID, caller: Caller, app: App, db: Db) -> Access:
@@ -64,14 +79,13 @@ def get_member(team_id: UUID, caller: Caller, app: App, db: Db) -> Access:
     team = db.get(Team, team_id) if own else None
     if own is None or team is None:
         raise not_found()
-    leads = db.scalars(
-        select(SectionMember.section_id).where(
-            SectionMember.team_id == team_id,
-            SectionMember.user_id == caller.user.id,
-            SectionMember.role == "admin",
+    places = db.scalars(
+        select(SectionMember).where(
+            SectionMember.team_id == team_id, SectionMember.user_id == caller.user.id
         )
     )
-    return make_access(app.settings, caller, team, own.role, frozenset(leads))
+    roles = {row.section_id: row.role for row in places}
+    return make_access(app.settings, caller, team, own.role, roles)
 
 
 Member = Annotated[Access, Depends(get_member)]

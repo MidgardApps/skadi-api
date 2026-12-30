@@ -12,9 +12,11 @@ from skadi.notices.notify import notify
 from skadi.notices.texts import TEXTS
 from skadi.season.models import Enrollment, TeamRace
 from skadi.season.pricing import quote
-from skadi.teams.queries import members_with
+from skadi.social.again import unanswered
+from skadi.teams.queries import audience, members_with
 
 _SOON = timedelta(hours=48)
+_RECENT = timedelta(days=14)
 
 
 def going(db: Session, entry: TeamRace) -> dict[UUID, Enrollment]:
@@ -47,14 +49,28 @@ def remind(app: Context, db: Session, _payload: dict[str, str]) -> None:
     for entry, race in rows:
         _remind_deadline(app, db, entry)
         _remind_price(app, db, entry, race)
+    _ask_runners(app, db)
+
+
+def _ask_runners(app: Context, db: Session) -> None:
+    """Ask once whether to come back, in the two weeks after a race."""
+    today = app.now().date()
+    rows = db.execute(
+        select(TeamRace, Race)
+        .join(Race, Race.id == TeamRace.race_id)
+        .where(TeamRace.stage == "selected", Race.start_date.between(today - _RECENT, today))
+    )
+    for entry, race in rows:
+        for race_id, people in unanswered(db, entry.team_id, [race], today).items():
+            notify(db, app.now(), people, "review_due", entry.team_id, race_id)
 
 
 def _remind_deadline(app: Context, db: Session, entry: TeamRace) -> None:
-    """Tell the members who have not signed up."""
+    """Tell the members of the team, or of its section, who have not signed up."""
     now, end = app.now(), entry.deadline
     if end is None or not now < end <= now + _SOON:
         return
-    members = {row.user_id for row in members_with(db, entry.team_id)}
+    members = {row.user_id for row in audience(db, entry.team_id, entry.section_id)}
     missing = members - going(db, entry).keys()
     notify(db, now, missing, "deadline", entry.team_id, entry.race_id, end.isoformat())
 

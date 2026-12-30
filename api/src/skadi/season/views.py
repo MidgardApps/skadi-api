@@ -28,6 +28,7 @@ class Terms(BaseModel):
     distance_ids: list[UUID]
     subsidy_kind: str
     subsidy_value: int
+    # Always 0 for somebody who does not decide about the race.
     priority: int
     quality: int
     notes: str
@@ -77,6 +78,8 @@ class SeasonCard(BaseModel):
     terms: Terms
     going: int
     mine: EnrollmentView | None
+    # The race is over, the caller took part, and has not said yet whether to come back.
+    review_due: bool
 
 
 class SeasonRace(BaseModel):
@@ -97,16 +100,16 @@ def offered(entry: TeamRace, facts: Facts) -> list[UUID]:
     return [ident for ident in entry.distance_ids if ident in active]
 
 
-def terms(entry: TeamRace, facts: Facts) -> Terms:
-    """Show the decision of a team."""
+def terms(entry: TeamRace, facts: Facts, decides: bool) -> Terms:
+    """Show the decision of a team. Its marks feed the score, so only who decides sees them."""
     return Terms(
         stage=entry.stage,
         deadline=entry.deadline,
         distance_ids=offered(entry, facts),
         subsidy_kind=entry.subsidy_kind,
         subsidy_value=entry.subsidy_value,
-        priority=entry.priority,
-        quality=entry.quality,
+        priority=entry.priority if decides else 0,
+        quality=entry.quality if decides else 0,
         notes=entry.notes,
         section_id=entry.section_id,
     )

@@ -11,8 +11,8 @@ from calendar_kit import make_facts
 from custom import cards
 from kit import START, Town
 from people import Json, plain
+from skadi.scoring.paged import Ranking
 from skadi.scoring.presets import presets
-from skadi.scoring.routes import Ranking
 from skadi.scoring.rules import Scoring
 from skadi.scoring.totals import total
 
@@ -27,10 +27,12 @@ def test_a_team_changes_its_settings(town: Town) -> None:
     body = plain(road)
     trial = ana.post_json(f"{team}/ranking/preview", body, 200)
     assert Ranking.model_validate_json(trial).scoring.preset == "road"
-    assert rui.get(f"{team}/scoring", Scoring).preset == "trail"
+    assert ana.get(f"{team}/scoring", Scoring).preset == "trail"
+    for path in ("scoring", "ranking"):
+        assert rui.refused("GET", f"{team}/{path}") == "admin_only"
     assert b"admin_only" in rui.put_json(f"{team}/scoring", body, 403)
     ana.put_json(f"{team}/scoring", body, 200)
-    assert rui.get(f"{team}/scoring", Scoring) == road
+    assert ana.get(f"{team}/scoring", Scoring) == road
     road.criteria.append(road.criteria[0])
     assert b"repeated_criterion" in ana.put_json(f"{team}/scoring", plain(road), 422)
 
@@ -60,6 +62,9 @@ def test_opinions_reach_the_score(town: Town) -> None:
         town.world.calendar.put(facts, START)
     town.sync()
     races = {card.name: card.id for card in cards(ana, team, "?first=2027-01-01")}
+    ana.call("PUT", f"{team}/season/{races['Nova']}", {"stage": "candidate"})
+    own: Json = {"distance_km": 10.0, "seconds": 3600}
+    ana.call("PUT", f"{team}/races/{races['Antiga']}/results/me", own)
     before = {item.race_id: item.score.parts for item in ana.get(f"{team}/ranking", Ranking).items}
     best: Json = {"overall": 5}
     ana.call("PUT", f"{team}/races/{races['Antiga']}/ratings/me", best, 204)

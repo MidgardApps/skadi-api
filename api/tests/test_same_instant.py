@@ -92,6 +92,7 @@ def test_the_second_click_waits_for_the_first(town: Town, engine: Engine, name: 
     click, ana = CLICKS[name], town.person("Ana")
     team = town.team(ana)
     race = ana.send("POST", f"{team}/races", custom(), RaceView, 201).id
+    ana.call("PUT", f"{team}/season/{race}", {"stage": "candidate"})
     path = click.path.format(team=team, race=race)
     with _meeting(engine, click.table), ThreadPoolExecutor(2) as pool:
         replies = [pool.submit(_send, ana, click, path) for _ in range(2)]

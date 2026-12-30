@@ -12,10 +12,10 @@ from ranked_club import CHANGES, Club
 from skadi.catalog.models import Race
 from skadi.deps import Context
 from skadi.scoring.models import RaceScore
+from skadi.scoring.paged import Ranking
 from skadi.scoring.ranked import Scored, rank
-from skadi.scoring.routes import Ranking
 from skadi.scoring.rules import Scoring
-from skadi.teams.models import Team
+from skadi.scoring.saved import Panel
 
 
 @pytest.mark.parametrize("name", CHANGES)
@@ -34,10 +34,10 @@ def _before_each_run(monkeypatch: pytest.MonkeyPatch, step: Callable[[], None]) 
     """Do something between the look at the inputs and the calculation."""
 
     def run(
-        app: Context, db: Session, team: Team, scoring: Scoring, races: list[Race]
+        app: Context, db: Session, panel: Panel, scoring: Scoring, races: list[Race]
     ) -> list[Scored]:
         """Calculate like the original."""
-        found = rank(app, db, team, scoring, races)
+        found = rank(app, db, panel, scoring, races)
         step()
         return found
 
@@ -48,8 +48,8 @@ def test_nothing_is_scored_twice(town: Town, monkeypatch: pytest.MonkeyPatch) ->
     """Only the first read after a change does the work. A new day or release is a change."""
     club, runs = Club(town), list[int]()
     _before_each_run(monkeypatch, lambda: runs.append(1))
-    for person in (club.ana, club.rui, club.ana):
-        club.shown(person=person)
+    for _ in range(3):
+        club.shown()
     assert len(runs) == 1
     town.pass_time(days=1)
     club.shown()

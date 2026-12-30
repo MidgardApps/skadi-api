@@ -10,9 +10,12 @@ from sqlalchemy import select
 
 from skadi.catalog.queries import get_race
 from skadi.deps import Db
+from skadi.errors import ApiError
 from skadi.fields import Body
+from skadi.season.models import TeamRace
+from skadi.season.queries import find_entry
 from skadi.social.models import Vote
-from skadi.teams.access import Member
+from skadi.teams.access import Access, Member
 from skadi.vault.audit import lock_athlete
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}", tags=["social"])
@@ -55,14 +58,25 @@ def _count(race_id: UUID, given: dict[UUID, int], user_id: UUID) -> Votes:
     )
 
 
+def _check_candidate(access: Access, entry: TeamRace | None) -> None:
+    """Refuse a vote on a race that the team does not consider now, or that is for others."""
+    if entry is None or entry.stage != "candidate":
+        raise ApiError(409, "not_candidate", "Esta prova não está em votação.")
+    access.require_place(entry.section_id)
+
+
 @router.put("/races/{race_id}/vote", status_code=204)
 def vote(race_id: UUID, body: VoteBody, access: Member, db: Db) -> None:
-    """Vote, change the vote, or take it back."""
+    """Vote on a candidate, change the vote, or take it back.
+
+    The candidates of a section are for its members, and the others for the whole team.
+    """
     get_race(db, access.team.id, race_id)
     # A second click waits for the first and finds its row.
     lock_athlete(db, access.user.id)
     own = db.get(Vote, (access.team.id, race_id, access.user.id))
     if body.value is not None:
+        _check_candidate(access, find_entry(db, access.team.id, race_id))
         db.merge(
             Vote(team_id=access.team.id, race_id=race_id, user_id=access.user.id, value=body.value)
         )

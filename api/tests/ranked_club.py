@@ -10,9 +10,10 @@ from kit import START, Town
 from people import Json, Person
 from season import choose, join
 from skadi.catalog.queries import races_between
+from skadi.scoring.paged import Ranking
 from skadi.scoring.presets import presets
-from skadi.scoring.ranked import Ranked, rank, scoring_of
-from skadi.scoring.routes import Ranking
+from skadi.scoring.ranked import Ranked, rank
+from skadi.scoring.saved import Panel, scoring_of
 from skadi.season.views import EnrollmentView
 from skadi.teams.models import Team
 
@@ -33,6 +34,10 @@ class Club:
         self.path = choose(town, self.ana, self.team, make_facts("Escolhida", date(2027, 4, 14)))
         self.mine = join(self.rui, self.path)
         self.ids = {card.name: card.id for card in cards(self.ana, self.team, "?first=2026-01-01")}
+        candidate = f"{self.team}/season/{self.ids['Prova 0']}"
+        self.ana.call("PUT", candidate, {"stage": "candidate"})
+        ran: Json = {"distance_km": 10.0, "seconds": 3600}
+        self.rui.call("PUT", f"{self.team}/races/{self.ids['Passada']}/results/me", ran)
 
     def publish(self, name: str, day: date, latitude: float, ident: UUID | None = None) -> None:
         """Let the calendar show a race of one organizer."""
@@ -51,7 +56,8 @@ class Club:
         with app.sessions() as db:
             team = db.get_one(Team, UUID(self.team.removeprefix("/teams/")))
             races = races_between(db, team.id, app.now().date(), None)
-            found = rank(app, db, team, scoring_of(db, team.id), races)
+            panel = Panel(team)
+            found = rank(app, db, panel, scoring_of(db, panel), races)
         return [item.ranked for item in sorted(found, key=lambda item: item.position.rank)]
 
     def shown(self, query: str = "", person: Person | None = None) -> list[Ranked]:
@@ -78,6 +84,14 @@ def _rating(club: Club) -> None:
     """An athlete liked another race of the organizer."""
     path = f"{club.team}/races/{club.ids['Passada']}/ratings/me"
     club.rui.call("PUT", path, {"overall": 5}, 204)
+
+
+def _again(club: Club) -> None:
+    """The team would come back to a race of last year."""
+    own = f"{club.team}/races/{club.ids['Passada']}"
+    club.publish("Passada", date(2028, 1, 9), 38.8)
+    club.town.sync()
+    club.rui.call("PUT", f"{own}/ratings/me", {"overall": 3, "again": 2}, 204)
 
 
 def _history(club: Club) -> None:
@@ -130,6 +144,7 @@ CHANGES: dict[str, Callable[[Club], None]] = {
     "home": _home,
     "vote": _vote,
     "rating": _rating,
+    "again": _again,
     "history": _history,
     "stage": _stage,
     "priority": _priority,

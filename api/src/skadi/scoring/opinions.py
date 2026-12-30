@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 
 from skadi.catalog.models import Race
 from skadi.history.models import PastRace
+from skadi.scoring.saved import Panel
 from skadi.scoring.signals import Opinion
+from skadi.scoring.voices import Voices
 from skadi.season.models import Enrollment, TeamRace
-from skadi.social.models import Rating, Vote
+from skadi.social.models import Rating
 
 type Attendance = dict[str, dict[int, int]]
 
@@ -43,14 +45,13 @@ def attendance(db: Session, team_id: UUID, today: date) -> Attendance:
 
 
 class Opinions:
-    """The opinions of one team, ready to look up."""
+    """The opinions of one team, or of one of its sections, ready to look up."""
 
-    def __init__(self, db: Session, team_id: UUID, today: date) -> None:
+    def __init__(self, db: Session, panel: Panel, today: date) -> None:
         """Read everything once."""
+        self._panel, team_id = panel, panel.team.id
         self._attendance = attendance(db, team_id, today)
-        self._votes: defaultdict[UUID, list[int]] = defaultdict(list)
-        for vote in db.scalars(select(Vote).where(Vote.team_id == team_id)):
-            self._votes[vote.race_id].append(vote.value)
+        self._voices = Voices(db, panel)
         self._by_series: defaultdict[str, list[float]] = defaultdict(list)
         self._by_organizer: defaultdict[str, list[float]] = defaultdict(list)
         for rating in db.scalars(select(Rating).where(Rating.team_id == team_id)):
@@ -64,6 +65,11 @@ class Opinions:
         rows = db.scalars(select(TeamRace).where(TeamRace.team_id == team_id))
         self._decided = {row.race_id: row for row in rows}
 
+    def _decision(self, race_id: UUID) -> TeamRace | None:
+        """Return what the team or the section decided. A decision of another section is not one."""
+        row = self._decided.get(race_id)
+        return row if row and self._panel.considers(row.section_id) else None
+
     def _rating(self, race: Race, organizer: str | None) -> float | None:
         """Average the ratings of the series, or else of the organizer."""
         marks = self._by_series.get(race.series_key) or self._by_organizer.get(organizer or "")
@@ -71,7 +77,7 @@ class Opinions:
 
     def about(self, race: Race, organizer: str | None) -> Opinion:
         """Return the opinion about one race."""
-        votes, row = self._votes.get(race.id), self._decided.get(race.id)
+        votes, row = self._voices.about(race), self._decision(race.id)
         return Opinion(
             priority=row.priority if row else 0,
             quality=row.quality if row else 0,
@@ -87,4 +93,5 @@ class Opinions:
 
     def chosen(self) -> set[UUID]:
         """Return the races of the season."""
-        return {race_id for race_id, row in self._decided.items() if row.stage == "selected"}
+        found = {race_id: self._decision(race_id) for race_id in self._decided}
+        return {race_id for race_id, row in found.items() if row and row.stage == "selected"}

@@ -53,11 +53,17 @@ def test_a_race_stays_in_its_section_until_somebody_moves_it(town: Town) -> None
 
 
 def test_only_the_section_hears_about_its_race(town: Town) -> None:
-    """The others still see it, and can sign up."""
+    """The others still see it, and sign up once they are in the section."""
     ana, rui, eva, team, _ = club(town)
     road = add(ana, team, "Estrada", "road")
     put(ana, road, eva)
     race = choose(town, ana, team, terms=of_section(road))
     kinds = [[item.kind for item in who.get("/me/notices", NoticePage).items] for who in (eva, rui)]
     assert kinds == [["race_selected"], []]
+    assert rui.refused("PUT", f"{race}/me", {}) == "not_in_section"
+    put(rui, road, rui)
     assert join(rui, race).alias == "Rui"
+    rui.call("DELETE", f"{road}/members/{rui.id}", status=204)
+    assert join(rui, race, 1).distance_name != join(rui, race).distance_name
+    rui.call("DELETE", f"{race}/me", status=204)
+    assert rui.refused("PUT", f"{race}/me", {}) == "not_in_section"

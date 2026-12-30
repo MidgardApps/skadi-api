@@ -55,6 +55,7 @@ class Invitation(Base):
     __tablename__ = "invitations"
     __table_args__ = (
         CheckConstraint(_ROLE, name="role"),
+        CheckConstraint("section_role in ('admin', 'athlete')", name="section_role"),
         UniqueConstraint("team_id", "email"),
     )
 
@@ -62,6 +63,11 @@ class Invitation(Base):
     team_id: Mapped[TeamRef]
     email: Mapped[Email]
     role: Mapped[str]
+    # The section that the person comes into, and what they do there. Without it, no section.
+    section_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("sections.id", ondelete="SET NULL"), index=True
+    )
+    section_role: Mapped[str | None]
     expires_at: Mapped[datetime]
 
 

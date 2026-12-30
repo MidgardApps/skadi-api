@@ -26,6 +26,7 @@ from skadi.season.views import (
     runner,
     terms,
 )
+from skadi.social.again import unanswered
 from skadi.teams.access import Access, Lead, Member
 from skadi.teams.queries import audience, lock_team
 from skadi.vault.drops import close
@@ -44,6 +45,8 @@ def season(
     going = Counter(row.team_race_id for row, _ in everybody if row.status != "cancelled")
     own = {row.team_race_id: row for row, user in everybody if user.id == access.user.id}
     sharing = sharing_of(db, [row.id for row in own.values()])
+    chosen = [race for entry, race in rows if entry.stage == "selected"]
+    due = unanswered(db, access.team.id, chosen, app.now().date())
 
     def mine(entry: TeamRace, race: Race) -> EnrollmentView | None:
         """Show the enrollment of the caller in one race."""
@@ -55,9 +58,10 @@ def season(
     return [
         SeasonCard(
             race=card(race),
-            terms=terms(entry, race.facts),
+            terms=terms(entry, race.facts, access.manages(entry.section_id)),
             going=going[entry.id],
             mine=mine(entry, race),
+            review_due=access.user.id in due.get(race.id, ()),
         )
         for entry, race in rows
     ]
@@ -77,7 +81,7 @@ def _show(app: App, db: Db, access: Access, entry: TeamRace, race: Race) -> Seas
     sharing = sharing_of(db, [row.id for row, _ in mine])
     return SeasonRace(
         race_id=race.id,
-        terms=terms(entry, race.facts),
+        terms=terms(entry, race.facts, access.manages(entry.section_id)),
         runners=[runner(row, user) for row, user in rows if row.status != "cancelled"],
         mine=enrollment_view(*mine[0], race.facts, app.now(), sharing) if mine else None,
     )

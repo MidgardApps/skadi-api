@@ -13,6 +13,7 @@ from skadi.auth.models import User
 from skadi.deps import App, Db
 from skadi.errors import ApiError, not_found
 from skadi.fields import Body, Line
+from skadi.scoring.saved import copy_scoring
 from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership, Section, SectionMember
 from skadi.teams.queries import Role, get_section, lock_team
@@ -83,18 +84,29 @@ def _keep(db: Db) -> None:
         db.commit()
     except IntegrityError as error:
         db.rollback()
-        raise ApiError(409, "name_taken", "Já existe uma secção com este nome.") from error
+        raise _name_taken() from error
+
+
+def _name_taken() -> ApiError:
+    """Build the reply for a name that another section has."""
+    return ApiError(409, "name_taken", "Já existe uma secção com este nome.")
 
 
 @router.post("", status_code=201)
 def add_section(body: SectionBody, access: Admin, app: App, db: Db) -> SectionView:
-    """Add a section."""
+    """Add a section. It starts with the criteria of the team."""
     lock_team(db, access.team.id)
     if len(_views(db, access, _all(db, access))) >= _MOST:
         raise ApiError(409, "too_many", "A equipa já tem o máximo de secções.")
     row = Section(team_id=access.team.id, name=body.name, kind=body.kind, created_at=app.now())
     db.add(row)
-    _keep(db)
+    try:
+        db.flush()
+        copy_scoring(db, row)
+    except IntegrityError as error:
+        db.rollback()
+        raise _name_taken() from error
+    db.commit()
     return _views(db, access, [row])[0]
 
 
@@ -140,16 +152,15 @@ def _check_change(
 ) -> None:
     """Refuse a change by somebody who may not make it.
 
-    Admins of the team choose the admins of a section, those choose its athletes, and everybody
-    comes and goes as they like.
+    The admins of a section choose its admins and athletes. Only the admins of the team take the
+    rights of another admin away. Everybody comes and goes as they like.
     """
     if access.role == "admin":
         return
-    promoted = after == "admin" and before != "admin"
     own = row.user_id == access.user.id
-    if promoted or (before == "admin" and not own):
+    if before == "admin" and after != "admin" and not own:
         raise ApiError(403, "admin_only", "Só os administradores da equipa podem fazer isto.")
-    if not own:
+    if after == "admin" or not own:
         access.require(row.section_id)
 
 

@@ -5,8 +5,8 @@ from datetime import date
 from calendar_kit import make_facts
 from kit import START, Town
 from people import Person
+from skadi.scoring.paged import Ranking
 from skadi.scoring.presets import presets
-from skadi.scoring.routes import Ranking
 
 
 def _team(town: Town) -> tuple[Person, str]:
