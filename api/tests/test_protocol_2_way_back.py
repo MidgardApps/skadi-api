@@ -2,19 +2,21 @@
 
 import runpy
 
+from pydantic import TypeAdapter
 from sqlalchemy import func, select, text
 
 from devices_2 import upgrade
 from scene import Scene
 from skadi.vault.models import Envelope
 
-_MIGRATION = runpy.run_path("alembic/versions/r0025_app_admin.py")
+_MIGRATION: dict[str, object] = runpy.run_path("alembic/versions/r0025_app_admin.py")
+_STATEMENTS = TypeAdapter(tuple[str, ...]).validate_python(_MIGRATION["_DROP_SEALED"])
 
 
 def _left(scene: Scene) -> int | None:
     """Run what the migration deletes, and count the envelopes that stay."""
     with scene.town.app.sessions() as db:
-        for statement in _MIGRATION["_DROP_SEALED"]:
+        for statement in _STATEMENTS:
             db.execute(text(statement))
         db.commit()
         left: int | None = db.scalar(select(func.count()).select_from(Envelope))
