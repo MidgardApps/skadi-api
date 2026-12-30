@@ -12,6 +12,7 @@ _PUBLIC = {
     *("/health", "/ready", "/invitations/preview", "/invitations/register"),
     "/calendar/{token}.ics",
     *("/auth/register", "/auth/verify", "/auth/login", "/auth/login/code", "/auth/refresh"),
+    *("/auth/login/passkey", "/auth/login/passkey/options"),
     *("/auth/password/forgot", "/auth/password/reset"),
 }
 

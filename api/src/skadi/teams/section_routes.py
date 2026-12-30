@@ -1,63 +1,26 @@
 """Routes of the sections of a team, such as road and trail, and of their members."""
 
 from collections import Counter
-from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from skadi.auth.models import User
 from skadi.deps import App, Context, Db
 from skadi.errors import ApiError, not_found
-from skadi.fields import Body, Line
 from skadi.scoring.saved import copy_scoring
 from skadi.season.settled import leave_section
 from skadi.teams.access import Access, Admin, Member
 from skadi.teams.models import Membership, Section, SectionMember
-from skadi.teams.queries import Role, get_section, lock_team
+from skadi.teams.queries import get_section, lock_team
+from skadi.teams.section_views import SectionBody, SectionMemberView, SectionRole, SectionView
 from skadi.vault.ending import retire_sections
 
 router = APIRouter(prefix="/api/v1/teams/{team_id}/sections", tags=["teams"])
 
 _MOST = 20
-
-type Kind = Literal["road", "trail", "other"]
-
-
-class SectionBody(Body):
-    """Name and kind of a section."""
-
-    name: Line
-    kind: Kind = "other"
-
-
-class SectionView(BaseModel):
-    """A section as a member of the team sees it."""
-
-    id: UUID
-    name: str
-    # `road`, `trail`, or `other`. The list can grow.
-    kind: str
-    members: int
-    # `admin`, `athlete`, or empty for somebody who is not in it.
-    role: str | None
-
-
-class SectionMemberView(BaseModel):
-    """Somebody in a section, by alias."""
-
-    user_id: UUID
-    alias: str
-    role: str
-
-
-class SectionRole(Body):
-    """What a member does in a section."""
-
-    role: Role = "athlete"
 
 
 def _views(db: Db, access: Access, rows: list[Section]) -> list[SectionView]:

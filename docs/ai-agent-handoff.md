@@ -43,7 +43,9 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-037` Own model, page of an athlete | Done in 1.14.0. Since 1.15.0 the environment can name a default model (`LLM_DEFAULT_*`), and the choice of an app admin comes first. `llm/` (`choice.py` has the key and the budget, `layouts.py` the answers), `results/pages.py`, `lists/addresses.py` (public addresses only) |
 | `SKA-038` Protocol 2 | Done in 1.14.0. `Sealed.kem_ciphertext` marks it, because another `version` would break API v1. `tests/vectors_2.py`, `tests/devices_2.py` |
 | `SKA-042` Simpler criteria and terms, statistics of a section | Done in 1.16.0 |
-| `SKA-039`, `SKA-040` Key of a section, one race for two sections | Open on purpose. The first waits for protocol 2 |
+| `SKA-039` Key of a section | Done in 1.17.0. `vault/target.py` says whose key is right, `vault/ending.py` ends keys and asks again (`follow` after a race changed section), `vault/section_key_routes.py`, protocol section 10 |
+| `SKA-040` One race for two sections | Done in 1.17.0. `season/choice.py` (which entry), `season/changes.py`, `season/settled.py` (a section goes, two races join) |
+| `SKA-043` Passkey as second factor | Done in 1.17.0. `auth/passkeys.py`, `auth/webauthn.py` (the only user of `fido2`), `auth/factor.py` (`methods`, `prove`) |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
 
@@ -126,7 +128,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Jobs that are due at the same instant run in no fixed order. A test must not expect the last mail to be a certain
   one if two can wait: call `town.work()` before the second cause, or search for the subject.
 - The hosted typecheck, radon, and pylint runs include the tests, so a long test module can fail the
-  maintainability gate. Split tests by subject. The average of all files is 60.15 and the limit 60.0 (2026-12-30), so
+  maintainability gate. Split tests by subject. The average of all files is 60.0 and the limit 60.0 (2026-12-30), so
   a new module has to be better than the average.
 - Every service in Compose needs a health check. The hosted Compose version refuses to wait for one
   without it, while 5.8 accepts it.
@@ -173,6 +175,11 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
   `tests/kem_v2.json` holds values that `@noble/post-quantum` made, and Python checks them.
 - A name server can answer twice with different addresses. `lists/addresses.py` asks once and connects to the address
   that it checked. Never open an address that a person gave with another client.
+- The second factor of an account has a lock of its own (`factor_keys.hold`), before any row of a method. The row of the
+  account would clash with the lock of a team, which some requests take after the proof.
+- The number of a section key goes on after the key was removed (`removed_at`). Otherwise an answer for the old key 1
+  would pass for the new one.
+- Two entries of one race are made at the same instant in the tests, so compare them as sets.
 - An older release cannot read a newer database, so the way back from an upgrade is the backup.
 - `scripts/watch-refusals.sh` counts lines of the log by their event name (`login_refused`, `attempts_blocked`,
   `requests_blocked`). `scripts/check-production.sh` checks the count against a running stack.
@@ -208,7 +215,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.13.0 on 2026-12-30): roles, criteria, and invitations per section (SKA-034), both times of a run and the calendar in production (SKA-035).
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
+- 1.17.0 on 2026-12-30: one race for two sections (SKA-040), the key of a section (SKA-039), a passkey as second factor (SKA-043).
 - 1.16.0 on 2026-12-30: no marks of a race, no preset for road and trail, statistics of a section (SKA-042).
 - 1.15.0 on 2026-12-30: a default model from `.env` (SKA-037-T3).
 
-*Last updated: 2026-12-30 — 1.16.0 drops the marks of a race and the preset for road and trail.*
+*Last updated: 2026-12-30 — 1.17.0 lets sections work alone and takes a passkey as second factor.*

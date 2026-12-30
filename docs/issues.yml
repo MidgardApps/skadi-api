@@ -1421,7 +1421,7 @@ milestones:
             verification: [uv run pytest tests/test_protocol_2_routes.py]
 
       - id: SKA-039
-        status: open
+        status: done
         title: Let the admins of a section open the enrolment data of their section
         overview:
           problem: >-
@@ -1439,14 +1439,20 @@ milestones:
         guardrail_refs: [APP-AUTH-003, APP-TENANT-002]
         tasks:
           - id: SKA-039-T1
-            status: open
+            status: done
             title: Design the key of a section on top of protocol 2
             instructions:
               files: [protocol/README.md]
             verification: [Vectors for the new format open in Python and in the browser]
+          - id: SKA-039-T2
+            status: done
+            title: Store the key of a section, and end it when a holder stops
+            instructions:
+              files: [api/alembic/versions/r0028_section_keys.py, api/src/skadi/vault/target.py, api/src/skadi/vault/ending.py, api/src/skadi/vault/section_key_routes.py]
+            verification: [uv run pytest tests/test_section_keys.py tests/test_section_key_rights.py tests/test_section_key_end.py tests/test_section_key_moves.py]
 
       - id: SKA-040
-        status: open
+        status: done
         title: Let two sections choose the same race
         overview:
           problem: >-
@@ -1463,11 +1469,11 @@ milestones:
         guardrail_refs: [APP-SQL-001, APP-HTTP-004]
         tasks:
           - id: SKA-040-T1
-            status: open
+            status: done
             title: Allow one entry per section and race
             instructions:
-              files: [api/src/skadi/season/]
-            verification: [uv run pytest tests/test_season.py]
+              files: [api/alembic/versions/r0027_section_entries.py, api/src/skadi/season/choice.py, api/src/skadi/season/changes.py, api/src/skadi/season/settled.py]
+            verification: [uv run pytest tests/test_section_entries.py tests/test_section_entries_count.py tests/test_section_entries_end.py]
 
       - id: PYDEVOPS-002
         status: open
@@ -1561,6 +1567,39 @@ milestones:
           - id: SKA-042-T3
             status: open
             title: Start skadi-web 1.13.0
+            instructions:
+              files: [docker-compose.yml, docker-compose.prod.yml]
+            verification: [The Compose smoke test of the pull request passes]
+
+      - id: SKA-043
+        status: open
+        title: Take a passkey as second factor
+        overview:
+          problem: >-
+            The second factor is a code of an authenticator app. Its set-up needs a picture or a long key, and a code
+            can be typed into a false page.
+          goal: A phone or a security key confirms the sign-in, and an app is no longer needed.
+        decision: >-
+          In the context of admins who must have a second factor, facing codes that people find hard to set up and
+          that a false page can collect, we decided to accept passkeys next to the authenticator app, checked by the
+          library fido2, to achieve a sign-in that works only on the real address, accepting one more dependency
+          and that passkeys stop working when the address of the service changes.
+        acceptance_criteria:
+          - An account with only a passkey has the rights of an admin, and its recovery codes work
+          - A second method needs a proof with the first one
+          - The passkey of the vault still opens the vault after a passkey for the sign-in is added on the same device
+          - An answer works once, for five minutes, for one account, and for one purpose
+        guardrail_refs: [APP-AUTH-003, APP-HTTP-004, SC-DEP-006]
+        tasks:
+          - id: SKA-043-T1
+            status: done
+            title: Add, use, and remove passkeys on the server
+            instructions:
+              files: [api/alembic/versions/r0029_passkeys.py, api/src/skadi/auth/passkeys.py, api/src/skadi/auth/webauthn.py, api/src/skadi/auth/factor.py]
+            verification: [uv run pytest tests/test_passkeys.py tests/test_passkey_refusals.py tests/test_passkey_answers.py tests/test_passkey_instant.py]
+          - id: SKA-043-T2
+            status: open
+            title: Start skadi-web 1.14.0
             instructions:
               files: [docker-compose.yml, docker-compose.prod.yml]
             verification: [The Compose smoke test of the pull request passes]
