@@ -9,10 +9,8 @@ from skadi.catalog.facts import Facts
 
 @dataclass(frozen=True)
 class Opinion:
-    """What the team thinks of a race. Marks from -2 to 2 come from the admins."""
+    """What the team thinks of a race."""
 
-    priority: int = 0
-    quality: int = 0
     # Average vote from 0 to 1, or nothing without votes.
     votes: float | None = None
     # Average rating from 1 to 5 of the series, or of the organizer.

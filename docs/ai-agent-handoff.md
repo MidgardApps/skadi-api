@@ -42,6 +42,7 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKA-036` App admins, new devices, common passwords | Done in 1.14.0. `admin/` (`access.py` has the only check), `auth/devices.py`, `auth/common.py`. The screens come with skadi-web 1.12.0 |
 | `SKA-037` Own model, page of an athlete | Done in 1.14.0. Since 1.15.0 the environment can name a default model (`LLM_DEFAULT_*`), and the choice of an app admin comes first. `llm/` (`choice.py` has the key and the budget, `layouts.py` the answers), `results/pages.py`, `lists/addresses.py` (public addresses only) |
 | `SKA-038` Protocol 2 | Done in 1.14.0. `Sealed.kem_ciphertext` marks it, because another `version` would break API v1. `tests/vectors_2.py`, `tests/devices_2.py` |
+| `SKA-042` Simpler criteria and terms, statistics of a section | Done in 1.16.0 |
 | `SKA-039`, `SKA-040` Key of a section, one race for two sections | Open on purpose. The first waits for protocol 2 |
 | `SKA-016` Mutation run | Done. The run of 2026-12-29 on `main` passed all 18 parts and the gate: 83.62 % (floor 70). The longest part took 2 hours of the allowed 4 |
 | `SKA-018` Findings of the 1.1.0 review | Done in 1.2.0. `auth/accounts.py`, `catalog/merge.py`, `paging.py` |
@@ -86,7 +87,8 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - A route that an admin of a section may use takes `Lead` and then calls `access.require(entry.section_id)`.
   Personal data and the team key stay with `Admin`. A new team route also needs a row in `tests/test_roles.py`, which
   calls every route as stranger, athlete, admin of a section, and admin of the team.
-- Scores, criteria, priority, and quality are for those who decide about a race. An athlete gets 0 or 403, never a hint.
+- Scores and criteria are for those who decide about a race. An athlete gets 403, never a hint.
+- `priority` and `quality` stay in version 1 of the API, ignored and always 0. `Interest.priority` too. The preset `mixed` stays legal and is stored as `own`.
 - `users.alias` always holds something. Without a chosen name it is a label from `auth/labels.py`, and
   `alias_chosen` says so. Never put the address of a member in an answer without `address_consent`.
 - A table that changes a score belongs in the fingerprint of `scoring/stored.py` (`_seen`).
@@ -206,6 +208,7 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.13.0 on 2026-12-30): roles, criteria, and invitations per section (SKA-034), both times of a run and the calendar in production (SKA-035).
 - Wave 14 (1.14.0 on 2026-12-30): app admins (SKA-036), own model and the page of an athlete (SKA-037), protocol 2 (SKA-038). It starts skadi-web 1.11.0.
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
+- 1.16.0 on 2026-12-30: no marks of a race, no preset for road and trail, statistics of a section (SKA-042).
 - 1.15.0 on 2026-12-30: a default model from `.env` (SKA-037-T3).
 
-*Last updated: 2026-12-30 — 1.15.0 takes a default model from `.env`. The test server runs it since 2026-12-30, with the key of sports-scraper, and the test of the model passed. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-30 — 1.16.0 drops the marks of a race and the preset for road and trail.*

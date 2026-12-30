@@ -20,8 +20,8 @@ from skadi.scoring.presets import presets
 from skadi.scoring.rules import Scoring
 from skadi.teams.models import Section, Team
 
-# The preset that a section starts with when its team has no settings.
-_BY_KIND = {"trail": "trail", "road": "road"}
+# The preset that a section starts with when its team has no settings. Other kinds start with trail.
+_BY_KIND = {"road": "road"}
 
 
 @dataclass(frozen=True)
@@ -63,7 +63,7 @@ def scoring_of(db: Session, panel: Panel) -> Scoring:
         return Scoring.model_validate_json(row.document)
     if panel.section is None:
         return presets()[0]
-    wanted = _BY_KIND.get(panel.section.kind, "mixed")
+    wanted = _BY_KIND.get(panel.section.kind, "trail")
     return next(item for item in presets() if item.preset == wanted)
 
 

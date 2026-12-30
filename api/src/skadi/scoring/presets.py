@@ -1,4 +1,4 @@
-"""Starting points for the four kinds of team. Each one adds up to 100 points."""
+"""Starting points for the three kinds of team. Each one adds up to 100 points."""
 
 from skadi.scoring.rules import (
     Attendance,
@@ -70,15 +70,14 @@ _ROAD_GROUPS = ("5k", "10k", "half_marathon", "marathon", "walk")
 
 
 def _priced_interest(weight: float) -> Interest:
-    """Votes and priority, and also the price."""
+    """Votes and free dates, and also the price."""
     return Interest(
         id="interest",
         label="Interesse da equipa",
         weight=weight,
-        votes=0.4,
-        spacing=0.2,
-        priority=0.2,
-        price=0.2,
+        votes=0.5,
+        spacing=0.25,
+        price=0.25,
     )
 
 
@@ -106,19 +105,6 @@ def _road() -> list[Criterion]:
     ]
 
 
-def _mixed() -> list[Criterion]:
-    """Criteria of a club with road and trail."""
-    points = _NATIONAL_TRAIL | _NATIONAL_ROAD | _REGIONAL | _TRAIL_MARKS | _ROAD_MARKS
-    return [
-        _proximity(30),
-        _reputation("Competitivo", 20, points),
-        _variety(15, *dict.fromkeys(_ROAD_GROUPS + _TRAIL_GROUPS)),
-        _quality(10),
-        _priced_interest(15),
-        _attendance(10),
-    ]
-
-
 def _youth() -> list[Criterion]:
     """Criteria of a youth, athletics, or cross-country team."""
     points = _NATIONAL_ROAD | _REGIONAL | {"youth": 0.6, "FPA_certified": 0.3}
@@ -137,6 +123,5 @@ def presets() -> list[Scoring]:
     return [
         Scoring(preset="trail", criteria=_trail()),
         Scoring(preset="road", criteria=_road()),
-        Scoring(preset="mixed", criteria=_mixed()),
         Scoring(preset="youth", criteria=_youth()),
     ]

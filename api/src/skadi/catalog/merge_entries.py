@@ -48,7 +48,6 @@ def _settle_terms(old: TeamRace, target: TeamRace) -> None:
     if _rank(old) > _rank(target):
         target.stage, target.deadline = old.stage, old.deadline
         target.subsidy_kind, target.subsidy_value = old.subsidy_kind, old.subsidy_value
-        target.priority, target.quality = old.priority, old.quality
         target.section_id = old.section_id
     if old.notes and old.notes != target.notes:
         target.notes = f"{target.notes}\n{old.notes}".strip()

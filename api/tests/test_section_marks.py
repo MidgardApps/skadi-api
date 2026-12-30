@@ -1,4 +1,4 @@
-"""What one section decides stays out of the scores of another."""
+"""What the choice of a race for one section does to the scores."""
 
 from datetime import date
 
@@ -28,26 +28,13 @@ def test_races_of_another_section_do_not_clash(town: Town) -> None:
     assert ranking_of(rui, trail)[near].score.clash
 
 
-def test_the_marks_of_another_section_do_not_count(town: Town) -> None:
-    """A priority changes the score where it was given."""
+def test_the_marks_of_an_old_client_change_nothing(town: Town) -> None:
+    """Version 1 of the API still takes the priority and the quality of a race, and answers 0."""
     ana, _, _, team, trail = club(town)
-    road = add(ana, team, "Estrada", "road")
-    chosen = choose(town, ana, team, terms={**of_section(road), "priority": 2})
+    chosen = choose(town, ana, team, terms=of_section(trail))
     first = chosen.rpartition("/")[2]
-    before = [ranking_of(ana, one)[first].score.parts for one in (road, trail)]
-    ana.call("PUT", chosen, {**of_section(road), "priority": -2})
-    after = [ranking_of(ana, one)[first].score.parts for one in (road, trail)]
-    assert before[0] != after[0]
-    assert before[1] == after[1]
-
-
-def test_athletes_do_not_see_the_marks(town: Town) -> None:
-    """Priority and quality feed the score, so only who decides about the race sees them."""
-    ana, rui, eva, team, trail = club(town)
-    race = choose(town, rui, team, terms={**of_section(trail), "priority": 2, "quality": -1})
-    ana_sees, rui_sees, eva_sees = (
-        person.get(race, SeasonRace).terms for person in (ana, rui, eva)
-    )
-    assert (ana_sees.priority, rui_sees.quality) == (2, -1)
-    assert (eva_sees.priority, eva_sees.quality) == (0, 0)
-    assert str(eva_sees.section_id) == ident(trail)
+    before = ranking_of(ana, trail)[first].score
+    ana.call("PUT", chosen, {**of_section(trail), "priority": 2, "quality": -1})
+    assert ranking_of(ana, trail)[first].score == before
+    terms = ana.get(chosen, SeasonRace).terms
+    assert (terms.priority, terms.quality, str(terms.section_id)) == (0, 0, ident(trail))

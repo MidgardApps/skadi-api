@@ -1519,3 +1519,42 @@ milestones:
             instructions:
               files: [.grype.yaml, docs/guardrail-deviations.yml]
             verification: [The image scan passes without .grype.yaml]
+
+      - id: SKA-042
+        status: open
+        title: Keep only the criteria and terms that somebody uses
+        overview:
+          problem: >-
+            The preset for road and trail dates from before sections had their own criteria. Two marks of the
+            admins moved the score by one to three points of 100, and nobody could say what they do. The climb of
+            the trail section was mixed with the road races of the team.
+          goal: Each setting has a visible purpose, and a section sees its own kilometres and climb.
+        decision: >-
+          In the context of a score that admins set up themselves, facing settings that nobody understood, we
+          decided to drop the two marks and the preset from the database while version 1 of the API still accepts
+          them, to achieve forms that explain themselves, accepting that scores change a little.
+        acceptance_criteria:
+          - A team that used the preset keeps its exact numbers
+          - A client of 1.15.0 that sends the marks gets no error, and they change nothing
+          - The migration runs up, down, and up again with rows
+          - The statistics of a section leave out the other races and the import, and refuse a section of another team
+        guardrail_refs: [APP-HTTP-004, APP-SQL-001, APP-TENANT-002, PY-TEST-003]
+        tasks:
+          - id: SKA-042-T1
+            status: done
+            title: Drop the preset and the marks
+            instructions:
+              files: [api/alembic/versions/r0026_terms.py, api/src/skadi/scoring/rules.py, api/src/skadi/scoring/presets.py, api/src/skadi/season/terms.py]
+            verification: [uv run pytest tests/test_terms_migration.py tests/test_section_marks.py tests/test_scoring_team.py, The contract check reports no breaking change]
+          - id: SKA-042-T2
+            status: done
+            title: Count the statistics of one section
+            instructions:
+              files: [api/src/skadi/results/statistics_routes.py, api/src/skadi/scoring/opinions.py]
+            verification: [uv run pytest tests/test_statistics.py]
+          - id: SKA-042-T3
+            status: open
+            title: Start skadi-web 1.13.0
+            instructions:
+              files: [docker-compose.yml, docker-compose.prod.yml]
+            verification: [The Compose smoke test of the pull request passes]

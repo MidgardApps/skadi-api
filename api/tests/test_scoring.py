@@ -13,9 +13,9 @@ PORTO = (41.1579, -8.6291)
 
 
 def test_every_preset_adds_up_to_100() -> None:
-    """The four presets are the ones of the documentation."""
+    """The three presets are the ones of the documentation."""
     found = {scoring.preset: scoring for scoring in presets()}
-    assert list(found) == ["trail", "road", "mixed", "youth"]
+    assert list(found) == ["trail", "road", "youth"]
     for scoring in found.values():
         assert sum(rule.weight for rule in scoring.criteria) == 100
     assert [rule.weight for rule in found["trail"].criteria] == [35, 20, 15, 10, 10, 10]

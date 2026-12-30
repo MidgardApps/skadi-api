@@ -28,7 +28,7 @@ class Terms(BaseModel):
     distance_ids: list[UUID]
     subsidy_kind: str
     subsidy_value: int
-    # Always 0 for somebody who does not decide about the race.
+    # Always 0. Version 1 of the API keeps both for old clients.
     priority: int
     quality: int
     notes: str
@@ -100,16 +100,16 @@ def offered(entry: TeamRace, facts: Facts) -> list[UUID]:
     return [ident for ident in entry.distance_ids if ident in active]
 
 
-def terms(entry: TeamRace, facts: Facts, decides: bool) -> Terms:
-    """Show the decision of a team. Its marks feed the score, so only who decides sees them."""
+def terms(entry: TeamRace, facts: Facts) -> Terms:
+    """Show the decision of a team."""
     return Terms(
         stage=entry.stage,
         deadline=entry.deadline,
         distance_ids=offered(entry, facts),
         subsidy_kind=entry.subsidy_kind,
         subsidy_value=entry.subsidy_value,
-        priority=entry.priority if decides else 0,
-        quality=entry.quality if decides else 0,
+        priority=0,
+        quality=0,
         notes=entry.notes,
         section_id=entry.section_id,
     )

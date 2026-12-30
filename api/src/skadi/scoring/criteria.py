@@ -6,6 +6,9 @@ from skadi.scoring.place import cheap, fact_score
 from skadi.scoring.rules import Attendance, Criterion, Interest, Quality
 from skadi.scoring.signals import Subject
 
+# Without it, a race that nobody voted for would beat one with an average vote.
+_NEUTRAL = 0.5
+
 
 def _documents(facts: Facts) -> float:
     """Return the share of the documents that a runner needs."""
@@ -27,23 +30,22 @@ def _services(facts: Facts) -> float:
 
 
 def _quality(rule: Quality, subject: Subject) -> float | None:
-    """Blend the parts that are known, then apply the opinion of the admins."""
+    """Blend the parts that are known."""
     edition, rating = subject.facts.edition_number, subject.opinion.rating
-    score = blend(
+    return blend(
         (rule.ratings, None if rating is None else (rating - 1) / 4),
         (rule.maturity, None if edition is None else min(edition / rule.mature_after, 1)),
         (rule.documents, _documents(subject.facts)),
         (rule.logistics, _services(subject.facts)),
     )
-    return None if score is None else min(max(score + subject.opinion.quality * 0.15, 0), 1)
 
 
 def _interest(rule: Interest, subject: Subject, clash_days: int) -> float | None:
-    """Blend what the team says about the race."""
+    """Blend what the team says about the race. No votes are neither for nor against it."""
+    votes = subject.opinion.votes
     return blend(
-        (rule.votes, subject.opinion.votes),
+        (rule.votes, _NEUTRAL if votes is None else votes),
         (rule.spacing, 0 if subject.clashes(clash_days) else 1),
-        (rule.priority, (subject.opinion.priority + 2) / 4),
         (rule.price, cheap(subject, rule.expensive_eur)),
     )
 

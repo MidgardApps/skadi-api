@@ -18,8 +18,6 @@ class TeamRace(Base):
         UniqueConstraint("team_id", "race_id"),
         CheckConstraint("stage in ('candidate', 'selected', 'dropped')", name="stage"),
         CheckConstraint("subsidy_kind in ('none', 'percent', 'cap')", name="subsidy_kind"),
-        CheckConstraint("priority between -2 and 2", name="priority"),
-        CheckConstraint("quality between -2 and 2", name="quality"),
     )
 
     id: Mapped[Key]
@@ -38,9 +36,6 @@ class TeamRace(Base):
     subsidy_kind: Mapped[str]
     # Percent, or the most the team pays in cents.
     subsidy_value: Mapped[int]
-    # Opinion of the admins, from -2 to 2. The score uses both.
-    priority: Mapped[int]
-    quality: Mapped[int]
     notes: Mapped[str]
     created_at: Mapped[datetime]
 
