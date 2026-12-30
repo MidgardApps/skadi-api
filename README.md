@@ -126,7 +126,7 @@ An account can ask for a code of an authenticator app after the password (RFC 62
 - **Sign in:** with a second factor, `POST /auth/login` opens no session. It answers with a `challenge` for 5 minutes, and `POST /auth/login/code` takes it with a code.
 - **Guessing:** 5 codes for a challenge, and 10 in an hour for an account.
 - **Lost phone:** each of ten recovery codes works once in place of a code. Without one, the operator runs `python -m skadi.auth.console reset-factor ana@example.org` after talking to the person.
-- **New browser:** a sign-in from a browser that the account does not know sends a mail. A cookie recognises the browser and is of no use for signing in.
+- **New browser:** a sign-in from a browser that the account does not know sends a mail. A cookie for each account recognises the browser. The server always chooses its value, and it is of no use for signing in.
 - **Weak passwords:** a new password from a list of common ones is refused (`auth/common_passwords.bin`, hashes only).
 - **Forgotten password:** the link in the mail sets a new password, and the sign-in still asks for the code.
 - **Admins:** with `ADMIN_SECOND_FACTOR=true`, an admin without a second factor gets the rights of an athlete. `teams/access.py` decides this in one place.

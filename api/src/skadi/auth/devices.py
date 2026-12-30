@@ -5,7 +5,6 @@ from uuid import UUID
 
 from fastapi import Request, Response
 from sqlalchemy import delete, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from skadi.auth.models import AuthSession, KnownDevice
@@ -17,9 +16,13 @@ from skadi.tokens import digest, new_token
 _LIFE = timedelta(days=400)
 
 
-def _cookie_name(settings: Settings) -> str:
-    """Return the name of the cookie that a browser keeps after signing out."""
-    return "__Host-skadi-device" if settings.cookie_secure else "skadi-device"
+def _cookie_name(settings: Settings, user_id: UUID) -> str:
+    """Return the name of the cookie that a browser keeps after signing out.
+
+    Each account has its own, so people who share a browser do not end the cookie of each other.
+    """
+    prefix = "__Host-skadi-device" if settings.cookie_secure else "skadi-device"
+    return f"{prefix}-{digest(settings, 'device-cookie', str(user_id)).hex()[:16]}"
 
 
 def notice(
@@ -30,16 +33,18 @@ def notice(
     The first sign-in of an account needs no mail. A phone has no cookie, so each of its sign-ins
     counts as new.
     """
-    now, name = app.now(), _cookie_name(app.settings)
-    hashed = digest(app.settings, "device", f"{session.user_id} {request.cookies.get(name, '')}")
-    known = db.get(KnownDevice, hashed)
+    now, name = app.now(), _cookie_name(app.settings, session.user_id)
+    known = db.get(KnownDevice, _hash(app, session.user_id, request.cookies.get(name, "")))
     if known is not None:
         known.last_seen_at = now
         return
     signed_in_before = db.scalar(
         select(KnownDevice.token_hash).where(KnownDevice.user_id == session.user_id).limit(1)
     )
-    token = _remember(app, db, session.user_id, now, request.cookies.get(name))
+    # Never a value that the browser sent: somebody else could have put it there.
+    token = new_token()
+    hashed = _hash(app, session.user_id, token)
+    db.add(KnownDevice(token_hash=hashed, user_id=session.user_id, last_seen_at=now))
     if session.client == "web":
         response.set_cookie(
             name,
@@ -53,14 +58,9 @@ def notice(
         queue_mail(db, now, "new_device", session.id)
 
 
-def _remember(app: Context, db: Session, user_id: UUID, now: datetime, old: str | None) -> str:
-    """Store a browser. One that several people use keeps its token."""
-    token = old or new_token()
-    hashed = digest(app.settings, "device", f"{user_id} {token}")
-    row = insert(KnownDevice).values(token_hash=hashed, user_id=user_id, last_seen_at=now)
-    # A second click on the button signs in twice at once.
-    db.execute(row.on_conflict_do_nothing())
-    return token
+def _hash(app: Context, user_id: UUID, token: str) -> bytes:
+    """Return what is stored of a browser."""
+    return digest(app.settings, "device", f"{user_id} {token}")
 
 
 def prune(db: Session, now: datetime) -> None:

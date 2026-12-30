@@ -13,7 +13,7 @@ def test_a_phone_is_always_new(town: Town) -> None:
     phone = same_address(town, ana)
     phone_tokens(phone)
     assert "Pixel" in news(town)[0]
-    assert "__Host-skadi-device" not in phone.http.cookies
+    assert not [one for one in phone.http.cookies if one.startswith("__Host-skadi-device")]
 
 
 def test_the_name_of_a_device_brings_no_address_into_the_mail(town: Town) -> None:
