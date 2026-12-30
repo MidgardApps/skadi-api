@@ -7,6 +7,9 @@ from skadi.auth import console
 from skadi.auth.models import SecondFactor
 from skadi.auth.schemas import FactorView
 
+NOTHING_ON = FactorView(on=False, recovery_codes_left=0, app=False, passkeys=[])
+WITH_APP = FactorView(on=True, recovery_codes_left=10, app=True, passkeys=[])
+
 
 def _subjects(town: Town) -> list[str]:
     """Deliver the mails and return their subjects."""
@@ -20,11 +23,11 @@ def test_the_first_code_turns_it_on(town: Town) -> None:
     other = town.visitor()
     other.email = ana.email
     other.sign_in()
-    assert ana.get("/auth/factor", FactorView) == FactorView(on=False, recovery_codes_left=0)
+    assert ana.get("/auth/factor", FactorView) == NOTHING_ON
     phone = turn_on(town, ana)
     assert len(set(phone.paper)) == 10
     assert all(len(code) == 19 for code in phone.paper)
-    assert ana.get("/auth/factor", FactorView) == FactorView(on=True, recovery_codes_left=10)
+    assert ana.get("/auth/factor", FactorView) == WITH_APP
     assert other.refused("GET", "/auth/me", status=401) == "unauthenticated"
     assert _subjects(town)[-1] == "Segundo fator ligado"
 
@@ -75,7 +78,7 @@ def test_turning_it_off_needs_the_password_and_a_code(town: Town) -> None:
     guess: Json = {"password": "another password", "code": phone.fresh()}
     assert ana.refused("POST", "/auth/factor/off", guess) == "wrong_password"
     ana.call("POST", "/auth/factor/off", {"password": PHRASE, "code": phone.code()}, 204)
-    assert ana.get("/auth/factor", FactorView) == FactorView(on=False, recovery_codes_left=0)
+    assert ana.get("/auth/factor", FactorView) == NOTHING_ON
     ana.sign_in()
     assert _subjects(town)[-1] == "Segundo fator desligado"
     # Without a factor there is nothing to turn off, and nobody gets a mail about it.

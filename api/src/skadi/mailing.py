@@ -66,6 +66,10 @@ _EVENTS = {
         "Segundo fator desligado",
         "O segundo fator da tua conta foi desligado. Para entrar basta a palavra-passe.",
     ),
+    "factor_changed": (
+        "Segundo fator alterado",
+        "Foi ligada ou retirada uma forma de confirmar a entrada na tua conta.",
+    ),
     "factor_reset": (
         "Segundo fator retirado",
         "Quem gere a Skadi retirou o segundo fator da tua conta e terminou todas as sessões.",

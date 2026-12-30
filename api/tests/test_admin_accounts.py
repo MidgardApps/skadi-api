@@ -3,7 +3,9 @@
 from uuid import uuid4
 
 from admins import keeper
+from authenticator import Authenticator
 from kit import Town
+from passkey_steps import add
 from people import PHRASE, Json
 from skadi.admin.account_list import AccountPage
 
@@ -21,6 +23,13 @@ def test_accounts_are_found_by_address_and_name(town: Town) -> None:
     assert shown == ("active", False, False, False)
     assert (own.second_factor, own.app_admin) == (True, True)
     assert admin.person.get("/admin/accounts?q=rui", AccountPage).total == 1
+
+
+def test_a_passkey_counts_as_a_second_factor(town: Town) -> None:
+    """The list shows who has none."""
+    admin, ana = keeper(town), town.person("Ana")
+    add(ana, Authenticator())
+    assert admin.find(ana).second_factor is True
 
 
 def test_a_blocked_account_is_signed_out_at_once(town: Town) -> None:

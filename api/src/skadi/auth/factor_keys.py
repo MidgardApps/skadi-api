@@ -2,13 +2,24 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from skadi.auth.models import SecondFactor
 from skadi.auth.sealing import seal, unseal
 from skadi.deps import Context
 from skadi.logging import log
+
+
+def hold(db: Session, user_id: UUID) -> None:
+    """Let everything about the second factor of one account wait for each other.
+
+    Only one of two requests then adds the first method, or takes the last one away. It comes before
+    the lock of any method. The row of the account would not do: a request can take the lock of a
+    team after its proof, and with a team the account comes second.
+    """
+    key = func.hashtextextended(f"skadi/factor\n{user_id}", 0)
+    db.execute(select(func.pg_advisory_xact_lock(key)))
 
 
 def locked(db: Session, user_id: UUID) -> SecondFactor | None:

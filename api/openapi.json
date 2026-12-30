@@ -210,6 +210,90 @@
         }
       }
     },
+    "/api/v1/auth/login/passkey/options": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Passkey Options",
+        "description": "Return what a browser needs to ask a passkey of the account that gave its password.",
+        "operationId": "login_passkey_options_api_v1_auth_login_passkey_options_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginChallengeOnly"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login/passkey": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Passkey",
+        "description": "Finish a sign-in with a passkey.",
+        "operationId": "login_passkey_api_v1_auth_login_passkey_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/refresh": {
       "post": {
         "tags": [
@@ -545,7 +629,7 @@
           "auth"
         ],
         "summary": "Factor State",
-        "description": "Tell whether the second factor is on, and how many recovery codes are left.",
+        "description": "Tell which methods the account has, and how many recovery codes are left.",
         "operationId": "factor_state_api_v1_auth_factor_get",
         "responses": {
           "200": {
@@ -567,13 +651,13 @@
           "auth"
         ],
         "summary": "Set Up",
-        "description": "Return a new key for an authenticator app. It counts only after its first code.",
+        "description": "Return a new key for an authenticator app. It counts only after its first code.\n\nAn account with a passkey also proves itself with it.",
         "operationId": "set_up_api_v1_auth_factor_setup_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PasswordOnly"
+                "$ref": "#/components/schemas/Identity"
               }
             }
           },
@@ -704,6 +788,194 @@
             }
           },
           "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/factor/app/remove": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Remove App",
+        "description": "Take the authenticator app away. Without a passkey, the second factor is off.",
+        "operationId": "remove_app_api_v1_auth_factor_app_remove_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Identity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/factor/proof": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Ask For Proof",
+        "description": "Return what a browser needs to confirm something with a passkey.",
+        "operationId": "ask_for_proof_api_v1_auth_factor_proof_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/factor/passkeys/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set Up Passkey",
+        "description": "Return what a device needs to make a passkey. An account with a factor proves itself.",
+        "operationId": "set_up_passkey_api_v1_auth_factor_passkeys_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Identity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeySetup"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/factor/passkeys": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Add Passkey",
+        "description": "Store a passkey. The first method of an account gives the recovery codes.",
+        "operationId": "add_passkey_api_v1_auth_factor_passkeys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/factor/passkeys/{passkey_id}/remove": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Remove Passkey",
+        "description": "Take a passkey away. Without another method, the second factor is off.",
+        "operationId": "remove_passkey_api_v1_auth_factor_passkeys__passkey_id__remove_post",
+        "parameters": [
+          {
+            "name": "passkey_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Passkey Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Identity"
+              }
+            }
+          }
         },
         "responses": {
           "204": {
@@ -10623,12 +10895,25 @@
           "recovery_codes_left": {
             "type": "integer",
             "title": "Recovery Codes Left"
+          },
+          "app": {
+            "type": "boolean",
+            "title": "App"
+          },
+          "passkeys": {
+            "items": {
+              "$ref": "#/components/schemas/PasskeyView"
+            },
+            "type": "array",
+            "title": "Passkeys"
           }
         },
         "type": "object",
         "required": [
           "on",
-          "recovery_codes_left"
+          "recovery_codes_left",
+          "app",
+          "passkeys"
         ],
         "title": "FactorView",
         "description": "The second factor of the signed-in account."
@@ -10975,12 +11260,6 @@
       },
       "Identity": {
         "properties": {
-          "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password"
-          },
           "code": {
             "anyOf": [
               {
@@ -10993,6 +11272,22 @@
               }
             ],
             "title": "Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
           }
         },
         "additionalProperties": false,
@@ -11001,7 +11296,7 @@
           "password"
         ],
         "title": "Identity",
-        "description": "The current password, and a code when the account has a second factor."
+        "description": "The current password, and a proof when the account has a second factor."
       },
       "Import": {
         "properties": {
@@ -11599,6 +11894,23 @@
         "title": "Login",
         "description": "Credentials. A phone asks for tokens, a browser gets a cookie."
       },
+      "LoginChallengeOnly": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Challenge"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "challenge"
+        ],
+        "title": "LoginChallengeOnly",
+        "description": "The challenge of the first step of a sign-in."
+      },
       "LoginCode": {
         "properties": {
           "challenge": {
@@ -11622,6 +11934,27 @@
         ],
         "title": "LoginCode",
         "description": "The second step of a sign-in: the challenge of the first step, and a code."
+      },
+      "LoginPasskey": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Challenge"
+          },
+          "passkey": {
+            "$ref": "#/components/schemas/PasskeyProof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "challenge",
+          "passkey"
+        ],
+        "title": "LoginPasskey",
+        "description": "The second step of a sign-in with a passkey."
       },
       "Logistics": {
         "properties": {
@@ -11948,12 +12281,6 @@
       },
       "ModelBody": {
         "properties": {
-          "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password"
-          },
           "code": {
             "anyOf": [
               {
@@ -11966,6 +12293,22 @@
               }
             ],
             "title": "Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
           },
           "provider": {
             "$ref": "#/components/schemas/Provider"
@@ -12094,6 +12437,12 @@
         "title": "ModelView",
         "description": "The choice, without its key."
       },
+      "Name": {
+        "type": "string",
+        "maxLength": 1366,
+        "minLength": 16,
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
       "Names": {
         "properties": {
           "names": {
@@ -12117,12 +12466,6 @@
       },
       "NewAccount": {
         "properties": {
-          "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password"
-          },
           "code": {
             "anyOf": [
               {
@@ -12135,6 +12478,22 @@
               }
             ],
             "title": "Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
           },
           "email": {
             "type": "string",
@@ -12254,6 +12613,29 @@
       },
       "NewOwner": {
         "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "user_id": {
             "type": "string",
             "format": "uuid",
@@ -12271,19 +12653,6 @@
               }
             ],
             "title": "Password"
-          },
-          "code": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 40,
-                "minLength": 6
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Code"
           }
         },
         "additionalProperties": false,
@@ -12292,7 +12661,32 @@
           "user_id"
         ],
         "title": "NewOwner",
-        "description": "The admin who gets the team. An owner with a second factor adds the password and a code."
+        "description": "The admin who gets the team. An owner with a second factor adds the password and a proof."
+      },
+      "NewPasskey": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "pattern": "^[^\\s\\p{C}]([^\\p{C}]*[^\\s\\p{C}])?$",
+            "title": "Name"
+          },
+          "client_data": {
+            "$ref": "#/components/schemas/Raw"
+          },
+          "attestation_object": {
+            "$ref": "#/components/schemas/Raw"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "client_data",
+          "attestation_object"
+        ],
+        "title": "NewPasskey",
+        "description": "A passkey that a device just made, with the name that its owner gives it."
       },
       "NewPassword": {
         "properties": {
@@ -12648,6 +13042,138 @@
         "title": "PageState",
         "description": "What became of a page."
       },
+      "PasskeyOptions": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "title": "Challenge"
+          },
+          "rp_id": {
+            "type": "string",
+            "title": "Rp Id"
+          },
+          "credential_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Credential Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge",
+          "rp_id",
+          "credential_ids"
+        ],
+        "title": "PasskeyOptions",
+        "description": "What a browser needs to ask a passkey for a signature. It counts once, for five minutes."
+      },
+      "PasskeyProof": {
+        "properties": {
+          "credential_id": {
+            "$ref": "#/components/schemas/Name"
+          },
+          "client_data": {
+            "$ref": "#/components/schemas/Raw"
+          },
+          "authenticator_data": {
+            "$ref": "#/components/schemas/Raw"
+          },
+          "signature": {
+            "$ref": "#/components/schemas/Raw"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "credential_id",
+          "client_data",
+          "authenticator_data",
+          "signature"
+        ],
+        "title": "PasskeyProof",
+        "description": "What a device signed. Its client data repeats the challenge of the options."
+      },
+      "PasskeySetup": {
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "title": "Challenge"
+          },
+          "rp_id": {
+            "type": "string",
+            "title": "Rp Id"
+          },
+          "credential_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Credential Ids"
+          },
+          "user_handle": {
+            "type": "string",
+            "title": "User Handle"
+          },
+          "algorithms": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Algorithms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "challenge",
+          "rp_id",
+          "credential_ids",
+          "user_handle",
+          "algorithms"
+        ],
+        "title": "PasskeySetup",
+        "description": "What a browser needs to make a passkey. The ones in `credential_ids` are there already."
+      },
+      "PasskeyView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "PasskeyView",
+        "description": "A passkey in the list of its owner."
+      },
       "PasswordChange": {
         "properties": {
           "current": {
@@ -12671,23 +13197,6 @@
         ],
         "title": "PasswordChange",
         "description": "A new password, allowed by the current one."
-      },
-      "PasswordOnly": {
-        "properties": {
-          "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "password"
-        ],
-        "title": "PasswordOnly",
-        "description": "The current password, as a confirmation."
       },
       "PastRaceBody": {
         "properties": {
@@ -14060,6 +14569,12 @@
         "title": "Ratings",
         "description": "Every edition of the race together."
       },
+      "Raw": {
+        "type": "string",
+        "maxLength": 8192,
+        "minLength": 8,
+        "pattern": "^[A-Za-z0-9_-]+$"
+      },
       "ReadUntil": {
         "properties": {
           "until": {
@@ -14091,7 +14606,7 @@
           "codes"
         ],
         "title": "RecoveryCodes",
-        "description": "Codes for somebody without the phone. Each works once, and they are shown only here."
+        "description": "Codes for somebody without the phone. Each works once, and they are shown only here.\n\nEmpty for an account that has its codes already."
       },
       "Refresh": {
         "properties": {
@@ -15353,6 +15868,14 @@
               }
             ],
             "title": "Challenge"
+          },
+          "methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Methods",
+            "default": []
           }
         },
         "type": "object",
@@ -15537,12 +16060,6 @@
       },
       "TeamPermission": {
         "properties": {
-          "password": {
-            "type": "string",
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password"
-          },
           "code": {
             "anyOf": [
               {
@@ -15555,6 +16072,22 @@
               }
             ],
             "title": "Code"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
           },
           "allowed": {
             "type": "boolean",

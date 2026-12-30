@@ -8,7 +8,7 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from skadi import mailing
-from skadi.auth import challenges, devices, factor_keys, factor_setup, sessions, throttle
+from skadi.auth import challenges, devices, factor_keys, factor_setup, passkeys, sessions, throttle
 from skadi.catalog import sync
 from skadi.config import Settings, load_settings, validate_settings
 from skadi.deps import Context, make_context
@@ -35,6 +35,7 @@ def _clean(app: Context, db: Session, _payload: dict[str, str]) -> None:
     sessions.prune(db, app.now())
     challenges.prune(db, app.now())
     factor_setup.prune(db, app.now())
+    passkeys.prune(db, app.now())
     invitations.prune(db, app.now())
     devices.prune(db, app.now())
     pages.prune(db, app.now())

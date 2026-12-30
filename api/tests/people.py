@@ -14,7 +14,7 @@ PHRASE = "uma palavra comprida"
 
 
 type Value = str | int | float | bool | None | list[str] | dict[str, str]
-type Json = dict[str, Value | list[dict[str, str]]]
+type Json = dict[str, Value | dict[str, str] | list[dict[str, str]]]
 
 
 def plain(model: BaseModel) -> object:

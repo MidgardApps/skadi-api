@@ -56,7 +56,7 @@ def change_me(body: AccountChange, caller: Caller, app: App, db: Db) -> Me:
 def delete_me(body: Identity, caller: Caller, response: Response, app: App, db: Db) -> None:
     """Delete the account and everything that belongs to it."""
     spend(app, db, LOGIN_PAIR, str(caller.user.id))
-    factor.check_identity(app, db, caller.user, body.password, body.code)
+    factor.check_identity(app, db, caller.user, body.password, body)
     leave_everything(app, db, caller.user.id)
     db.delete(caller.user)
     db.commit()
