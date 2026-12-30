@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.1] - 2026-12-30
+
+### Changed
+
+- Both Compose files start skadi-web 1.12.0, with the administration, protocol 2, the page of an own result, and the
+  check for stolen passwords.
+- The notice for testers says that a part of the hash of a new account password goes to Have I Been Pwned.
+
 ## [1.14.0] - 2026-12-30
 
 ### Added

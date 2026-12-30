@@ -1335,6 +1335,12 @@ milestones:
             instructions:
               files: [api/src/skadi/auth/devices.py, api/src/skadi/auth/common.py]
             verification: [uv run pytest tests/test_devices.py tests/test_common_passwords.py]
+          - id: SKA-036-T3
+            status: done
+            title: Start the web app with the screens of 1.14.0, and tell testers about the password check
+            instructions:
+              files: [docker-compose.yml, docker-compose.prod.yml, docs/tester-notice.md]
+            verification: [sh scripts/check-ci-local.sh]
 
       - id: SKA-037
         status: done
