@@ -208,4 +208,4 @@ The local gate runs `scripts/run-ops-local.sh` for `ops.yml` and `release.yml`, 
 - Wave 14 (1.14.1 on 2026-12-30): starts skadi-web 1.12.0 with the screens of 1.14.0.
 - 1.15.0 on 2026-12-30: a default model from `.env` (SKA-037-T3).
 
-*Last updated: 2026-12-30 — 1.15.0 takes a default model from `.env`. The test server runs 1.14.1 since 2026-12-30, 06:50 UTC. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
+*Last updated: 2026-12-30 — 1.15.0 takes a default model from `.env`. The test server runs it since 2026-12-30, with the key of sports-scraper, and the test of the model passed. Open: the first results without an import (SKA-021-T3), a second reader for `tester-notice.md` (SKA-024-T3), a check on a phone (SKA-019-T2), and the shared mutation workflow (PYDEVOPS-002).*
