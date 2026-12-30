@@ -1,6 +1,7 @@
 """Drop the two marks of a race in the season, and the preset for road and trail."""
 
 import json
+from typing import TypedDict
 
 import sqlalchemy as sa
 from alembic import op
@@ -12,12 +13,26 @@ _MARKS = ("priority", "quality")
 _SETTINGS = (("team_scorings", "team_id"), ("section_scorings", "section_id"))
 
 
+class _Rule(TypedDict, total=False):
+    """The parts of a criterion that change here. The others stay as they are."""
+
+    kind: str
+    priority: float
+
+
+class _Scoring(TypedDict):
+    """The parts of the criteria that change here."""
+
+    preset: str
+    criteria: list[_Rule]
+
+
 def _without_marks(document: str) -> str:
     """Return criteria without the share of the priority. The old preset becomes the own numbers.
 
     The release before this one reads the result too.
     """
-    scoring = json.loads(document)
+    scoring: _Scoring = json.loads(document)
     if scoring["preset"] == "mixed":
         scoring["preset"] = "own"
     for rule in scoring["criteria"]:
@@ -31,10 +46,11 @@ def upgrade() -> None:
     op.execute("SET LOCAL lock_timeout = '5s'")
     link = op.get_bind()
     for table, owner in _SETTINGS:
-        rows = sa.table(table, sa.column(owner), sa.column("document"))
-        for ident, document in link.execute(sa.select(rows.c[owner], rows.c.document)).all():
+        key, text = sa.column(owner, sa.Uuid()), sa.column("document", sa.Text())
+        rows = sa.table(table, key, text)
+        for ident, document in link.execute(sa.select(key, text).select_from(rows)).all():
             changed = {"document": _without_marks(document)}
-            link.execute(sa.update(rows).where(rows.c[owner] == ident).values(changed))
+            link.execute(sa.update(rows).where(key == ident).values(changed))
     for name in _MARKS:
         op.drop_column("team_races", name)
 

@@ -2,7 +2,7 @@
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import ColumnElement, Engine, column, func, select, table, text, update
+from sqlalchemy import ColumnClause, Connection, Engine, Text, column, select, table, text, update
 
 from kit import Town
 from people import plain
@@ -11,16 +11,19 @@ from sections import add, of_section
 from skadi.scoring.presets import presets
 from skadi.scoring.rules import Interest, Scoring
 
-_SETTINGS = (
-    table("team_scorings", column("document")),
-    table("section_scorings", column("document")),
-)
+_DOCUMENTS = (column("document", Text()), column("document", Text()))
+_SETTINGS = (table("team_scorings", _DOCUMENTS[0]), table("section_scorings", _DOCUMENTS[1]))
 
 
-def _of_before(document: ColumnElement[str]) -> ColumnElement[str]:
+def _of_before(document: str) -> str:
     """Write what 1.15.0 wrote for a club with road and trail."""
-    named = func.replace(document, '"preset":"road"', '"preset":"mixed"')
-    return func.replace(named, '"priority":0.0', '"priority":0.2')
+    named = document.replace('"preset":"road"', '"preset":"mixed"')
+    return named.replace('"priority":0.0', '"priority":0.2')
+
+
+def _stored(link: Connection, document: ColumnClause[str]) -> str:
+    """Read the only criteria of a table."""
+    return link.execute(select(document)).scalar_one()
 
 
 def test_stored_criteria_keep_their_numbers(town: Town, clean: Engine, migrations: Config) -> None:
@@ -33,17 +36,17 @@ def test_stored_criteria_keep_their_numbers(town: Town, clean: Engine, migration
     race = choose(town, ana, team, terms=of_section(section))
     command.downgrade(migrations, "0025")
     with clean.begin() as link:
-        for settings in _SETTINGS:
-            old = _of_before(settings.c.document)
+        for settings, document in zip(_SETTINGS, _DOCUMENTS, strict=True):
+            old = _of_before(_stored(link, document))
             link.execute(update(settings).values(document=old))
         link.execute(text("UPDATE team_races SET priority = 2, quality = -1"))
-        before = link.execute(text("SELECT document FROM team_scorings")).scalar_one()
+        before = _stored(link, _DOCUMENTS[0])
     assert '"preset":"mixed"' in before
     assert '"priority":0.2' in before
     command.upgrade(migrations, "head")
     with clean.connect() as link:
-        for settings in _SETTINGS:
-            stored = link.execute(select(settings.c.document)).scalar_one()
+        for document in _DOCUMENTS:
+            stored = _stored(link, document)
             assert '"preset":"own"' in stored
             assert '"priority":0,' in stored
     for place in (team, section):

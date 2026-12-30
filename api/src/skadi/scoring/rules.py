@@ -6,11 +6,17 @@ from pydantic import AfterValidator, Field
 
 from skadi.fields import Body, Line
 
+
+def _nothing(_share: float) -> float:
+    """Forget a share that no longer counts."""
+    return 0.0
+
+
 Share = Annotated[float, Field(ge=0, le=1)]
 Weight = Annotated[float, Field(ge=0, le=1000)]
 Kilometres = Annotated[float, Field(gt=0, le=5000)]
 # An old client may still send it. It counts for nothing, so nothing is kept.
-Unused = Annotated[Share, AfterValidator(lambda _: 0.0), Field(description="Ignored, always 0.")]
+Unused = Annotated[Share, AfterValidator(_nothing), Field(description="Ignored, always 0.")]
 type Table = Annotated[dict[Line, Share], Field(max_length=60)]
 
 

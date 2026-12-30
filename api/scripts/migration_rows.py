@@ -25,9 +25,18 @@ import psycopg
 from psycopg import conninfo, sql
 from psycopg.types.json import Jsonb
 
-# A nullable column that a CHECK constraint needs, and a value that the first allowed one breaks.
+# Criteria as release 1.15.0 stored them. A migration that reads the document needs a real one.
+_CRITERIA = (
+    '{"preset":"mixed","criteria":[{"id":"interest","label":"Interesse da equipa","weight":100.0,'
+    '"kind":"interest","votes":0.4,"spacing":0.2,"priority":0.2,"price":0.2}]}'
+)
+# A nullable column that a CHECK constraint needs, and values that the type or the CHECK get wrong.
 FILLED = {("races", "team_id")}
-VALUES = {("results", "outcome"): "dnf"}
+VALUES = {
+    ("results", "outcome"): "dnf",
+    ("section_scorings", "document"): _CRITERIA,
+    ("team_scorings", "document"): _CRITERIA,
+}
 _ANY = re.compile(r"\((\w+) = ANY \(\(?ARRAY\[\(?'([^']+)'")
 _ROOT = uuid.UUID(int=0)
 EMPTY = object()
