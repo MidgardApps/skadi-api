@@ -1216,6 +1216,141 @@ milestones:
               files: [docker-compose.prod.yml, docker-compose.yml]
             verification: [sh scripts/check-production.sh]
 
+      - id: SKA-034
+        status: done
+        title: Give each section its own criteria, scores, and invitations, and ask runners whether to go back
+        overview:
+          problem: >-
+            Every member saw the scores and could read how they are made. One set of criteria served road and
+            trail runners alike. An admin of a section could not bring anybody in. A member could sign up for a
+            race of a section they are not in, and rate a race they never ran.
+          goal: >-
+            The admins of a section decide about their section, athletes vote without seeing a score, and who ran
+            a race says whether the team should go back.
+        decision: >-
+          In the context of a club with several groups of runners, facing scores that influence the vote and one
+          set of criteria for all, we decided to keep criteria and scores per section, to show them only to its
+          admins, and to ask each runner for a rating together with the answer whether to go back, to achieve
+          votes that stand alone and a better choice for the next season, accepting that a client of an older
+          version shows no ranking to athletes.
+        acceptance_criteria:
+          - Criteria and ranking of a section answer 403 to athletes and to admins of other sections
+          - Priority and quality of a race are 0 for everybody who does not decide about it
+          - A new section starts with the criteria of the team
+          - An admin of a section invites into that section only, as athlete or as admin
+          - Only an admin of the team, or the person, takes the rights of an admin of a section away
+          - A vote needs a candidate, and a rating needs a runner of that race
+          - Who ran a race and has not answered gets one notice, and the season counts the open answers
+        guardrail_refs: [APP-AUTH-003, APP-HTTP-004, APP-SQL-001, APP-TENANT-002]
+        tasks:
+          - id: SKA-034-T1
+            status: done
+            title: Give the admins of a section their rights and their invitations
+            instructions:
+              files: [api/src/skadi/teams/access.py, api/src/skadi/teams/section_routes.py, api/src/skadi/teams/invitations.py]
+            verification: [uv run pytest tests/test_roles.py tests/test_section_invitations.py]
+          - id: SKA-034-T2
+            status: done
+            title: Keep criteria and scores per section
+            instructions:
+              files: [api/src/skadi/scoring/, api/alembic/versions/r0024_section_roles.py]
+            verification: [uv run pytest tests/test_section_ranking.py]
+          - id: SKA-034-T3
+            status: done
+            title: Ask the runners of a race whether to go back
+            instructions:
+              files: [api/src/skadi/social/again.py, api/src/skadi/social/again_routes.py, api/src/skadi/season/part.py]
+            verification: [uv run pytest tests/test_reviews.py]
+
+      - id: SKA-035
+        status: done
+        title: Store both times of a run, and reach the calendar from the API in production
+        overview:
+          problem: >-
+            A run had one time, so the app could not show the total and the moving time apart. In the production
+            stack the API was not in the network of the calendar, so the height profile and the columns of an
+            uploaded list always failed.
+          goal: The league shows the times of the watch, and the production check proves the path to the calendar.
+        decision: >-
+          In the context of runs that a device measures and the server never sees, facing times that an older app
+          measured wrong, we decided to store the moving time and the descent next to the total, and to let the
+          same run brought again replace the old one, to achieve right times without a file on the server,
+          accepting that each athlete brings an old run again.
+        acceptance_criteria:
+          - A run holds total time, moving time, climb, and descent, and a client that sends only the old fields still works
+          - The same run brought again replaces a run that an older app measured
+          - scripts/check-production.sh fails when the API or the worker cannot reach the calendar, or when the API reaches the internet
+          - A finished release is checked for digests, tags, and signatures
+        guardrail_refs: [APP-HTTP-004, APP-SQL-001, REL-PUB-001, CDO-SWEEP-001]
+        tasks:
+          - id: SKA-035-T1
+            status: done
+            title: Store moving time and descent
+            instructions:
+              files: [api/src/skadi/league/]
+            verification: [uv run pytest tests/test_league_times.py]
+          - id: SKA-035-T2
+            status: done
+            title: Join the API to the network of the calendar, and prove it
+            instructions:
+              files: [docker-compose.prod.yml, scripts/check-production.sh, scripts/calendar-stub.py]
+            verification: [sh scripts/check-production.sh]
+          - id: SKA-035-T3
+            status: done
+            title: Check a finished release, and list images that a cancelled run left
+            instructions:
+              files: [.github/workflows/release.yml, .github/workflows/registry-sweep.yml]
+            verification: [sh scripts/check-workflow-callers.sh]
+
+      - id: SKA-039
+        status: open
+        title: Let the admins of a section open the enrolment data of their section
+        overview:
+          problem: >-
+            Enrolment data is sealed for the key of the team, and only team admins hold it. So the admin of a
+            section organises a race and still has to ask a team admin for the data of each runner.
+          goal: Each section can have a key of its own that opens only the data of its races.
+        decision: >-
+          In the context of sections that organise their own races, facing one team key that opens everything, we
+          decided to add a key per section after protocol 2 is in use, to achieve that a section works alone
+          without opening the data of others, accepting that the work waits until the team keys are renewed.
+        acceptance_criteria:
+          - An admin of a section opens the data that a member shared for a race of that section, and nothing else
+          - The member sees before sharing which section can open the data
+          - When an admin of a section leaves, the key of the section is renewed
+        guardrail_refs: [APP-AUTH-003, APP-TENANT-002]
+        tasks:
+          - id: SKA-039-T1
+            status: open
+            title: Design the key of a section on top of protocol 2
+            instructions:
+              files: [protocol/README.md]
+            verification: [Vectors for the new format open in Python and in the browser]
+
+      - id: SKA-040
+        status: open
+        title: Let two sections choose the same race
+        overview:
+          problem: >-
+            A race in the season of a team belongs to one section or to the whole team. Two sections that both
+            go there have to use the whole team.
+          goal: Each section keeps its own state, votes, and price for the same race.
+        decision: >-
+          In the context of sections with their own criteria, facing a race that several of them run, we decided
+          to keep one entry per team for now and to record the wish, to achieve a release without a change of
+          every season table, accepting that such a race is entered for the whole team until then.
+        acceptance_criteria:
+          - Two sections have the same race in different states
+          - Budget and refunds count each entry once
+        guardrail_refs: [APP-SQL-001, APP-HTTP-004]
+        tasks:
+          - id: SKA-040-T1
+            status: open
+            title: Allow one entry per section and race
+            instructions:
+              files: [api/src/skadi/season/]
+            verification: [uv run pytest tests/test_season.py]
+
       - id: PYDEVOPS-002
         status: open
         title: Run the weekly mutation testing with the shared python-mutation workflow
